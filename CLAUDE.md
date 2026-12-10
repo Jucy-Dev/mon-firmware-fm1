@@ -215,6 +215,30 @@ Il existe deux puces flash selon le lot de fabrication :
 5. Si un build échoue, lis l'erreur en entier avant de modifier quoi que ce soit.
 6. Signale toute augmentation notable de l'usage CPU ou mémoire.
 
+## Skills de décision (`.claude/skills/`)
+
+Pour toute décision de conception d'un moteur ou d'un mode (et plus largement du firmware),
+**utilise ces skills** pour structurer le raisonnement, **en les adaptant au FM-1** : ils sont
+écrits pour du DSP générique (plugins desktop, JUCE, float, latence hôte). Ce qui est déjà fixé
+par le matériel et Felucca n'est pas à re-décider ; dis-le simplement dans la réponse.
+
+| Skill | Quand | Adaptation au FM-1 |
+|---|---|---|
+| `choose-audio-dsp-architecture` | choix d'algorithme pour un moteur ou un mode | **Déjà fixé** : embarqué bare-metal, sortie I2S par DMA ; 44,1 kHz ; blocs de `CTL`=32 dans un double buffer de 2 × 128 trames (~2,9 ms) ; **entiers uniquement** (Q15/Q24, pas de float, donc pas de dénormaux) ; « framework » = l'interface `engine_t` de Felucca ; pas de plugin, pas d'hôte, pas de PDC. **Reste à décider** : domaine temporel (presque toujours : IIR, oscillateurs, délais) ; la FFT est à éviter par voix (coût) ; contre le repliement, préférer polyBLEP / ondes limitées en bande / tables plutôt que le suréchantillonnage, trop cher ici, et décider mode par mode si le repliement est voulu (bruitages). |
+| `design-signal-processing-chain` | ordre des étapes dans un mode, paramètres | La chaîne **autour** du moteur est fixe : voix (mono) → partie (`track_dist`, insert, slicer, PAN/SPREAD, envois) → bus d'effets → `master_out` (limiteur, softclip). Concevoir la chaîne **dans** `render()` : 8 paramètres max (MODE + 7), plages et unités, lissage (calcul par bloc + rampe sur le bloc, comme `fm2_render`), crête d'une voix ≤ `VOICE_FS` (24 000). Fréquence fixée au build (`FS`) : pas de changement à chaud, mais ne pas coder 44 100 en dur. Pas de fichier `templates/` : écrire la spec en commentaire en tête du fichier du moteur. |
+| `implement-and-optimize-realtime-audio` | écrire ou optimiser le `render()` d'un mode, le mesurer | Pas de `prepareToPlay` : la mémoire est statique ou dans `engine_t.mem` (zéro au changement de moteur). Pas de dénormaux (entiers) : l'étape « flush-to-zero » est sans objet, mais vérifier les débordements (bornes, `clamp`, sanitizers du prototype). Paramètres : l'UI écrit `t->p[]`, le moteur lit une fois par bloc et fait une rampe sur le bloc (pas d'atomics ni de FIFO). Pas de SIMD (pi32v2, ni NEON ni CMSIS-DSP) : optimiser par tables, calcul par bloc plutôt que par échantillon, pas de division par échantillon, pas de 64 bits. **Null test** = les golden hashes de `tests/regress.c` (firmware) et la comparaison des WAV du prototype avant / après ; mesures (spectre, crête, brillance) sur les WAV de `proto/` avec Python. |
+| `verify-real-time` | coût CPU, risque de coupure en live | Chemin critique : l'interruption audio `fm1_alnk0_irq()` (`audio.c`), échéance = un demi-buffer (128 trames, ~2,9 ms), préemptée par TIMER5 (priorité 4). Pire cas : **8 voix du mode le plus cher**, sur les 4 parties. Au-delà de 85 % deux fois de suite, des voix sont coupées (`shed_voice`). Mesures : `tests/regress.c` (`cpu_baseline.txt`), `tests/target_budget.py` (boucles du binaire), `ENG_VCOST[]` (`fx.c`) ; sur la machine, compteur de cycles `bsp/chip/fm1_perf.h` (non vérifié sur matériel). Règles : section « TEMPS RÉEL » ci-dessus (pas d'allocation, pas d'attente, coût borné, pas de 64 bits). |
+| `budget-memory` | nouveau mode, tables, mémoire d'état | Limites (`firmware/app.ld`) : code en flash `XIP` 0x8DFBC (~568 Kio, vérifié par `tools/build.py` : « image exceeds the app slot ») ; `RAM` 72 Kio ; `POOL` 360 Kio (gros buffers, dont la mémoire d'état des moteurs : `ENG_MEM_PART` par partie, `engine_t.mem`) ; `RAMTEXT` 24 Kio. Pas de tas (`malloc`) dans le firmware. Les données sauvegardées occupent la flash à partir de 0x97000 (`storage.c`) : **ne pas y toucher**. Mesurer sur `build/felucca.bin` et la sortie de `build.sh` ; signaler la marge restante après chaque mode. |
+
+Les fichiers de référence des skills sont dans `.claude/` (repris de RavenClaude, MIT, voir
+`.claude/THIRD_PARTY_NOTICE.md`) : `knowledge/` (arbres de décision audio et embarqué, patterns
+DSP, « §3 » = `embedded-iot-house-opinions.md`), `templates/` (spec DSP, checklist temps réel
+audio, budget mémoire), `scripts/embedded_iot_calc.py` (calcul de marge mémoire).
+Ces références sont génériques : **en cas de désaccord, le tableau ci-dessus et les règles de
+ce fichier l'emportent** (FM-1 : entier, pas de float ni de dénormaux, pas de plugin ni de PDC,
+pas de suréchantillonnage par défaut). Les agents nommés (`audio-dsp-architect`,
+`dsp-implementation-engineer`…) n'existent pas ici : c'est l'agent principal qui applique les skills.
+
 ## Suivi entre les sessions : `JOURNAL.md`
 
 - **Au début de chaque nouvelle session**, avant toute autre chose : lis la section

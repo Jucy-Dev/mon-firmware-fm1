@@ -6,7 +6,8 @@ Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
 ## Derniers changements — 2026-12-10
 
-Première session : découverte du dépôt, choix de l'objectif, prototype d'un premier moteur.
+Première session : découverte du dépôt, choix de l'objectif, prototype d'un premier moteur,
+skills de décision. (Session poursuivie après un premier « fin de session » : entrée mise à jour.)
 
 ### Fait
 - **Exploration du dépôt** (fork de Felucca 1.8.4) et carte de l'architecture écrite dans
@@ -27,6 +28,17 @@ Première session : découverte du dépôt, choix de l'objectif, prototype d'un 
 - **`CLAUDE.md`** : section « Objectif final », règle « ni commit ni push par Claude », interdiction
   des multiplications 64 bits dans l'audio, règle de suivi par `JOURNAL.md`.
 - **`JOURNAL.md`** créé (ce fichier).
+- **Skills de décision** dans `.claude/skills/` (repris de RavenClaude, MIT, notice
+  `.claude/THIRD_PARTY_NOTICE.md`) : `choose-audio-dsp-architecture`, `design-signal-processing-chain`,
+  `implement-and-optimize-realtime-audio` (audio), `verify-real-time`, `budget-memory` (embarqué).
+  Leurs références copiées dans `.claude/knowledge/`, `.claude/templates/`, `.claude/scripts/`
+  (« §3 » = `knowledge/embedded-iot-house-opinions.md`, extrait) ; `verify-real-time` et
+  `budget-memory` ont une section « Reference files » ajoutée. Tous les liens vérifiés.
+  **`CLAUDE.md`, section « Skills de décision »** : utiliser ces skills pour toute décision sur
+  les moteurs / le firmware, avec un tableau qui les adapte au FM-1 (entiers, pas de float ni de
+  dénormaux, pas de plugin ni de PDC, pas de SIMD, limites mémoire de `app.ld`, échéance de
+  l'interruption audio ~2,9 ms) ; les règles FM-1 l'emportent sur les références génériques.
+- **`.gitignore`** : `tmp_docs/` ignoré (dossier RavenClaude, ~10 000 fichiers, source des skills).
 
 ### Décisions
 - **Objectif** : un FM-1 pour l'ambiance des lives (tekno, surtout mental) : bruitages stridents
@@ -40,8 +52,9 @@ Première session : découverte du dépôt, choix de l'objectif, prototype d'un 
   (`d9bc0b1`) a été annulé (`git reset HEAD~1`), fichiers conservés.
 
 ### Pas fini / pas vérifié
-- **Rien n'est commité** : `CLAUDE.md`, `JOURNAL.md`, `setup_mac.sh`, `firmware/src/eng_fm2.c`,
-  `proto/` sont non suivis. À commiter et pousser avant de changer d'ordi.
+- **Git** : l'utilisateur a commité et poussé `775132b` (`CLAUDE.md`, `JOURNAL.md`, `setup_mac.sh`,
+  `eng_fm2.c`, `proto/`). **Pas encore commité** : `.claude/` (skills), `.gitignore`, et les
+  dernières modifications de `CLAUDE.md` (skills) et de `JOURNAL.md`.
 - Sur le nouvel ordi : `git submodule update --init` (ou `./setup_mac.sh`, qui le fait).
 - Le build firmware (`./build.sh`) et `tests/run_tests.sh` n'ont **jamais tourné** (outillage non installé).
 - L'écoute du WAV FM2 par l'utilisateur n'a pas encore donné de retour.
@@ -50,5 +63,6 @@ Première session : découverte du dépôt, choix de l'objectif, prototype d'un 
 - Pan automatique (LFO sur le pan) : existence non vérifiée.
 
 ### Prochaine étape
+Relire « Skills de décision » dans `CLAUDE.md` et s'appuyer sur les skills pour les choix de conception.
 Étape 1 du plan : transformer FM2 en moteur `SFX` avec le paramètre MODE (FM2 = mode 1 METAL),
 en gardant le prototype WAV pour écouter ; puis ajouter le mode 2 (LASER).
