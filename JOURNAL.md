@@ -4,7 +4,64 @@ Compte rendu de chaque session de travail, la plus récente en premier.
 Règles d'écriture et de lecture : voir « Suivi entre les sessions » dans `CLAUDE.md`.
 Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
-## Derniers changements — 2026-12-10
+## Derniers changements — 2026-12-15
+
+Deuxième session : le moteur n°14 devient `SFX` (avec MODE) ; recherche à l'écoute d'un son court,
+strident, « qui crie » ; deux modes gardés (SCRCH et ACID) en plus de METAL.
+
+### Fait
+- **Moteur `SFX`** créé : `firmware/src/eng_sfx.c` (étape 1 du plan). Paramètre MODE (EDIT 1) et hook
+  `desc` : les 7 autres potards changent de nom selon le mode. Contrainte de Felucca respectée : pour un
+  même slot, tous les modes ont la même plage (0..127) et le même défaut. **Pas branché dans le firmware.**
+  - **METAL** (mode 0) : l'ancien FM2, porteuse fixée à 1 (CARR retiré), RATIO sur 0..127 (8 crans par
+    rapport), FINE centré sur 64. Presets gardés : BELL, METAL (E.PIANO et FM BASS retirés).
+  - **SCRCH** (mode 1) : scie polyBLEP (avec « scoop » d'attaque) -> SVF de Simper très résonant
+    (passe-bande + 1/4 passe-bas), ouvert jusqu'à FILT par une enveloppe rapide puis refermé ->
+    `softclip` -> rugosité (tremblement d'amplitude et vibrato à ~70 Hz, rythme un peu aléatoire,
+    courbe renforcée en haut de ROUGH). Presets : SCREAM, SHRIEK, BANSHEE, STRIDENT, SEC, **CRI**, SALE.
+  - **ACID** (mode 2) : scie ou carrée -> passe-bas 4 pôles (deux SVF en série, le 1er très résonant,
+    Q jusqu'à ~21) ouvert à chaque note par une enveloppe à décroissance rapide (+ accent par la
+    vélocité) -> saturation. Presets : ACID, ACID SQR, **ACID HI**.
+- **Prototype** : `proto/sfx_wav.c` + `proto/sfx_run.sh` (copie adaptée du prototype FM2) -> 
+  `build/proto/sfx/*.wav` et `sfx_tous.wav`. Phrase jouée selon le mode (arpège pour METAL, coups aigus
+  pour SCRCH, riff acid en doubles croches à 140 BPM pour ACID). Sanitizers sans erreur, aucune voix
+  au-dessus de `VOICE_FS`, rien ne sature.
+- Mesures faites en Python sur les WAV (pas de numpy sur la machine : filtres et DFT écrits à la main) :
+  part d'énergie 2-4 kHz du cri (de 10 % au premier essai à ~60 %), durée des notes, crête du filtre
+  ACID qui plonge à chaque note (ACID HI : 8,8 -> 3,8 kHz en 80 ms).
+
+### Décisions
+- **Ce que l'utilisateur appelle « cri »** : une sonorité **acid, bien aiguë, stridente** (précisé en fin
+  de session), pas un cri humain. ACID HI est le plus proche de son idée ; à garder tel quel.
+- **CRI (v1) est gardé tel quel** : sustain 70, release 45, ROUGH 127. Il ne doit plus changer
+  (vérifié à l'octet près après chaque modification du moteur).
+- Essais **rejetés** (retirés du moteur ; copies dans `build/proto/`, non versionné, peut disparaître) :
+  sous-harmonique sur CRI (`cri_v1/`), mode SIREN à vibrato qui grandit pendant la tenue (`siren_v1/`),
+  mode HURLE = cri + 2e crête + vibration retardée de 0,5 s (`hurle_v1/`), variantes d'ACID HI
+  (plus aigu, plus sec, plus sifflant, plus sale, grand sweep).
+- Ordre et noms des modes **provisoires** (METAL, SCRCH, ACID) : à figer avant le branchement dans le
+  firmware (l'index du mode sera stocké dans les sauvegardes). La liste des 10 modes de `CLAUDE.md` n'a
+  pas été mise à jour (SCRCH ~ SCREECH n°9 ; ACID n'y figure pas).
+- Repliement accepté pour SCRCH et ACID (saturation sans suréchantillonnage : bruitages agressifs).
+
+### Pas fini / pas vérifié
+- **Rien n'est commité.** Fichiers à commiter : `firmware/src/eng_sfx.c`, `proto/sfx_wav.c`,
+  `proto/sfx_run.sh`, `JOURNAL.md`. Message proposé :
+  `[ADD] SFX // Moteur SFX (MODE) : METAL (ex-FM2), SCRCH (cri), ACID ; 12 presets ; prototype WAV`
+- `firmware/src/eng_fm2.c` et `proto/fm2_*` sont toujours là mais ne servent plus : à supprimer ou non
+  (décision de l'utilisateur).
+- Build firmware et `tests/run_tests.sh` : **jamais lancés** (outillage pas installé). Coût CPU non mesuré
+  sur la machine (sur le papier : SCRCH ~ FM2, ACID un peu plus cher : deux SVF).
+- Le prototype n'applique ni la vélocité au volume (accents d'ACID seulement dans le filtre) ni le glide.
+- Les libellés du hook `desc` (MODE, RATIO à 128 noms, WAVE…) n'ont pas été vus sur l'écran (ni émulateur
+  ni FM-1).
+
+### Prochaine étape
+Continuer à chercher le son acid aigu et strident à partir d'ACID HI (demander à l'utilisateur ce qui lui
+manque avant de proposer, plutôt qu'enchaîner des variantes) ; puis, quand quelques modes plaisent,
+figer l'ordre des modes et brancher SFX dans le firmware (emplacement 14) pour tester dans l'émulateur.
+
+## Session du 2026-12-10
 
 Première session : découverte du dépôt, choix de l'objectif, prototype d'un premier moteur,
 skills de décision. (Session poursuivie après un premier « fin de session » : entrée mise à jour.)
