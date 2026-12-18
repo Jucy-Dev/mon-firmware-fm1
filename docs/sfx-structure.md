@@ -1,8 +1,13 @@
-# Structure du moteur SFX — proposition (à valider)
+# Structure du moteur TOXIC (ex-SFX)
 
-> **État : proposition du 2026-12-18, pas encore validée.** Rien n'est codé. Une fois validée, ce
-> texte devient la spécification en tête de `firmware/src/eng_sfx.c` (règle de `CLAUDE.md`), et
-> `docs/interface/README.md` est mis à jour.
+> Le moteur s'appelle **TOXIC** depuis le 2026-12-18 (nom affiché). Le fichier `eng_sfx.c`, le prototype
+> `proto/sfx_*` et les noms internes `sfx_` gardent l'ancien nom.
+
+> **État : validée, et codée le 2026-12-18** dans `firmware/src/eng_sfx.c` (la spécification est reprise
+> en tête du fichier). Prototype : `proto/sfx_run.sh`. Pas encore branché dans le firmware.
+> CRI, ACID HI et tous les anciens presets sonnent à l'octet près comme avant, sauf BELL et METAL (FM sans
+> feedback, voulu). Ordre des réglages EDIT retenu : E0..E3 = CUT RESO ENV DECAY (les potards HOME de
+> Felucca), E4..E7 = SCOOP ROUGH AMNT SPEED. `docs/interface/README.md` reste à mettre à jour.
 
 Objectif : remplacer les 13 « modes » de SFX par **un synthé à structure fixe**, qui correspond
 aux 8 pages de l'interface (OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST). Chaque page a 4 potards

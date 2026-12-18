@@ -6,6 +6,169 @@ Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
 ## Derniers changements — 2026-12-18
 
+Sixième session : **le moteur est écrit**, en entiers, sur la structure fixe de `docs/sfx-structure.md`
+(validée par l'utilisateur), puis **renommé TOXIC**. Il n'est toujours pas branché dans le firmware.
+
+### Fait
+- **WAV de référence régénérés** sur l'ancien moteur, avant toute modification :
+  - `build/proto/ref/` : CRI et ACID HI ;
+  - `build/proto/ref/ancien/` : tous les anciens presets.
+- **`firmware/src/eng_sfx.c` réécrit** (la spécification est en tête du fichier) :
+  - **chaîne fixe** : OSC (SAW, SQR, FM, NOISE) → MIX (onde, bruit) → FILTRE (LP acid, BP cri, HP nouveau)
+    → DRIVE → (PING, filtre doux) → RING → ROUGH → sortie ;
+  - **chaque étage est une boucle sur le bloc de 32 échantillons**, sans test à l'intérieur. Le chemin est
+    choisi une fois par bloc, et un étage réglé à 0 est sauté. Le signal passe d'un étage à l'autre par
+    `sfx_part_t.buf`, un tampon par piste ;
+  - **EDIT** : E0..E3 = CUT RESO ENV DECAY (aussi les potards HOME), E4..E7 = SCOOP ROUGH AMNT SPEED ;
+  - **patch de 16 octets par piste** (`sfx_patch_t`) :
+    - l'interface l'écrit avec `sfx_patch_write` ou `sfx_patch_poke`, puis augmente un compteur ;
+    - le hook `block` le recopie au début de chaque bloc ;
+    - les valeurs sont bornées à la copie ;
+    - la section critique est `SFX_CRIT_BEGIN/END`, à définir en `fm1_irq_off/on` dans le firmware ;
+  - **MOD** : DROP, RISE, SIREN, RAND, avec AMNT, SPEED et SHAPE (formules dans le fichier) ;
+  - **FM** : l'indice suit l'enveloppe du filtre (ENV, DECAY) et la vélocité (ACCNT) ; le feedback est retiré ;
+  - presets : les anciens sont réécrits, **RATCHET est retiré**. Nouveaux presets de démonstration : LASER,
+    SIREN, BLIPS, RISER, HISS. Il y a un patch par preset (`SFX_PATCHES[]`, au même rang). 26 presets au total.
+- **`proto/sfx_wav.c`** :
+  - charge le patch de chaque preset et appelle le hook `block` ;
+  - remet la mémoire de la piste à zéro à chaque preset ;
+  - choisit la phrase selon le patch : FM → arpège, BP → cris, MOD ou bruit → notes longues (nouvelle phrase
+    FX), sinon acid.
+- **Vérification « même son »** : CRI et ACID HI sont **identiques à l'octet près**, ainsi que tous les
+  anciens presets, sauf BELL et METAL (FM sans feedback, voulu). Les sanitizers sont restés muets, et aucune
+  voix ne dépasse `VOICE_FS`.
+- **Coût CPU** mesuré sur le Mac (arm64, instructions par échantillon et par voix, 8 voix tenues ; banc dans
+  le dossier temporaire de la session) :
+
+  | Preset | Ancien | Nouveau |
+  |---|---|---|
+  | CRI | 84 | 94 |
+  | ACID HI | 82 | 93 |
+  | Variantes | 115 à 171 | 93 à 153 |
+  | FM (BELL, METAL) | 41 | 110 (passe maintenant par le filtre LP) |
+  | **Pire cas** (FM, bruit, COMB, RING, ROUGH, MOD RAND, SCOOP) | — | **231** |
+
+  Pour comparer, le moteur le plus cher de Felucca coûte 309.
+- **Mémoire** : `sfx_part_t` fait 8 764 octets sur 12 888 (il reste ~4,1 Kio). Le patch côté interface
+  prend 80 octets de RAM.
+- **Renommé TOXIC** :
+  - nom affiché (`.name`), commentaire en tête de `eng_sfx.c`, titre et note dans `docs/sfx-structure.md` ;
+  - le fichier `eng_sfx.c`, `proto/sfx_*` et les noms internes `sfx_` gardent l'ancien nom.
+- **`docs/sfx-structure.md`** : état « validée et codée », ordre des réglages EDIT.
+- **Page d'écoute** :
+  - `build/proto/ecoute.html` (non versionnée), avec les nouveaux sons en premier ;
+  - servie par `.claude/launch.json` depuis une copie dans le dossier temporaire de la session : macOS
+    empêche un serveur local de lire le Bureau ;
+  - serveur arrêté à la fin de la session.
+
+### Décisions
+- Nom du moteur : **TOXIC** (l'utilisateur l'a choisi parmi STRIX, ZINZIN, GREMLIN, FRELON, CRISSE et TOXIC).
+- Ordre des réglages EDIT, et ALGO **sans effet en BP et HP** (première version) : choix de Claude,
+  **pas encore confirmés** par l'utilisateur.
+- BP : ACCNT n'agit pas (la vélocité est déjà dans le calcul de SCRCH, gardé pour CRI). HP : l'enveloppe
+  fait monter la fréquence, comme en LP.
+- Pas d'optimisation des étages pour l'instant (+10 instructions sur CRI et ACID HI) : simple d'abord.
+
+### Pas fini / pas vérifié
+- **Les sons ne sont pas encore écoutés.** L'utilisateur fera le tri (ce qu'il aime ou pas) dans une
+  prochaine session.
+- **Le moteur n'est pas branché dans le firmware** (`engines.c`, emplacement, noms, `ENG_VCOST`…). Ni
+  `./build.sh` ni `tests/run_tests.sh` n'ont tourné : il n'y a toujours ni Docker ni la toolchain.
+- Le coût est mesuré sur le Mac seulement, pas sur le pi32v2.
+- `docs/interface/README.md` et `CLAUDE.md` (« Objectif final », 10 modes, nom SFX) sont à mettre à jour.
+- `.claude/launch.json` est propre à cette machine (chemin du dossier temporaire) : **ne pas le commiter**.
+  La copie servie peut disparaître avec le dossier temporaire.
+
+### Prochaine étape
+1. Écouter `build/proto/sfx/` (ou la page d'écoute) et faire le tri des sons, preset par preset.
+2. Régler les presets retenus. Puis valider l'ordre des réglages EDIT et la règle « ALGO en LP seulement ».
+3. Installer l'environnement de build, brancher TOXIC dans le firmware, puis coder les écrans (`sfx_app.c`).
+
+## Session du 2026-12-18
+
+Cinquième session : au départ, il s'agissait de mettre en place les écrans dans le firmware. Comme
+les pages OSC, MOD, MIX et FILT demandent plus de réglages que le moteur SFX n'en a, on a d'abord
+défini la **structure du moteur SFX**. Aucun code du firmware n'a été modifié : la session a produit
+la conception, des mesures et du ménage.
+
+### Fait
+- **Décisions sur les écrans** (pas encore codés) :
+  - base Felucca, avec une interface complète `sfx_app.c` branchée comme FMini (`UI_INPUT`,
+    `UI_LEDS`, `UI_DRAW`) ;
+  - tailles natives de Tiny5 appliquées (proposition T1 de la charte § 2) ;
+  - pop-up de preset **assombri seul** dans un premier temps (le flou viendra plus tard).
+- **Étude de FMini** (clone de la session 3 dans le dossier temporaire) : comment il range plus de
+  8 réglages. Il garde 8 valeurs EDIT et ajoute un **patch de 32 octets par piste**, que l'interruption
+  audio recopie au début d'un bloc quand un compteur a changé (sans verrou). Le patch est rangé dans la
+  place du patch FM6 des projets et des presets.
+- **`docs/sfx-structure.md`** (nouveau) : proposition de structure fixe pour SFX.
+  - Chaîne d'une voix : OSC → MIX (bruit) → FILTRE (LP / BP / HP) → DRIVE → RING → ROUGH → AMPLI.
+  - Commandes : MOD (hauteur), enveloppe du filtre, enveloppe de volume.
+  - Puis la piste de Felucca : INSERT CRUSH → PAN / SPREAD → envois DELAY et REVERB, en parallèle.
+  - Réglages page par page, et ce qui est rangé où (EDIT, patch, réglages de Felucca).
+  - Ordre fixe, et l'idée d'un réglage ROUTE pour plus tard.
+  - Variantes d'ACID, et § 7 « contrôle de cohérence ».
+- **4 schémas SVG** dans `docs/img/sfx/` : chaîne d'une voix, chaîne de la piste, les deux
+  enveloppes d'une note, passage du patch de l'écran au son. Rendu vérifié dans Chrome headless.
+- **Contrôle avec les 4 skills** (architecture, chaîne, temps réel, mémoire) :
+  - coût CPU des presets actuels mesuré sur le Mac (banc d'essai dans le dossier temporaire de la
+    session, 8 notes tenues, instructions par échantillon) : METAL 37 par voix, CRI 79, ACID HI 80,
+    variantes de 113 à 179 (COMB) ;
+  - pour comparer, le moteur le plus cher de Felucca coûte 309 (`ENG_VCOST`) ;
+  - `sizeof(sfx_part_t)` = 8 260 octets sur 12 888 ; `preset_t` = 32 octets sur le Mac.
+- **`README.md`** : lien vers `docs/sfx-structure.md`.
+- **Ménage** :
+  - tout `build/` supprimé (69 Mo d'anciens WAV et d'essais rejetés, non versionnés) ;
+  - `firmware/src/eng_fm2.c`, `proto/fm2_run.sh`, `proto/fm2_wav.c` et `docs/felucca-1.0.png` retirés ;
+  - `CLAUDE.md` décrit maintenant le prototype SFX à la place du prototype FM2.
+- **`CLAUDE.md`** :
+  - nouvelle section « Git : ne jamais commiter ni pousser » ;
+  - format des messages de commit `[TYPE] Sujet // Description` ;
+  - à chaque « fin de session », proposition d'un commit adapté.
+
+### Décisions
+- **Option B : la structure d'abord**, les écrans ensuite.
+- Structure à 8 pages : OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST. Validée comme **première
+  version** ; l'utilisateur n'avait pas encore tout relu en détail.
+- Un **preset = une combinaison de tous les réglages des pages**. Il n'y a plus de MODE, et pas de
+  nombre fixe de presets par algo. La banque vise toujours ~200 presets.
+- Variantes d'ACID : **RATCH retirée**. On garde WOW, GROWL, VOWEL, CRUSH, SING, PING, WAH et COMB,
+  qui deviennent les valeurs du réglage **ALGO** de la page FILT. RING devient le potard RING du MIX.
+- Le nom du réglage est **ALGO** (CHAR était trop obscur). Ne pas le confondre avec le potard ALGO,
+  qui change le réglage souligné par SELECT.
+- **Afficher l'algo du preset** à l'écran (idée de l'utilisateur) : où et comment, à décider avec
+  les écrans, car c'est un changement de la charte.
+- METAL perd son feedback FM : avec WAVE = FM, l'enveloppe du filtre fait aussi descendre l'indice.
+- **CRI et ACID HI** doivent rester identiques à l'octet près (comparaison des WAV avant et après).
+- Format de commit `REMOVED` ajouté par Claude, pas encore confirmé par l'utilisateur.
+
+### Pas fini / pas vérifié
+- **Le nouveau moteur n'est pas écrit** : `eng_sfx.c` contient toujours les 13 modes, et il n'est
+  pas branché dans le firmware (`engines.c` ne l'inclut pas).
+- **Pas d'environnement de build sur ce Mac** : ni Docker ni la toolchain JieLi. Le firmware ne se
+  construit pas, et la place restante en flash (~568 Kio) n'est pas mesurée. Il faut installer
+  Docker Desktop puis lancer `./setup_mac.sh` avant de coder les écrans. Le moteur, lui, se travaille
+  dans le prototype Mac.
+- Points du § 7 à respecter en codant le moteur :
+  - choisir le chemin de calcul **une fois par bloc**. La boucle commune des variantes actuelles teste
+    le mode à chaque échantillon : WOW coûte 113 contre 80 pour ACID ;
+  - l'état d'une voix ne tient pas dans `voice_t` (3 phases et 8 cases). Le surplus ira dans
+    `sfx_part_t`, environ 400 octets ;
+  - le pire cas estimé (~200 à 230 instructions par voix) est à mesurer sur le vrai moteur.
+- Les WAV de référence de CRI et d'ACID HI ont été supprimés avec `build/`. Il faut les régénérer
+  depuis le moteur commité **avant** de modifier `eng_sfx.c`.
+- Le banc d'essai CPU (`bench.c`) est dans le dossier temporaire de la session : il peut disparaître.
+- `CLAUDE.md` reste en partie dépassé : « Objectif final » (4 parties, emplacement 14, 10 modes) et
+  tableau des skills (« MODE + 7 »). Une mise à jour est à valider avec l'utilisateur.
+
+### Prochaine étape
+1. Régénérer les WAV de référence (CRI, ACID HI) avec `proto/sfx_run.sh` sur le moteur actuel.
+2. Écrire le nouveau moteur SFX dans `eng_sfx.c` : patch, pages, ALGO, chemin choisi par bloc.
+   Puis vérifier CRI et ACID HI à l'octet près, mesurer le CPU et livrer les WAV à écouter.
+3. Ensuite : installer l'environnement de build, puis coder les écrans (`sfx_app.c`).
+
+## Session du 2026-12-18
+
 Quatrième session : **validation des écrans** de la maquette (couleurs, potards, carrousel des
 presets, pop-up de changement de preset, tailles de texte). Aucun code du firmware n'a été modifié.
 Toutes les décisions sont rassemblées dans **`docs/charte-graphique.md`**, réécrit en document de

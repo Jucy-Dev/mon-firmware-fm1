@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Julien Salies */
 /* Prototype sur le Mac : fait jouer le moteur SFX (firmware/src/eng_sfx.c) et écrit des fichiers WAV.
- * (Copie adaptée de proto/fm2_wav.c : la phrase jouée dépend du MODE du preset.)
+ * La phrase jouée dépend du patch du preset : FM -> arpège, BP -> cris, MOD ou bruit -> notes longues, sinon acid.
  * Aucun lien avec le firmware ni le FM-1 : un hôte minimal inspiré de firmware/engines/tests/fe_host.c
  * (Felucca-Engines, MIT). Le moteur est inclus tel quel : le même fichier ira ensuite dans le firmware.
  *
@@ -96,22 +96,37 @@ static const note_t PHRASE_ACID[] = {
     {2.571f, 2.651f, 70, 90}, {2.679f, 2.759f, 72, 90}, {2.786f, 2.866f, 84, 90}, {2.893f, 2.973f, 79, 90},
     {3.000f, 3.080f, 72, 90}, {3.107f, 3.187f, 96, 127}, {3.214f, 3.294f, 72, 90}, {3.321f, 3.401f, 75, 90},
 };
+/* FX (MOD, bruit) : trois notes, la dernière longue (2,6 s : la montée de RISER) */
+static const note_t PHRASE_FX[] = {
+    {0.0f, 0.5f, 72, 110}, {0.7f, 1.3f, 79, 127}, {1.5f, 4.1f, 72, 100},
+};
 #define SECONDS 4.6f
 
 typedef struct { int32_t peak, vpeak; uint32_t clipped, nonzero, total; } stats_t;
 
 /* joue la phrase avec un preset ; écrit les échantillons 16 bits dans buf (taille nmax), rend leur nombre */
-static uint32_t play(const engine_t *e, const preset_t *pr, int16_t *buf, uint32_t nmax, stats_t *st)
+static uint32_t play(const engine_t *e, const preset_t *pr, const sfx_patch_t *pa, int16_t *buf, uint32_t nmax,
+                     stats_t *st)
 {
     track_t *t = &trk[0];
     int32_t last[NVOICE] = {0}, out[CTL], vout[CTL];
-    const note_t *phrase = pr->e[0] == SFX_SCREECH ? PHRASE_SCREECH : pr->e[0] >= SFX_ACID ? PHRASE_ACID : PHRASE_METAL;
-    uint32_t nnotes = pr->e[0] == SFX_SCREECH ? NELEM(PHRASE_SCREECH)
-                    : pr->e[0] >= SFX_ACID   ? NELEM(PHRASE_ACID)
-                                              : NELEM(PHRASE_METAL);
+    const note_t *phrase = PHRASE_ACID;
+    uint32_t nnotes = NELEM(PHRASE_ACID);
+    if (pa->wave == SFX_FM) {
+        phrase = PHRASE_METAL;
+        nnotes = NELEM(PHRASE_METAL);
+    } else if (pa->ftype == SFX_BP) {
+        phrase = PHRASE_SCREECH;
+        nnotes = NELEM(PHRASE_SCREECH);
+    } else if (pa->mod_type != SFX_MOD_OFF || pa->wave == SFX_NOISE || pa->noise) {
+        phrase = PHRASE_FX;
+        nnotes = NELEM(PHRASE_FX);
+    }
     int8_t held[64];                                    /* la voix de chaque note, -1 = pas encore / finie */
     uint32_t nblk = (uint32_t)(SECONDS * FS) / CTL, b, i, k, n = 0, age = 0;
     memset(t, 0, sizeof *t);
+    memset(eng_mem, 0, sizeof eng_mem);                 /* comme un passage sur SFX : la mémoire de la piste à zéro */
+    sfx_patch_write(0, pa);                             /* ce que fera l'interface au chargement du preset */
     memset(held, -1, sizeof held);
     for (k = 0; k < 8u; k++)
         t->p[P_E0 + k] = pr->e[k];
@@ -144,6 +159,8 @@ static uint32_t play(const engine_t *e, const preset_t *pr, int16_t *buf, uint32
                 held[k] = -2;                           /* finie (ne redémarre pas) */
             }
         }
+        if (e->block)
+            e->block(t);                                /* une fois par bloc, avant les voix (recopie du patch) */
         memset(out, 0, sizeof out);
         for (k = 0; k < NVOICE; k++) {
             voice_t *v = &t->v[k];
@@ -226,7 +243,7 @@ int main(int argc, char **argv)
         return 1;
     for (j = 0; j < e->npresets; j++) {
         stats_t st = {0, 0, 0, 0, 0};
-        n = play(e, &e->presets[j], one, per, &st);
+        n = play(e, &e->presets[j], &SFX_PATCHES[j], one, per, &st);
         snprintf(path, sizeof path, "%s/sfx_%u_%s.wav", dir, j + 1u, e->presets[j].name);
         for (char *c = path + strlen(dir) + 1; *c; c++)   /* "E.PIANO" -> "E_PIANO", "FM BASS" -> "FM_BASS" */
             if (*c == ' ' || (*c == '.' && strcmp(c, ".wav")))

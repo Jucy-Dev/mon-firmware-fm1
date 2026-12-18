@@ -203,12 +203,25 @@ Il existe deux puces flash selon le lot de fabrication :
   (MIT) est une bonne référence, mais ne jamais utiliser le nom
   « Mutable Instruments » dans le projet.
 
+## Git : ne jamais commiter ni pousser
+
+**Ne push jamais, ne commit jamais : je m'en occupe.** Cela vaut aussi pour `git commit --amend`,
+`git tag`, `git merge`, `git rebase` et `git stash`. Tu peux lire l'état du dépôt (`git status`,
+`git diff`, `git log`), et `git rm` / `git mv` pour retirer ou déplacer un fichier quand je le
+demande.
+
+**Format de mes messages de commit** : `[TYPE] Sujet // Description`
+- `TYPE` : `ADDED` (ajout), `MODIFIED` (modification), `REMOVED` (retrait) ;
+- `Sujet` : la zone touchée, courte (`SFX`, `docs`, `Docs & Moteur`, `Page, Home & Presets`…) ;
+- `Description` : en français, ce qui a changé, plusieurs points séparés par des virgules.
+
+Exemple : `[MODIFIED] docs // Interface validée : violet secondaire, potards en dégradé, carrousel à accolades`
+
 ## Façon de travailler
 
 1. Avant de coder : lis les fichiers concernés et résume ton plan en quelques lignes.
-2. Petits changements, un sujet à la fois. **Ne jamais faire `git commit` ni `git push`** :
-   c'est moi qui commite et pousse. À la fin d'une étape, liste les fichiers modifiés et
-   propose un message de commit.
+2. Petits changements, un sujet à la fois. À la fin d'une étape, liste les fichiers modifiés et
+   propose un message de commit (format ci-dessous).
 3. Après chaque changement : `./build.sh` puis `tests/run_tests.sh`.
 4. Tester d'abord dans l'émulateur / la version web quand c'est possible,
    ensuite seulement sur le FM-1.
@@ -250,7 +263,9 @@ pas de suréchantillonnage par défaut). Les agents nommés (`audio-dsp-architec
   `## Session du <date>` : une seule entrée porte « Derniers changements ».
   Contenu : ce qui a été fait et pourquoi, les fichiers créés ou modifiés, les décisions
   prises, ce qui n'est pas fini ou pas vérifié, et la prochaine étape prévue.
-  Ne commite pas le journal (voir plus haut) : signale-le dans la liste des fichiers à commiter.
+  Ensuite, **propose-moi un commit adapté aux changements de la session** : la liste des fichiers
+  à commiter (journal compris) et un message au format `[TYPE] Sujet // Description` (section
+  « Git » plus haut). Ne commite pas toi-même.
 
 ## Références DSP (s'appuyer dessus plutôt que d'improviser)
 
