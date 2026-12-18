@@ -55,11 +55,15 @@ Sixième session : **le moteur est écrit**, en entiers, sur la structure fixe d
   - nom affiché (`.name`), commentaire en tête de `eng_sfx.c`, titre et note dans `docs/sfx-structure.md` ;
   - le fichier `eng_sfx.c`, `proto/sfx_*` et les noms internes `sfx_` gardent l'ancien nom.
 - **`docs/sfx-structure.md`** : état « validée et codée », ordre des réglages EDIT.
-- **Page d'écoute** :
-  - `build/proto/ecoute.html` (non versionnée), avec les nouveaux sons en premier ;
-  - servie par `.claude/launch.json` depuis une copie dans le dossier temporaire de la session : macOS
-    empêche un serveur local de lire le Bureau ;
-  - serveur arrêté à la fin de la session.
+- **Outil d'écoute et de décision `proto/ecoute.py`** (nouveau) :
+  - il écrit `build/proto/ecoute.html` : **un seul fichier autonome** (~15 Mo, les WAV sont dedans), qui
+    s'ouvre dans n'importe quel navigateur, sur le Mac comme sur un PC Windows, sans serveur ;
+  - pour chaque son : un lecteur, l'ancienne version pour comparer (BELL, METAL), les boutons GARDER,
+    À RETRAVAILLER et RETIRER, et un commentaire ;
+  - les choix restent dans le navigateur ; « Copier mes choix » donne le texte à coller dans la conversation ;
+  - le contenu de la page vient de `SPEC` dans le script, ou d'un JSON (`--spec`) : c'est ce qu'on change pour
+    chaque nouvelle décision. Testé dans le navigateur intégré (lecture, choix, compteur).
+  - L'essai précédent (serveur local et `.claude/launch.json`) a été abandonné et supprimé.
 
 ### Décisions
 - Nom du moteur : **TOXIC** (l'utilisateur l'a choisi parmi STRIX, ZINZIN, GREMLIN, FRELON, CRISSE et TOXIC).
@@ -76,11 +80,10 @@ Sixième session : **le moteur est écrit**, en entiers, sur la structure fixe d
   `./build.sh` ni `tests/run_tests.sh` n'ont tourné : il n'y a toujours ni Docker ni la toolchain.
 - Le coût est mesuré sur le Mac seulement, pas sur le pi32v2.
 - `docs/interface/README.md` et `CLAUDE.md` (« Objectif final », 10 modes, nom SFX) sont à mettre à jour.
-- `.claude/launch.json` est propre à cette machine (chemin du dossier temporaire) : **ne pas le commiter**.
-  La copie servie peut disparaître avec le dossier temporaire.
+- `ecoute.html` n'a pas été essayé sur Windows.
 
 ### Prochaine étape
-1. Écouter `build/proto/sfx/` (ou la page d'écoute) et faire le tri des sons, preset par preset.
+1. Ouvrir `build/proto/ecoute.html`, faire le tri des sons, puis coller « Copier mes choix » dans la conversation.
 2. Régler les presets retenus. Puis valider l'ordre des réglages EDIT et la règle « ALGO en LP seulement ».
 3. Installer l'environnement de build, brancher TOXIC dans le firmware, puis coder les écrans (`sfx_app.c`).
 
