@@ -15,6 +15,7 @@ Fork personnel de Felucca, en cours de développement : un firmware centré sur 
 
 - [Interface : boutons et pages, avec les captures d'écran](docs/interface/README.md)
 - [Charte graphique](docs/charte-graphique.md)
+- [Structure du moteur SFX : chaîne du son et réglages, avec schémas](docs/sfx-structure.md)
 
 Le reste de ce README est celui de Felucca, d'origine.
 

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#CB00F5"/></marker>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E040FB"/></marker>
+  </defs>
+  <rect width="960" height="450" rx="10" fill="#080104"/>
+  <text x="24" y="38" fill="#FFFFFF" font-size="20" font-weight="bold">Une voix de SFX</text>
+  <text x="24" y="62" fill="#C1C0C0" font-size="13">voix = une note jouée (jusqu'à 8 notes en même temps)</text>
+
+  <text x="24" y="104" fill="#8A2BE2" font-size="12">LE SON (de gauche à droite)</text>
+  <g font-size="14" text-anchor="middle">
+    <rect x="24"  y="118" width="110" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
+    <text x="79" y="146" fill="#FFFFFF" font-weight="bold">OSC</text><text x="79" y="166" fill="#C1C0C0" font-size="11">onde + SCOOP</text>
+    <rect x="174" y="118" width="110" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
+    <text x="229" y="146" fill="#FFFFFF" font-weight="bold">MIX</text><text x="229" y="166" fill="#C1C0C0" font-size="11">OSC + BRUIT</text>
+    <rect x="324" y="118" width="110" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
+    <text x="379" y="146" fill="#FFFFFF" font-weight="bold">FILTRE</text><text x="379" y="166" fill="#C1C0C0" font-size="11">LP / BP / HP</text>
+    <rect x="474" y="118" width="100" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
+    <text x="524" y="146" fill="#FFFFFF" font-weight="bold">DRIVE</text><text x="524" y="166" fill="#C1C0C0" font-size="11">saturation</text>
+    <rect x="614" y="118" width="90" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
+    <text x="659" y="146" fill="#FFFFFF" font-weight="bold">RING</text><text x="659" y="166" fill="#C1C0C0" font-size="11">métal</text>
+    <rect x="744" y="118" width="90" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
+    <text x="789" y="146" fill="#FFFFFF" font-weight="bold">ROUGH</text><text x="789" y="166" fill="#C1C0C0" font-size="11">tremblement</text>
+    <rect x="864" y="118" width="76" height="64" rx="6" fill="#2A0A3C" stroke="#E040FB" stroke-width="2"/>
+    <text x="902" y="146" fill="#FFFFFF" font-weight="bold">AMPLI</text><text x="902" y="166" fill="#C1C0C0" font-size="11">volume</text>
+  </g>
+  <g stroke="#CB00F5" stroke-width="2" marker-end="url(#a)">
+    <line x1="134" y1="150" x2="172" y2="150"/><line x1="284" y1="150" x2="322" y2="150"/>
+    <line x1="434" y1="150" x2="472" y2="150"/><line x1="574" y1="150" x2="612" y2="150"/>
+    <line x1="704" y1="150" x2="742" y2="150"/><line x1="834" y1="150" x2="862" y2="150"/>
+  </g>
+
+  <text x="24" y="346" fill="#E040FB" font-size="12">↑ LES COMMANDES (pointillés) : elles ne font pas de son, elles font bouger un étage</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="24" y="268" width="140" height="58" rx="6" fill="#080104" stroke="#E040FB" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="94" y="292" fill="#FFFFFF" font-weight="bold">MOD</text><text x="94" y="311" fill="#C1C0C0" font-size="11">hauteur qui bouge</text>
+    <rect x="304" y="268" width="150" height="58" rx="6" fill="#080104" stroke="#E040FB" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="379" y="292" fill="#FFFFFF" font-weight="bold">ENV. FILTRE</text><text x="379" y="311" fill="#C1C0C0" font-size="11">ENV, DECAY, ACCNT</text>
+    <rect x="808" y="268" width="132" height="58" rx="6" fill="#080104" stroke="#E040FB" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="874" y="292" fill="#FFFFFF" font-weight="bold">ENV. VOLUME</text><text x="874" y="311" fill="#C1C0C0" font-size="11">ADSR (page ENV)</text>
+  </g>
+  <g stroke="#E040FB" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#m)">
+    <line x1="79" y1="268" x2="79" y2="186"/><line x1="379" y1="268" x2="379" y2="186"/><line x1="902" y1="268" x2="902" y2="186"/>
+  </g>
+  <g font-size="11" fill="#E040FB"><text x="86" y="230">hauteur</text><text x="386" y="230">fréquence</text><text x="790" y="230">volume</text></g>
+
+  <line x1="24" y1="368" x2="936" y2="368" stroke="#421468"/>
+  <text x="24" y="396" fill="#C1C0C0" font-size="12">Les 3 commandes repartent ensemble à chaque note (touche enfoncée).</text>
+  <text x="24" y="418" fill="#C1C0C0" font-size="12">L'enveloppe du filtre agit sur le FILTRE, donc avant l'AMPLI : la brillance d'abord, le volume en dernier.</text>
+</svg>

@@ -56,8 +56,8 @@ Points d'attention :
 - **Gauche / droite** : chaque voix est mono ; le placement vient du PAN et du SPREAD de la
   partie. Vérifier si un pan automatique (LFO sur le pan) existe, sinon l'envisager plus tard.
 
-Prototype sur le Mac (sans toolchain ni Docker) : `proto/fm2_run.sh` compile
-`proto/fm2_wav.c` avec le moteur `firmware/src/eng_fm2.c` et écrit `build/proto/fm2/*.wav`.
+Prototype sur le Mac (sans toolchain ni Docker) : `proto/sfx_run.sh` compile
+`proto/sfx_wav.c` avec le moteur `firmware/src/eng_sfx.c` et écrit `build/proto/sfx/*.wav`.
 
 ## Organisation du dépôt (héritée de Felucca)
 
