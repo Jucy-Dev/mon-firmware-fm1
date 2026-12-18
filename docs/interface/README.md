@@ -32,7 +32,7 @@ Le FM-1 n'a pas de bouton « PRESET » : la page PRST passe par **GLO**.
 | Potard | Rôle |
 |---|---|
 | **KNOB 1 à 4** | les 4 réglages de la page affichée, de gauche à droite |
-| **PRESETS** | change de preset (sur l'accueil : fait défiler la liste) |
+| **PRESETS** | change de preset (sur l'accueil : fait défiler la liste ; ailleurs : pop-up d'1 s) |
 | **SELECT** | passe d'un réglage à l'autre (souligné en rose), puis à la page suivante |
 | **ALGO** | modifie le réglage choisi par SELECT (interrupteurs, formes d'onde…) |
 
@@ -45,13 +45,23 @@ en rose. En bas : le preset en cours et le numéro de la page (`4/8`).
 
 **Bouton HOME.**
 
-<img src="img/00-accueil.png" width="360" alt="Accueil : Psychollapse, spectre, carrousel des presets 041 ACID SQR, ACID HI, 043 SCREAM">
+<img src="img/00-accueil.png" width="360" alt="Accueil : Psychollapse, spectre, carrousel des presets 040 ACID à 044 SHRIEK, 042 ACID HI au centre">
 
 - En haut : **Psychollapse** et le tempo.
 - Le **spectre** du son en cours.
 - Le **carrousel des presets** : tourner **PRESETS** fait défiler les noms de haut en bas. Le
-  preset en cours est au centre, en grand ; le précédent est au-dessus, le suivant en dessous,
-  en petit et semi-transparents. Au-dessus : son numéro et son tag (`#ACID`, `#CRI`, `#METAL`…).
+  preset en cours est au centre, en grand, entre accolades violettes, son numéro devant son
+  nom. Deux presets au-dessus et deux en dessous, de plus en plus petits et effacés, chacun
+  avec son numéro. Le tag n'est plus affiché sur l'accueil (il reste dans la barre du bas des
+  pages). Pas de flèches : c'est le potard PRESETS qui fait défiler.
+
+### Changer de preset depuis une autre page
+
+<img src="img/09-popup-preset.png" width="360" alt="Page LFO assombrie et floutée, pop-up : 042 ACID HI, { 043 SCREAM }, 044 SHRIEK">
+
+Tourner **PRESETS** sur une page change le son tout de suite, et la page reste affichée. Un
+pop-up montre le preset choisi entre accolades, avec le précédent et le suivant, pendant 1 s ;
+derrière, la page est assombrie et floutée.
 
 ## 1. OSC — l'oscillateur
 

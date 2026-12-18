@@ -6,6 +6,90 @@ Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
 ## Derniers changements — 2026-12-18
 
+Quatrième session : **validation des écrans** de la maquette (couleurs, potards, carrousel des
+presets, pop-up de changement de preset, tailles de texte). Aucun code du firmware n'a été modifié.
+Toutes les décisions sont rassemblées dans **`docs/charte-graphique.md`**, réécrit en document de
+référence.
+
+### Fait
+- **Violet secondaire** : 3 essais (A `#6A3BFF`, B `#8A2BE2`, C `#4F46FF`) ; **B validé**.
+  - Il est appliqué aux 9 écrans : début des dégradés, numéro du preset, pistes des potards,
+    séparateurs, bordures inactives.
+  - Ses deux nuances sombres sont précalculées : `#421468` et `#561A89`.
+- **Potards et barres de niveau en dégradé** (validé) : du violet secondaire au violet principal, au
+  bout de l'arc, quelle que soit la valeur.
+- **Carrousel de l'accueil** retravaillé en plusieurs tours :
+  - j'ai retiré la ligne « 042 #ACID » : le numéro est maintenant devant chaque nom ;
+  - 5 lignes visibles ;
+  - preset sélectionné **entre accolades `{ }` en violet principal** (essais rejetés : barre
+    verticale, cadre, soulignement, numéro lumineux, crochets, accolade fine, version à 3 lignes) ;
+  - plus de marge autour des voisins ;
+  - **plus de flèches ▲ ▼ ni de barre du bas** : elles ne servaient qu'à la maquette.
+- **Bug corrigé** : le texte d'un voisin changeait de taille une ligne sur deux pendant le
+  défilement. Cause : Tiny5 est une police pixel, nette seulement aux multiples de 8 px (maquette ×2 :
+  16 / 32 / 48). Elle était en 22 px. Le carrousel a maintenant 3 tailles fixes : grand, moyen
+  (voisins directs), petit (les suivants).
+- **Pop-up de changement de preset** (validé : version **assombrie + floutée**). Quand on tourne
+  PRESETS sur une page :
+  - le son change tout de suite et la page reste affichée ;
+  - un pop-up de 3 lignes (précédent, `{ actuel }`, suivant) s'affiche 1 s ;
+  - comportement repris de FMini (`fmini_app.c`, `fa_pp_draw`), vérifié dans son code (clone
+    temporaire de https://github.com/ruppert/fmini-1).
+- **Tailles de texte** : essais T1, T2 et T3, avec une simulation de l'écran réel 240 × 240.
+  - T3 (10 / 12 px sans lissage) est rejeté : le `W` sort bancal.
+  - Une option d'agrandissement « pixel par pixel » a été comparée, mais n'est pas retenue.
+  - **Décision : uniquement des tailles natives de Tiny5 (8 / 16 / 24 px réels), sans lissage.
+    Valeurs sous les potards en 16 px natif.**
+- Doc :
+  - `docs/charte-graphique.md` réécrit en référence complète ;
+  - `docs/interface/README.md` : carrousel et pop-up ;
+  - captures `docs/interface/img/00` à `08` refaites ;
+  - nouvelle capture `09-popup-preset.png`.
+
+### Décisions
+- Violet secondaire **`#8A2BE2`** (B).
+- Carrousel : numéro + nom ; accolades de la police Tiny5 (pas la version dessinée plus fine) ;
+  5 lignes ; 3 tailles fixes ; pas de flèches.
+- Pop-up preset : 3 lignes, 1 s, fond **assombri + flou**.
+- **Tailles de texte : natives seulement (8 / 16 / 24 px réels)**, Tiny5 dessinée **sans lissage** ;
+  valeurs sous les potards **16 px**.
+
+### Pas fini / pas vérifié
+- **Rien n'est commité.** Fichiers modifiés :
+  - `docs/charte-graphique.md` ;
+  - `docs/interface/README.md` ;
+  - `docs/interface/img/00-accueil.png` à `08-prst.png` ;
+  - `docs/interface/img/09-popup-preset.png` (nouveau) ;
+  - `JOURNAL.md`.
+
+  Message proposé :
+  `[MODIFIED] docs // Interface validée : violet secondaire, potards en dégradé, carrousel à accolades, pop-up preset, tailles natives Tiny5`
+- **Maquette pas encore à jour des tailles natives** : les 9 écrans montrent encore des textes en
+  12 et 13 px réels (24 / 26 maquette).
+  - À trancher avec l'utilisateur, proposition dans la charte § 2 :
+    - noms des potards, boutons d'onde, onglet actif et tag → 8 px ;
+    - voisins directs du carrousel et du pop-up → 16 px (au lieu de 12).
+  - La planche d'essai « Tailles T3 » est encore sur le canevas : à retirer.
+- Le flou derrière le pop-up reste à concevoir dans le firmware : il dessine par bandes, sans image
+  complète de l'écran (`gfx.c`). Repli possible : fond assombri seul.
+- `tools/gen_aa_font.py` ne sait faire que des polices lissées : il faudra une option « sans
+  lissage » pour Tiny5.
+- Les scripts qui génèrent et rendent les écrans sont dans le dossier temporaire de la session, et
+  peuvent disparaître :
+  - `restyle.py` (couleurs et dégradés) ;
+  - `render2.py` (rendu des artboards en PNG, y compris la simulation 240 × 240).
+
+  À ranger dans `tools/` si l'on veut les garder.
+
+### Prochaine étape
+1. Valider les tailles restantes (§ 2 de la charte), puis les appliquer aux 9 écrans et au pop-up ;
+   refaire les captures.
+2. Passer à la **configuration des presets** (prévu par l'utilisateur après la validation des
+   écrans), puis les étapes de la session précédente : réglages définitifs de SFX, mise à jour de
+   `CLAUDE.md`, passage sur la base FMini.
+
+## Session du 2026-12-18
+
 Troisième session : **changement de direction** du projet, et conception de l'interface (charte
 graphique, maquette, README). Aucun code du firmware n'a été modifié.
 
