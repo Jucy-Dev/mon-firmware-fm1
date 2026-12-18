@@ -4,7 +4,84 @@ Compte rendu de chaque session de travail, la plus récente en premier.
 Règles d'écriture et de lecture : voir « Suivi entre les sessions » dans `CLAUDE.md`.
 Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
-## Derniers changements — 2026-12-15
+## Derniers changements — 2026-12-18
+
+Troisième session : **changement de direction** du projet, et conception de l'interface (charte
+graphique, maquette, README). Aucun code du firmware n'a été modifié.
+
+### Fait
+- **Étude de FMini-1** (Guilherme Ruppert, https://github.com/ruppert/fmini-1, v2.6.0, GPL-3.0),
+  téléchargé dans le dossier temporaire de la session et comparé à notre Felucca 1.8.4. C'est un fork de
+  Felucca qui ajoute :
+  - un moteur Minimoog (`eng_fmini.c`) ;
+  - une banque de 200 presets en flash (`fmini_bank.c`, `fmini_rec.c`) ;
+  - deux interfaces : `ui_fmini.c`, un panneau dans l'UI Felucca, et `fmini_app.c`, une interface
+    complète (3 200 lignes) qui remplace celle de Felucca, où seule la piste 1 joue.
+
+  L'interface se branche dans `main.c` par trois fonctions : `UI_INPUT`, `UI_LEDS` et `UI_DRAW`.
+- **Charte graphique** : `docs/charte-graphique.md`.
+  - Couleurs : fond `#080104`, violet `#CB00F5`, glow `#BC13FE`, plus des variantes ; valeurs RGB565
+    pour l'écran.
+  - Police : **Tiny5**.
+  - **Psychollapse** en dégradé vertical `#6A3BFF` → `#E040FB`.
+  - Carrousel vertical des presets, 8 pages et correspondance des boutons.
+- **Maquette de l'écran** (artifact privé) : https://claude.ai/artifact/QwyzjcEMejYhMW2vEQ7QrF.
+  Elle montre l'accueil et 8 pages : OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST. L'accueil est interactif :
+  les flèches ▲ ▼ imitent le potard PRESETS.
+- **README de l'interface** : `docs/interface/README.md`, avec 9 captures PNG dans
+  `docs/interface/img/` (480 × 480, échelle ×2), faites avec Chrome en mode headless depuis la maquette.
+  Le `README.md` principal y renvoie par une courte section « Ce fork ».
+
+### Décisions
+- **Nouvelle direction** : un firmware **uniquement SFX**, avec une interface complète à son propre
+  visuel et une banque d'environ 200 presets. Jouer SFX, WHEEL et VOICE en même temps n'est **plus**
+  l'objectif.
+- **Base de départ : FMini**. Le moteur FMINI sera remplacé par SFX. Le code de l'interface Minimoog
+  (`fmini_app.c`, `ui_fmini.c`, `fmini_splash.h`, presets FMINI) sera **retiré**, par étapes avec un build
+  après chacune, pour gagner de la place. On garde la plomberie : écran, son, flash et banque de presets.
+  On garde aussi la boîte à outils de dessin, qui sera beaucoup modifiée.
+- **Police Tiny5** (pixel fine, licence OFL). Les essais Inter Tight et Silkscreen sont abandonnés. La
+  police d'Elektron n'est pas libre : on ne peut pas l'utiliser.
+- **Boutons** (validés) :
+  - HOME = accueil ;
+  - SCL = OSC, puis MOD ;
+  - EDIT = MIX, puis FILT ;
+  - ENV, LFO et FX ouvrent la page du même nom ;
+  - GLO = PRST (le FM-1 n'a pas de bouton PRESET) ;
+  - SAVE = enregistrer le preset.
+
+  PRESETS change de preset ; SELECT passe d'un réglage à l'autre, puis d'une page à la suivante.
+- Les « modes » de SFX deviendraient des **familles de presets**, réalisées par une structure fixe de
+  synthé : OSC → MOD → MIX → FILT → ENV / LFO → FX. Ce n'est qu'une proposition, pas encore validée.
+
+### Pas fini / pas vérifié
+- **Rien n'est commité** (l'utilisateur s'en occupe). Fichiers de cette session :
+  - `README.md` (modifié) ;
+  - `docs/charte-graphique.md`, `docs/interface/README.md` et `docs/interface/img/*.png` (nouveaux) ;
+  - `JOURNAL.md`.
+
+  Message proposé : `[ADD] docs // Interface SFX : charte graphique, boutons, pages et captures d'écran`.
+- `firmware/src/eng_sfx.c` et `proto/sfx_wav.c` étaient **déjà modifiés au début de la session**, avec
+  des variantes d'ACID : 13 modes au lieu de 3. Ils n'ont pas été touchés pendant la session, et ces
+  modifications ne sont pas décrites dans le journal du 2026-12-15.
+- **`CLAUDE.md` est en partie dépassé** : il faut que l'utilisateur en valide une nouvelle version.
+  - « Objectif final » : 4 parties en même temps, emplacement 14, 10 modes.
+  - « Organisation du dépôt » : base Felucca, pas FMini.
+- Les **réglages des pages** de la maquette ne sont qu'une première proposition.
+- Les scripts qui génèrent la maquette et les captures sont dans le dossier temporaire de la session : ils
+  peuvent disparaître. Pour refaire les captures après un changement de la maquette, il faudra les
+  réécrire (ou les ranger dans `tools/`).
+- Le dépôt n'est pas encore passé sur la base FMini : aucun clone, aucune fusion.
+- Le carrousel n'a pas été vu en mouvement (seulement capturé au repos).
+
+### Prochaine étape
+1. Fixer la **liste définitive des réglages de SFX**, page par page : rôle, plage et unité de chaque
+   potard. Vérifier que les sons existants (CRI, ACID HI, METAL…) s'expriment tous avec ces réglages.
+2. Mettre à jour `CLAUDE.md` selon la nouvelle direction.
+3. Décider comment passer sur la base FMini (nouveau dépôt ou fusion), puis remplacer FMINI par SFX et
+   écrire `sfx_app.c`.
+
+## Session du 2026-12-15
 
 Deuxième session : le moteur n°14 devient `SFX` (avec MODE) ; recherche à l'écoute d'un son court,
 strident, « qui crie » ; deux modes gardés (SCRCH et ACID) en plus de METAL.

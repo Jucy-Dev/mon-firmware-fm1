@@ -17,11 +17,21 @@
  *   E6     FINE (64 = 0)      ROUGH  rugosité à ~70 Hz (« qui vibre »)    DRIVE  saturation
  *   E7     VEL                SCOOP  la note part plus bas et remonte     WAVE   0..63 scie, 64..127 carrée
  *
+ *   Modes 3 à 12 (WOW, RATCH, GROWL, VOWEL, RING, CRUSH, SING, PING, WAH, COMB) : des variantes d'ACID, mêmes
+ *   potards que ACID (CUT RESO ENV DECAY ACCNT DRIVE WAVE) ; chacune ajoute une idée au rendu ACID (section
+ *   « variantes d'ACID » plus bas). Mises au point à l'écoute sur ACID HI (session du 2026-12-15).
+ *
  * Calcul (règles du FM-1, voir CLAUDE.md et bsp/docs/CPU.md) : entiers uniquement, phases en uint32_t,
  * AUCUNE multiplication 64 bits ; ce qui peut l'être est calculé une fois par bloc de CTL = 32 échantillons. */
 
-enum { SFX_METAL, SFX_SCREECH, SFX_ACID, SFX_NMODES };
-static const char *const N_SFX_MODE[] = {"METAL", "SCRCH", "ACID"};
+enum {
+    SFX_METAL, SFX_SCREECH, SFX_ACID,
+    SFX_WOW, SFX_RATCHET, SFX_GROWL, SFX_VOWEL, SFX_RING, SFX_CRUSH,   /* variantes d'ACID */
+    SFX_SING, SFX_PING, SFX_WAH, SFX_COMB,                             /* variantes d'ACID avec le filtre doux */
+    SFX_NMODES
+};
+static const char *const N_SFX_MODE[] = {"METAL", "SCRCH", "ACID", "WOW", "RATCH", "GROWL", "VOWEL",
+                                         "RING", "CRUSH", "SING", "PING", "WAH", "COMB"};
 
 /* ================================================================ METAL --- */
 /* FM à 2 opérateurs (ancien prototype eng_fm2.c, porteuse fixée à 1 x la note).
@@ -299,12 +309,266 @@ static void sfx_acid_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
     v->s[5] = b2;
 }
 
+/* ================================================== variantes d'ACID --- */
+/* Dix modes qui partent du rendu ACID (même chaîne, mêmes potards) et y ajoutent chacun une idée.
+ *
+ *   WOW    accent qui s'accumule (le circuit d'accent du TB-303 : un condensateur se charge sur les accents
+ *          rapprochés ; décrit dans les analyses du circuit et sur les forums x0xb0x / Devil Fish). Une bosse
+ *          lissée (~6 ms) ouvre le filtre sur les accents, d'autant plus que la « charge » de la partie est pleine
+ *          (+50 % par accent, -25 % par note).
+ *   RATCH  l'enveloppe du filtre repart 3 fois par note (toutes les 49 blocs, ~36 ms), à 75 % puis 56 %.
+ *   GROWL  « Filter FM » du Devil Fish : l'onde module la fréquence du 1er filtre à la vitesse audio (+-10 à 20
+ *          unités, ~0,7 à 1,4 octave). Approximation (pas dans les références) : coefficients du SVF interpolés
+ *          linéairement entre deux jeux calculés par bloc, au lieu d'une division par échantillon.
+ *   VOWEL  un 3e filtre résonant en parallèle (passe-bande, Q ~10), +14 unités (~1 octave), qui bouge deux fois
+ *          moins : deux crêtes, comme une voyelle (filtres en parallèle : J. O. Smith, Introduction to Digital
+ *          Filters).
+ *   RING   après la saturation, moitié sec, moitié multiplié par une sinusoïde à 1,5 x la note.
+ *   CRUSH  le filtre ne bouge que par 8 marches et n'est relu que tous les 3 blocs (~2,2 ms) : squelch en escalier.
+ * Avec le FILTRE DOUX (après la saturation, passe-bas 2 pôles Butterworth à ~8 kHz, index 113 : enlève le
+ * grésillement de la saturation ; le squelch est sous 6 kHz) :
+ *   SING   le filtre résonant est ACCORDÉ sur le 3e harmonique de la note ; le 2e filtre (sans résonance) fait le
+ *          « piou » avec l'enveloppe. Saturation / 2.
+ *   PING   ACID à 50 % + un résonateur (SVF, Q ~400) accordé 2 octaves au-dessus de la note, frappé par une
+ *          impulsion à chaque note : un « ting » pur (le filtre résonant comme résonateur : J. O. Smith,
+ *          Introduction to Digital Filters, « resonators »). La crête du résonateur vaut ~kick x a2 / 4096
+ *          (simulé) : kick est réglé pour ~16000 quelle que soit la note.
+ *   WAH    l'enveloppe du filtre MONTE en 20 blocs (~15 ms) puis redescend 2 fois plus lentement : « ouah ».
+ *          Saturation / 4.
+ *   COMB   après les filtres, une ligne à retard d'une période de la note bouclée sur elle-même (gain 0,9) avec un
+ *          passe-bas d'un pôle dans la boucle : une corde métallique accordée (Karplus-Strong et filtres en peigne :
+ *          J. O. Smith, Physical Audio Signal Processing). Retard fractionnaire (interpolation linéaire), max 255
+ *          échantillons : juste au-dessus de ~175 Hz (fa 3), une octave trop haut en dessous. Saturation / 2.
+ *
+ * Mémoire de la partie (engine_t.mem, zéro au passage sur SFX) : la charge de WOW, les états du filtre doux
+ *   (la voix n'a plus de place dans s[]) et les lignes de COMB : 8260 octets, sous ENG_MEM_PART. La ligne d'une
+ *   voix est remise à zéro à chaque note de COMB (1 Kio : coût borné, dans le note_on).
+ * Coût par échantillon, en plus d'ACID : WOW, RATCH, CRUSH ~0 ; GROWL 3 multiplications ; VOWEL un SVF ;
+ *   RING une sinusoïde tabulée ; SING, WAH le filtre doux ; PING un SVF + le filtre doux ; COMB la ligne
+ *   (2 lectures, ~4 multiplications) + le filtre doux. Par bloc : 1 à 2 divisions de plus (coefficients).
+ * Calcul : entiers, 32 bits, pas de produit 64 bits ; tous les signaux bornés à +-43000 avant le 2e SVF.
+ * État de la voix : comme ACID (s[0] s[1] s[2] s[4] s[5]) ; s[3] s[6] s[7] et ph[1] selon le mode. */
+
+#define SFX_COMB_LEN 256
+typedef struct {
+    int32_t wow;                                        /* charge des accents de WOW (Q12) */
+    int32_t fz[NVOICE][2];                              /* états du filtre doux */
+    int32_t comb[NVOICE][SFX_COMB_LEN];                 /* lignes à retard de COMB */
+} sfx_part_t;
+ENG_MEM_FITS("SFX", sizeof(sfx_part_t));
+
+static sfx_part_t *sfx_part(const track_t *t) { return (sfx_part_t *)ENG_MEM((uint32_t)(t - trk) % NPART); }
+
+/* SVF de Simper (même calcul que tsvf_lp de dsp.c), qui rend aussi le passe-bande (v1) */
+static inline int32_t sfx_svf(const tsvf_t *c, int32_t in, int32_t *ic1, int32_t *ic2, int32_t *bp)
+{
+    int32_t v3 = in - *ic2;
+    int32_t v1 = (c->a1 * *ic1 + c->a2 * v3) >> 13;
+    int32_t v2 = *ic2 + ((c->a2 * *ic1 + c->a3 * v3) >> 13);
+    *ic1 = clamp(2 * v1 - *ic1, -150000, 150000);
+    *ic2 = clamp(2 * v2 - *ic2, -150000, 150000);
+    *bp = v1;
+    return v2;
+}
+
+/* l'index du filtre (unités << 8 ; table SVF_G : 30 Hz x (16000 / 30)^(i / 127), gen_engine_tables.py) d'une
+ * hauteur pitch16 (1/16 de demi-ton) : 1,1686 index par demi-ton -> 18,70 unités par 1/16 (1197 / 64) ; la 69
+ * (la 440) tombe à 13915 (index 54,35 = 440 Hz). harm = 256 x 127 x ln(h) / ln(533) : h = 3 -> 5688, h = 4 -> 7178.
+ * Hors du SVF_G de 44,1 kHz ce calcul resterait juste (la table est en Hz), sauf au-dessus de 0,45 FS (bornée). */
+static inline int32_t sfx_cut_of_pitch(int32_t pitch16, int32_t harm)
+{
+    return ((pitch16 * 1197) >> 6) - 6730 + harm;
+}
+
+static void sfx_acidx_note_on(track_t *t, voice_t *v, int32_t mode)
+{
+    sfx_part_t *pm = sfx_part(t);
+    uint32_t vi = (uint32_t)(v - t->v);
+    sfx_acid_note_on(v);
+    v->s[3] = v->s[6] = v->s[7] = 0;
+    if (mode == SFX_WOW) {                              /* la charge se vide un peu à chaque note, monte sur un accent */
+        pm->wow -= pm->wow >> 2;
+        if (v->vel >= 120)
+            pm->wow += (4096 - pm->wow) >> 1;
+    }
+    if (vi < NVOICE) {
+        pm->fz[vi][0] = pm->fz[vi][1] = 0;
+        if (mode == SFX_COMB)
+            memset(pm->comb[vi], 0, sizeof pm->comb[vi]);
+    }
+}
+
+static void sfx_acidx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m, int32_t mode)
+{
+    const int16_t *p = t->p;
+    sfx_part_t *pm = sfx_part(t);
+    uint32_t vi = (uint32_t)(v - t->v) % NVOICE;
+    int32_t cutp = clamp(p[P_E1], 0, 127), reso = clamp(p[P_E2], 0, 127), envamt = clamp(p[P_E3], 0, 127);
+    int32_t decay = clamp(p[P_E4], 0, 127), accent = clamp(p[P_E5], 0, 127), drive = clamp(p[P_E6], 0, 127);
+    int square = clamp(p[P_E7], 0, 127) >= 64, soft = mode >= SFX_SING;
+    int32_t fenv = v->s[0], a1 = v->s[1], a2 = v->s[2], b1 = v->s[4], b2 = v->s[5], s6 = v->s[6], s7 = v->s[7];
+    int32_t c3s1 = 0, c3s2 = 0, dq8 = 0, kick = 0, *fz = pm->fz[vi], *dl = pm->comb[vi];
+    int32_t cut, amt, gq4, k1, fe12, env12;
+    uint32_t ph = v->ph[0], ph1 = v->ph[1], inc = m->inc, inc1 = 0, i;
+    tsvf_t c1, c2, chi, c3, cf;
+
+    /* --- une fois par bloc : comme ACID, plus l'idée du mode --- */
+    if (mode == SFX_WAH)                                /* redescend 2 fois plus lentement */
+        fenv -= fenv / (2 * (2 + decay * decay / 16));
+    else
+        fenv -= fenv / (2 + decay * decay / 16);
+    if (mode == SFX_RATCHET && v->gate && ++s6 >= 49 && s7 < 2) {   /* ~36 ms : 3 coups dans une double croche */
+        s6 = 0;
+        s7++;
+        fenv = s7 == 1 ? 3 << 22 : 9 << 20;             /* 75 % puis 56 % : chaque coup un peu moins ouvert */
+    }
+    fe12 = fenv >> 12;                                  /* 0..4096 */
+    env12 = fe12;
+    if (mode == SFX_WAH) {                              /* montée de 20 blocs : l'enveloppe vue est fenv x rampe */
+        if (s6 < 20)
+            s6++;
+        env12 = (fe12 * s6) / 20;
+    }
+    amt = (envamt * (128 * 127 - accent * (127 - (int32_t)v->vel))) / (127 * 128);
+    cut = (cutp << 8) + (((m->pitch16 - 60 * 16) * 149) >> 4);
+    if (mode == SFX_CRUSH)                              /* 8 marches */
+        cut += ((amt * 96) * ((fenv >> 21) << 9)) >> 12;
+    else
+        cut += ((amt * 96) * env12) >> 12;
+    cut += m->shape - (64 << 8);
+    k1 = 8192 - reso * 8000 / 127;
+    gq4 = 16 + drive * 2;
+
+    switch (mode) {
+    case SFX_WOW:                                       /* bosse lissée sur les accents, plus haute si la charge est pleine */
+        s6 += ((v->vel >= 120 ? fenv : 0) - s6) >> 3;
+        cut += ((s6 >> 12) * (16 * 256 + ((pm->wow * 24 * 256) >> 12))) >> 12;
+        cut += (pm->wow * 8 * 256) >> 12;
+        break;
+    case SFX_GROWL:                                     /* deux jeux de coefficients, +-(10..20) unités autour de cut */
+        tsvf_coef_k(&chi, cut + (10 << 8) + ((10 * 256 * fe12) >> 12), k1);
+        break;
+    case SFX_VOWEL:                                     /* 2e crête : +14 unités (~1 octave), bouge deux fois moins */
+        tsvf_coef_k(&c3, cut - (((amt * 96) * fe12) >> 13) + (14 << 8), 400);
+        c3s1 = v->s[3];
+        c3s2 = s7;
+        break;
+    case SFX_RING:
+        inc1 = sfx_scale_inc(inc, 6144u);               /* 1,5 x la note */
+        break;
+    case SFX_CRUSH:                                     /* la fréquence n'est relue que tous les 3 blocs */
+        if (s6 == 0 || s6 >= 3) {
+            s7 = cut;
+            s6 = 0;
+        }
+        s6++;
+        cut = s7;
+        break;
+    case SFX_SING:
+        gq4 = 16 + drive;
+        break;
+    case SFX_PING:                                      /* résonateur 2 octaves au-dessus, Q ~400 (k = 10 / 4096) */
+        tsvf_coef_k(&c3, sfx_cut_of_pitch(m->pitch16, 7178), 10);
+        c3s1 = v->s[3];
+        c3s2 = s7;
+        if (s6 == 0) {                                  /* 1er bloc de la note : la pichenette */
+            kick = clamp(16000 * 4096 / (c3.a2 | 1), 0, 120000);
+            s6 = 1;
+        }
+        break;
+    case SFX_WAH:
+        gq4 = 16 + drive / 2;
+        break;
+    case SFX_COMB:                                      /* retard = une période : 2^32 / inc échantillons, en Q8, */
+        dq8 = (int32_t)(0xFFFFFFFFu / ((inc >> 8) | 1u)) - 256;   /* - 1 : le retard du passe-bas de la boucle */
+        dq8 = clamp(dq8, 2 << 8, (SFX_COMB_LEN - 2) << 8);
+        gq4 = 16 + drive;
+        break;
+    default:
+        break;
+    }
+    if (mode == SFX_GROWL)
+        tsvf_coef_k(&c1, cut - (10 << 8) - ((10 * 256 * fe12) >> 12), k1);
+    else if (mode == SFX_SING)                          /* résonance accordée sur le 3e harmonique */
+        tsvf_coef_k(&c1, sfx_cut_of_pitch(m->pitch16, 5688), k1);
+    else
+        tsvf_coef_k(&c1, cut, k1);
+    tsvf_coef_k(&c2, cut, 5793);
+    if (soft)
+        tsvf_coef_k(&cf, 113 << 8, 5793);               /* filtre doux : index 113 = ~8 kHz, Butterworth */
+
+    /* --- par échantillon --- */
+    for (i = 0; i < n; i++) {
+        int32_t x = square ? osc_pulse(ph, inc, 0x80000000u) : osc_saw(ph, inc), y, bp;
+        if (mode == SFX_GROWL) {                        /* l'onde choisit le jeu de coefficients (Q12) */
+            int32_t f = (x + 32768) >> 4;
+            tsvf_t c = c1;
+            c.a1 += ((chi.a1 - c1.a1) * f) >> 12;
+            c.a2 += ((chi.a2 - c1.a2) * f) >> 12;
+            c.a3 += ((chi.a3 - c1.a3) * f) >> 12;
+            y = sfx_svf(&c, x >> 3, &a1, &a2, &bp);
+        } else {
+            y = sfx_svf(&c1, x >> 3, &a1, &a2, &bp);
+        }
+        y = tsvf_lp(&c2, clamp(y >> 1, -43000, 43000), &b1, &b2);
+        if (mode == SFX_VOWEL) {
+            int32_t bp3;
+            sfx_svf(&c3, x >> 3, &c3s1, &c3s2, &bp3);
+            y = clamp(y + ((bp3 * 3) >> 3), -43000, 43000);
+        } else if (mode == SFX_COMB) {                  /* y[n] = x + 0,9 x passe-bas(y[n - D]) */
+            uint32_t w = (uint32_t)s6 & (SFX_COMB_LEN - 1);
+            uint32_t r = (w - (uint32_t)(dq8 >> 8) + SFX_COMB_LEN) & (SFX_COMB_LEN - 1);
+            int32_t d0 = dl[r], d1 = dl[(r - 1u) & (SFX_COMB_LEN - 1)];
+            int32_t d = d0 + (((d1 - d0) * (dq8 & 255)) >> 8);
+            s7 += (d - s7) >> 1;                        /* la corde s'éteint d'abord dans les aigus */
+            y = clamp((y >> 1) + ((s7 * 3686) >> 12), -60000, 60000);
+            dl[w] = y;
+            s6 = (int32_t)((w + 1u) & (SFX_COMB_LEN - 1));
+            y = clamp(y >> 1, -43000, 43000);
+        }
+        y = softclip((y * gq4) >> 1);
+        if (mode == SFX_RING) {                         /* l'anneau après la saturation, moitié sec, moitié multiplié */
+            int32_t r = (y * sine_i(ph1)) >> 15;
+            ph1 += inc1;
+            y = (y + r) >> 1;
+        } else if (mode == SFX_PING) {                  /* ACID à 50 % + le « ting » */
+            int32_t pb;
+            sfx_svf(&c3, kick, &c3s1, &c3s2, &pb);
+            kick = 0;
+            y = (y >> 1) + soft_knee(pb, 16000);
+        }
+        if (soft)
+            y = tsvf_lp(&cf, clamp(y, -32767, 32767), &fz[0], &fz[1]);
+        y = clamp(y, -32767, 32767);
+        ph += inc;
+        out[i] += voice_amp(y, m, i);
+    }
+    v->ph[0] = ph;
+    v->ph[1] = ph1;
+    v->s[0] = fenv;
+    v->s[1] = a1;
+    v->s[2] = a2;
+    v->s[4] = b1;
+    v->s[5] = b2;
+    v->s[6] = s6;
+    v->s[7] = s7;
+    if (mode == SFX_VOWEL || mode == SFX_PING) {
+        v->s[3] = c3s1;
+        v->s[7] = c3s2;
+    }
+}
+
 /* ============================================================== le moteur --- */
 static void sfx_note_on(track_t *t, voice_t *v)
 {
+    int32_t mode = clamp(t->p[P_E0], 0, SFX_NMODES - 1);
     if (!v->env && !v->env_out)                         /* voix neuve (pas un redéclenchement) : phases à 0 */
         v->ph[0] = v->ph[1] = 0;
-    switch (clamp(t->p[P_E0], 0, SFX_NMODES - 1)) {
+    if (mode > SFX_ACID) {
+        sfx_acidx_note_on(t, v, mode);
+        return;
+    }
+    switch (mode) {
     case SFX_SCREECH:
         sfx_screech_note_on(v);
         break;
@@ -319,7 +583,12 @@ static void sfx_note_on(track_t *t, voice_t *v)
 
 static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
-    switch (clamp(t->p[P_E0], 0, SFX_NMODES - 1)) {
+    int32_t mode = clamp(t->p[P_E0], 0, SFX_NMODES - 1);
+    if (mode > SFX_ACID) {
+        sfx_acidx_render(t, v, out, n, m, mode);
+        return;
+    }
+    switch (mode) {
     case SFX_SCREECH:
         sfx_screech_render(t, v, out, n, m);
         break;
@@ -367,7 +636,7 @@ static const param_desc_t *sfx_desc(const track_t *t, uint32_t k)
         return 0;
     if (mode == SFX_SCREECH)
         return &SFX_SCREECH_DESC[k];
-    if (mode == SFX_ACID)
+    if (mode >= SFX_ACID)                               /* ACID et ses variantes : les mêmes potards */
         return &SFX_ACID_DESC[k];
     return 0;
 }
@@ -388,6 +657,17 @@ static const preset_t SFX_PRESETS[] = {
     {"ACID", {2, 70, 120, 90, 40, 80, 60, 0}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},
     {"ACID SQR", {2, 74, 122, 100, 35, 80, 90, 127}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},
     {"ACID HI", {2, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    /* les variantes d'ACID : les réglages d'ACID HI, seul le MODE change (écoutées le 2026-12-15) */
+    {"WOW", {SFX_WOW, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"RATCHET", {SFX_RATCHET, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"GROWL", {SFX_GROWL, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"VOWEL", {SFX_VOWEL, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"RING", {SFX_RING, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"CRUSH", {SFX_CRUSH, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"SING", {SFX_SING, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"PING", {SFX_PING, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"WAH", {SFX_WAH, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"COMB", {SFX_COMB, 90, 127, 70, 25, 90, 110, 0}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
 };
 
 static const engine_t ENG_SFX = {
@@ -409,4 +689,5 @@ static const engine_t ENG_SFX = {
     .render = sfx_render,
     .desc = sfx_desc,
     .knob = {P_E1, P_E2, P_E3, P_E4},
+    .mem = sizeof(sfx_part_t),
 };

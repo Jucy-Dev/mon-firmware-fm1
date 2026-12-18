@@ -30,6 +30,14 @@ typedef struct track {
 static track_t trk[NPART];
 
 #include "../firmware/engines/src/dsp.c"
+/* la mémoire des parties (engine_t.mem), comme firmware/src/engines.c */
+#define ENG_MEM_PART 12888u
+static union {
+    uint32_t align;
+    uint8_t b[ENG_MEM_PART];
+} eng_mem[NPART];
+#define ENG_MEM(p) ((void *)eng_mem[p].b)
+#define ENG_MEM_FITS(name, size) _Static_assert((size) <= ENG_MEM_PART, name " state over ENG_MEM_PART")
 #include "../firmware/src/eng_sfx.c"
 
 /* ------------------------------------------------------------ l'ADSR --- */
@@ -97,9 +105,9 @@ static uint32_t play(const engine_t *e, const preset_t *pr, int16_t *buf, uint32
 {
     track_t *t = &trk[0];
     int32_t last[NVOICE] = {0}, out[CTL], vout[CTL];
-    const note_t *phrase = pr->e[0] == SFX_SCREECH ? PHRASE_SCREECH : pr->e[0] == SFX_ACID ? PHRASE_ACID : PHRASE_METAL;
+    const note_t *phrase = pr->e[0] == SFX_SCREECH ? PHRASE_SCREECH : pr->e[0] >= SFX_ACID ? PHRASE_ACID : PHRASE_METAL;
     uint32_t nnotes = pr->e[0] == SFX_SCREECH ? NELEM(PHRASE_SCREECH)
-                    : pr->e[0] == SFX_ACID   ? NELEM(PHRASE_ACID)
+                    : pr->e[0] >= SFX_ACID   ? NELEM(PHRASE_ACID)
                                               : NELEM(PHRASE_METAL);
     int8_t held[64];                                    /* la voix de chaque note, -1 = pas encore / finie */
     uint32_t nblk = (uint32_t)(SECONDS * FS) / CTL, b, i, k, n = 0, age = 0;

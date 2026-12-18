@@ -8,6 +8,16 @@ Felucca is open-source custom synthesizer firmware for the **M-VAVE FM-1**.
 
 The FM-1 is the only supported hardware target. This project does not provide, maintain, or accept requests for ports to other devices or software platforms.
 
+## Ce fork : firmware SFX (Psychollapse)
+
+Fork personnel de Felucca, en cours de développement : un firmware centré sur un seul moteur,
+**SFX** (bruitages pour le live), avec sa propre interface et sa banque de presets.
+
+- [Interface : boutons et pages, avec les captures d'écran](docs/interface/README.md)
+- [Charte graphique](docs/charte-graphique.md)
+
+Le reste de ce README est celui de Felucca, d'origine.
+
 ## Install
 
 **Stable release: 1.8.4.** Connect your FM-1 by USB and use the [web installer](https://hugelton.github.io/Felucca/) in Chrome or Edge. The installer offers a way back to the official V15 or V16 firmware. Back up your projects and presets before changing firmware.
