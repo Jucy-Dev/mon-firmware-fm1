@@ -24,9 +24,9 @@
  *   E0..E3 sont aussi les 4 potards HOME de Felucca (engine_t.knob).
  *
  *   PATCH (sfx_patch_t, 16 octets par piste) : tout le reste du son.
- *     OSC  wave (SAW SQR FM NOISE), pitch (+-24 demi-tons, 64 = 0), fine (+-50 centièmes, 64 = 0),
- *          ratio et index (FM seulement)
- *     MOD  mod_type (OFF DROP RISE SIREN RAND OPEN), mod_shape (courbe : douce .. droite .. brusque),
+ *     OSC  wave (SAW SQR FM NOISE MASK), pitch (+-24 demi-tons, 64 = 0), fine (+-50 centièmes, 64 = 0),
+ *          ratio et index : FM (rapport, indice) ; MASK (n° du masque de départ 0..31, ampleur du balayage)
+ *     MOD  mod_type (OFF DROP RISE SIREN RAND OPEN MORPH), mod_shape (courbe : douce .. droite .. brusque),
  *          mod_delay (DELAY : attente avant le mouvement)
  *     MIX  osc (niveau de l'onde), noise (niveau du bruit blanc), ring (part du signal multiplié)
  *     FILT ftype (LP BP HP), accent (part de ENV donnée par la vélocité), algo (variante d'ACID, LP seulement)
@@ -78,14 +78,14 @@
  *   s[7] enveloppe du SCOOP Q24) + sfx_vx_t dans la mémoire de la piste (MOD, FM, RING, bruit, variantes). */
 
 /* ================================================================ le patch --- */
-enum { SFX_SAW, SFX_SQR, SFX_FM, SFX_NOISE, SFX_NWAVE };
-enum { SFX_MOD_OFF, SFX_MOD_DROP, SFX_MOD_RISE, SFX_MOD_SIREN, SFX_MOD_RAND, SFX_MOD_OPEN, SFX_NMOD };
+enum { SFX_SAW, SFX_SQR, SFX_FM, SFX_NOISE, SFX_MASK, SFX_NWAVE };   /* MASK ajoutée en dernier : sauvegardes */
+enum { SFX_MOD_OFF, SFX_MOD_DROP, SFX_MOD_RISE, SFX_MOD_SIREN, SFX_MOD_RAND, SFX_MOD_OPEN, SFX_MOD_MORPH, SFX_NMOD };
 enum { SFX_LP, SFX_BP, SFX_HP, SFX_NFILT };
 enum { SFX_ACID, SFX_WOW, SFX_GROWL, SFX_VOWEL, SFX_CRUSH, SFX_SING, SFX_PING, SFX_WAH, SFX_COMB, SFX_NALGO };
 enum { SFX_TAG_NONE, SFX_TAG_METAL, SFX_TAG_CRI, SFX_TAG_ACID, SFX_TAG_FX, SFX_TAG_NOISE, SFX_NTAG };
 
-static const char *const N_SFX_WAVE[] = {"SAW", "SQR", "FM", "NOISE"};
-static const char *const N_SFX_MOD[] = {"OFF", "DROP", "RISE", "SIREN", "RAND", "OPEN"};
+static const char *const N_SFX_WAVE[] = {"SAW", "SQR", "FM", "NOISE", "MASK"};
+static const char *const N_SFX_MOD[] = {"OFF", "DROP", "RISE", "SIREN", "RAND", "OPEN", "MORPH"};
 static const char *const N_SFX_FILT[] = {"LP", "BP", "HP"};
 static const char *const N_SFX_ALGO[] = {"ACID", "WOW", "GROWL", "VOWEL", "CRUSH", "SING", "PING", "WAH", "COMB"};
 static const char *const N_SFX_TAG[] = {"-", "METAL", "CRI", "ACID", "FX", "NOISE"};
@@ -155,7 +155,9 @@ typedef struct {               /* ce qui ne tient pas dans voice_t (3 phases, 8 
     uint32_t mph;              /* MOD SIREN / RAND : phase, avancée une fois par bloc */
     int32_t mval, mtgt;        /* MOD RAND : décalage courant (1/16 demi-ton, Q8) et visé (1/16 demi-ton) */
     int32_t nseed;             /* bruit blanc et tirages de RAND (xorshift, jamais 0) */
-    int32_t kprev;             /* FM : indice du bloc précédent (rampe sur le bloc, pas de clic) */
+    int32_t kprev;             /* FM : indice du bloc précédent (rampe sur le bloc, pas de clic) ;
+                                * MASK : position jouée, 1/16 de masque (-1 = à choisir) */
+    int32_t mdc;               /* MASK : moyenne glissante (Q8) retirée du signal : le filtre anti-DC */
     uint32_t rph;              /* RING : phase de la sinusoïde */
     int32_t va, vb;            /* variantes : WOW bosse ; CRUSH compteur, fréquence tenue ; PING coup donné ;
                                 * WAH rampe ; COMB position d'écriture, passe-bas de la boucle */
@@ -184,7 +186,7 @@ static sfx_part_t *sfx_sync(const track_t *t)
         *pa = seq ? sfx_patch_ui[part] : SFX_PATCH_DEFAULT;
         /* bornés une fois ici : le rendu s'en sert comme index de tableaux */
         pa->wave %= SFX_NWAVE;
-        pa->ratio &= 15;
+        pa->ratio &= pa->wave == SFX_MASK ? 31 : 15;   /* MASK : 32 masques (2 banques) */
         pa->mod_type %= SFX_NMOD;
         pa->ftype %= SFX_NFILT;
         pa->algo %= SFX_NALGO;
@@ -279,6 +281,9 @@ static int32_t sfx_rand_target(sfx_vx_t *x, int32_t amount)
  *   OPEN  comme RISE, mais c'est le FILTRE qui monte (AMNT 127 = +48 unités, ~3,5 octaves, comme ENV) : la note
  *         ne bouge pas, le son devient plus brillant et plus perçant. La valeur rendue est en 1/16 de demi-ton
  *         comme les autres ; sfx_render la convertit en unités du filtre (x 16 : 768 -> 48 << 8).
+ *   MORPH (onde MASK seulement) : va-et-vient lent entre le masque RATIO et AMNT masques au-dessus (127 = 15), à la
+ *         vitesse SPEED, forme selon SHAPE (calcul de SIREN) : le son évolue tant que la note est tenue. La note ne
+ *         bouge pas ; sfx_render passe la valeur à l'OSC (avec les autres ondes : sans effet).
  * DELAY (patch) : MOD attend d'abord D^2 x 43 / 128 blocs (0 .. ~3,8 s ; 64 -> ~1 s), puis commence. Pendant
  *   l'attente, aucun mouvement (décalage 0) : un sweep qui arrive « quelques secondes après le début ».
  *   DELAY 127 = REL (SFX_DELAY_REL) : MOD attend que la touche soit LÂCHÉE (v->gate à 0, voice.c), puis part ;
@@ -305,6 +310,7 @@ static int32_t sfx_mod(sfx_vx_t *x, uint32_t type, int32_t shape, int32_t amount
             x->menv = 0;
         return type == SFX_MOD_DROP ? (a16 * u) >> 12 : (a16 * (4096 - u)) >> 12;   /* RISE, OPEN : monte */
     case SFX_MOD_SIREN:
+    case SFX_MOD_MORPH:
         u = sfx_siren(x->mph, shape);
         x->mph += pitch_inc((uint32_t)(speed * (88 * 16) / 127));
         return (a16 * u) >> 12;
@@ -344,7 +350,8 @@ static void sfx_note_on(track_t *t, voice_t *v)
     v->s[7] = 1 << 24;                                  /* SCOOP part de son maximum */
     v->s[3] = (int32_t)(v->age * 2654435761u) | 1;      /* graine du hasard de ROUGH (jamais 0 : xorshift) */
     x->nseed = (int32_t)((v->age + 1u) * 1103515245u) | 1;
-    x->kprev = 0;                                       /* FM : l'indice monte en un bloc, sans clic */
+    x->kprev = pa->wave == SFX_MASK ? -1 : 0;           /* FM : l'indice monte en un bloc, sans clic ;
+                                                         * MASK : -1 = le masque sera choisi au 1er bloc */
     /* MOD repart */
     x->menv = 1 << 24;
     /* DELAY : 0 .. 5333 blocs (~3,8 s) ; REL : « pour toujours » (2^30 blocs, ~9 jours), jusqu'au lâcher (sfx_render) */
@@ -372,6 +379,161 @@ static void sfx_note_on(track_t *t, voice_t *v)
  *   modulateur Q15. INDEX 0..127 -> K = INDEX^2 x 10 (I max ~7,7 rad). L'enveloppe du filtre fait aussi descendre
  *   l'indice : avec ENV 127, il va de INDEX à 0 au rythme de DECAY (un son brillant au départ, qui s'éteint) ; ACCNT
  *   le fait dépendre de la vélocité. Rampe de K sur le bloc (pas de clic). Pas de feedback (retiré, spécification). */
+/* MASK : synthèse « bitmask » (idée du Kodamo MASK1 : une sinusoïde coupée en tranches, chaque tranche modifiée ;
+ * algorithme et masques à nous, rien de repris). La période est coupée en 16 tranches (ph >> 28). Le masque dit,
+ * tranche par tranche, ce qu'on joue :
+ *   K garder la sinusoïde   F l'inverser (polarité)   M couper (silence)
+ *   R répéter la tranche précédente (la sinusoïde décalée d'une tranche)
+ *   D doubler : la tranche joue deux tranches de sinusoïde (en accéléré)
+ * Deux banques de 16 masques ; un balayage reste dans la banque du masque de départ :
+ *   0..15  « HACHÉE » : du sinus pur au plus haché. Plusieurs masques n'ont pas de fondamentale (1, 3, 6, 7, 9, 12 :
+ *          ils sonnent une octave plus haut) : un balayage y fait sauter la hauteur perçue. Voulu pour les bruitages.
+ *   16..31 « DOUCE » (2e tour, 2026-12-21, d'après la démo Kodamo : son sombre et doux, flûte / orgue) : chaque
+ *          masque garde sa fondamentale (harmoniques sous la fondamentale, peu de DC) et ne diffère du précédent que
+ *          d'UNE tranche ; la brillance monte régulièrement (centre de gravité des harmoniques 1,0 .. 3,5). Chaîne
+ *          trouvée par recherche (une tranche changée à chaque pas), harmoniques vérifiées par DFT (script hors dépôt).
+ * RATIO = masque de départ ; INDEX = ampleur du balayage (0 .. 15 masques au-dessus), qui suit l'enveloppe du filtre
+ * (ENV, DECAY) : plus brillant à l'attaque, plus doux ensuite. SHAPE
+ * (LFO, matrice) et MOD MORPH décalent aussi le masque. La position est fractionnaire (1/16 de masque) : entre deux
+ * masques, on mélange les deux voisins (fondu), pour que le son se transforme sans marches (demande du 2026-12-21 :
+ * « doux, flûte / orgue, qui évolue »). La position ne change qu'au début d'une période (pas de saut au milieu).
+ * Repliement : chaque changement de tranche fait un saut ; il est adouci par polyBLEP (blep() de dsp.c, appliqué à la
+ * phase de la tranche, saut J calculé à la frontière) tant qu'une tranche dure plus d'un échantillon (note
+ * < ~2,7 kHz) ; au-delà, le repliement reste (sons très aigus : voulu, CLAUDE.md).
+ * Anti-DC : un masque peut avoir une valeur moyenne (demi-sinus : 1/3 de la pleine échelle), qui ferait un « toc »
+ * grave à chaque note (l'enveloppe de volume module ce DC) et mangerait la marge de la voix. On retire une moyenne
+ * glissante d'un pôle (constante 512 échantillons, coupure ~14 Hz : J. O. Smith, Intro. to Digital Filters, « DC
+ * blocker ») ; elle part de la valeur moyenne du masque de départ (SFX_MASK_DC), donc pas de toc au début. Coût : 1 à 2 lectures de sinus
+ * par échantillon et par masque, 2 de plus près d'une frontière ; le double pendant un fondu. */
+#define SFX_NMASK 32
+static const char SFX_MASKS[SFX_NMASK][17] = {
+    /* banque HACHÉE */
+    "KKKKKKKKKKKKKKKK",  /*  0 sinus pur */
+    "KKKKKKKKFFFFFFFF",  /*  1 sinus redressé : une octave plus haut */
+    "KKKKKKKKMMMMMMMM",  /*  2 demi-sinus */
+    "KKKKMMMMFFFFMMMM",  /*  3 bosses espacées */
+    "KKKKFFFFKKKKFFFF",  /*  4 */
+    "KKRRKKRRFFRRFFRR",  /*  5 marches */
+    "KMKMKMKMFMFMFMFM",  /*  6 haché fin */
+    "KFKFKFKFFKFKFKFK",  /*  7 replié */
+    "DDDDMMMMDDDDMMMM",  /*  8 doublé */
+    "KMMMKMMMFMMMFMMM",  /*  9 impulsions */
+    "KRFMKDRFMKFRDMKF",  /* 10 irrégulier */
+    "KFMRKFMRDMFKRMDF",  /* 11 */
+    "KMMMMMMMFMMMMMMM",  /* 12 deux pointes */
+    "FDKMRKFDMRFKDRMK",  /* 13 chaos */
+    "DMMMMMMMMMMMMMMD",  /* 14 fil */
+    "KMDMFMRMKMDMFMRM",  /* 15 éclats */
+    /* banque DOUCE : une tranche change à chaque pas */
+    "KKKKKKKKKKKKKKKK",  /* 16 sinus pur */
+    "KKKKKKKKKKKKKKMK",  /* 17 */
+    "KMKKKKKKKKKKKKMK",  /* 18 h2, h3 à -17 dB */
+    "KMKKKKKKKKKKKMMK",  /* 19 */
+    "KMKKKKKKFKKKKMMK",  /* 20 */
+    "KMKKKKKFFKKKKMMK",  /* 21 */
+    "KMMKKKKFFKKKKMMK",  /* 22 */
+    "KMMKKKKFFMKKKMMK",  /* 23 */
+    "KMMKKKMFFMKKKMMK",  /* 24 */
+    "KMMKKKMFFMKKKMMR",  /* 25 */
+    "DMMKKKMFFMKKKMMR",  /* 26 */
+    "DMMKKKMFFMMKKMMR",  /* 27 */
+    "DMMKDKMFFMMKKMMR",  /* 28 */
+    "DMMKDKMFFDMKKMMR",  /* 29 */
+    "DFMKDKMFFDMKKMMR",  /* 30 */
+    "DFMRDKMFFDMKKMMR",  /* 31 le plus brillant de la banque */
+};
+/* la valeur moyenne de chaque masque (Q15, calculée par DFT) : point de départ du filtre anti-DC */
+static const int16_t SFX_MASK_DC[SFX_NMASK] = {
+    0, 20860, 10430, 10422, 0, 10427, 10428, -3, 0, 4783, 96, -1036, 791, 325, 758, 0,
+    0, 1132, 3, 1695, 2486, 1689, -2, 1127, -4, -738, -372, 1319, 1168, -241, -1370, -1675,
+};
+
+/* valeur de la tranche k (opération op) à la phase ph ; start / end : valeurs exactes aux bords de la tranche */
+static inline int32_t sfx_mask_at(char op, uint32_t ph)
+{
+    switch (op) {
+    case 'F': return -sine_i(ph);
+    case 'M': return 0;
+    case 'R': return sine_i(ph - 0x10000000u);
+    case 'D': return sine_i((ph & 0xF0000000u) + ((ph & 0x0FFFFFFFu) << 1));
+    default: return sine_i(ph);
+    }
+}
+static inline int32_t sfx_mask_start(char op, uint32_t k) { return sfx_mask_at(op, k << 28); }
+static inline int32_t sfx_mask_end(char op, uint32_t k)
+{
+    uint32_t b = (k + 1u) << 28;                        /* le bord de droite, vu de l'intérieur de la tranche */
+    switch (op) {
+    case 'F': return -sine_i(b);
+    case 'M': return 0;
+    case 'R': return sine_i(b - 0x10000000u);
+    case 'D': return sine_i(b + 0x10000000u);
+    default: return sine_i(b);
+    }
+}
+
+/* la position visée pour ce bloc, en 1/16 de masque : RATIO + INDEX x enveloppe (ENV) + SHAPE (+ MORPH), bornée à
+ * la banque du masque de départ (0..240 ou 256..496) */
+static int32_t sfx_mask_target(const sfx_patch_t *pa, const vmod_t *m, int32_t env, int32_t fe12)
+{
+    int32_t span = pa->index * 15 * 16 / 127;                       /* 1/16 de masque */
+    int32_t e = env * fe12 / 127;                                   /* 0..4096 */
+    int32_t lo = pa->ratio & 16 ? 16 * 16 : 0;                      /* début de la banque */
+    int32_t mk = (int32_t)pa->ratio * 16 + ((span * e) >> 12) + ((m->shape - (64 << 8)) >> 6);
+    return clamp(mk, lo, lo + 15 * 16);
+}
+
+/* un échantillon du masque mk à la phase ph, sauts adoucis (polyBLEP sur la phase de la tranche) */
+static inline int32_t sfx_mask_sample(const char *mk, uint32_t ph, uint32_t linc)
+{
+    uint32_t k = ph >> 28, lp = ph << 4;
+    int32_t y = sfx_mask_at(mk[k], ph);
+    if (linc) {
+        int32_t r = blep(lp, linc), j;
+        if (r) {
+            if (lp < linc)                              /* juste après le bord gauche de la tranche k */
+                j = sfx_mask_start(mk[k], k) - sfx_mask_end(mk[(k - 1u) & 15u], (k - 1u) & 15u);
+            else                                        /* juste avant le bord droit */
+                j = sfx_mask_start(mk[(k + 1u) & 15u], (k + 1u) & 15u) - sfx_mask_end(mk[k], k);
+            y += ((j >> 1) * r) >> 15;                  /* |j / 2| <= 32767, |r| <= 32768 : < 2^31 */
+        }
+    }
+    return y;
+}
+
+static void sfx_mask_run(const sfx_patch_t *pa, voice_t *v, sfx_vx_t *x, int32_t *b, uint32_t n, uint32_t inc,
+                         const vmod_t *m, int32_t env, int32_t fe12)
+{
+    uint32_t ph = v->ph[0], linc = inc < 0x10000000u ? inc << 4 : 0, i;
+    int32_t want = sfx_mask_target(pa, m, env, fe12), pos, fr, dc;
+    const char *ma, *mb;
+    if (x->kprev < 0) {                                 /* 1er bloc de la note */
+        x->kprev = want;
+        x->mdc = SFX_MASK_DC[want >> 4] * 256;
+    }
+    pos = x->kprev;
+    dc = x->mdc;
+    ma = SFX_MASKS[pos >> 4];
+    mb = SFX_MASKS[(pos >> 4) + ((pos & 15) != 0)];    /* le voisin du dessus (fr = 0 : inutilisé) */
+    fr = pos & 15;                                      /* part du masque suivant, 0..15 / 16 */
+    for (i = 0; i < n; i++) {
+        int32_t y = sfx_mask_sample(ma, ph, linc);
+        if (fr)
+            y += ((sfx_mask_sample(mb, ph, linc) - y) * fr) >> 4;
+        dc += (y * 256 - dc) >> 9;                      /* |y| <= ~49000 : y x 256 < 2^24 */
+        b[i] = clamp(y - (dc >> 8), -32768, 32767);
+        if (ph + inc < ph && pos != want) {             /* une période finie : la position peut changer */
+            pos = x->kprev = want;
+            ma = SFX_MASKS[pos >> 4];
+            mb = SFX_MASKS[(pos >> 4) + ((pos & 15) != 0)];
+            fr = pos & 15;
+        }
+        ph += inc;
+    }
+    v->ph[0] = ph;
+    x->mdc = dc;
+}
+
 static void sfx_osc(const sfx_patch_t *pa, voice_t *v, sfx_vx_t *x, int32_t *b, uint32_t n, uint32_t inc,
                     const vmod_t *m, int32_t env, int32_t fe12)
 {
@@ -386,6 +548,9 @@ static void sfx_osc(const sfx_patch_t *pa, voice_t *v, sfx_vx_t *x, int32_t *b, 
             b[i] = (int32_t)noise32(&x->nseed) >> 16;
         ph += inc * n;
         break;
+    case SFX_MASK:
+        sfx_mask_run(pa, v, x, b, n, inc, m, env, fe12);
+        return;                                         /* la phase est rangée par sfx_mask_run */
     case SFX_FM: {
         uint32_t mph = v->ph[2], minc = sfx_scale_inc(inc, SFX_RATIO_Q12[pa->ratio]);
         int32_t idx = clamp(pa->index + ((m->shape - (64 << 8)) >> 8), 0, 127);
@@ -690,7 +855,7 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
     int32_t cutp = clamp(p[P_E0], 0, 127), reso = clamp(p[P_E1], 0, 127), envamt = clamp(p[P_E2], 0, 127);
     int32_t decay = clamp(p[P_E3], 0, 127), scoop = clamp(p[P_E4], 0, 127), rough = clamp(p[P_E5], 0, 127);
     int32_t amount = clamp(p[P_E6], 0, 127), speed = clamp(p[P_E7], 0, 127);
-    int32_t fenv = v->s[0], penv = v->s[7], semi16, note16, off, ct, jit = 0, depth = 0, fopen = 0;
+    int32_t fenv = v->s[0], penv = v->s[7], semi16, note16, off, ct, jit = 0, depth = 0, fopen = 0, morph = 0;
     const vmod_t *mf = m;                               /* ce que lisent les filtres (m, ou + OPEN) */
     vmod_t mm;
     uint32_t ftype = pa->ftype, inc, rinc = SFX_ROUGH_INC, rph = v->ph[1], i;
@@ -737,6 +902,8 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
         mv = sfx_mod(x, pa->mod_type, pa->mod_shape, amount, speed);
         if (pa->mod_type == SFX_MOD_OPEN)
             fopen = mv * 16;                            /* 1/16 de demi-ton -> unités du filtre << 8 (768 -> 48 << 8) */
+        else if (pa->mod_type == SFX_MOD_MORPH)
+            morph = mv * 20;                            /* 768 -> 15 masques dans SHAPE de l'OSC (1/16 de masque << 6) */
         else
             off += mv;
     }
@@ -749,7 +916,13 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
     inc = off == 0 && ct == 0 ? m->inc : cents_inc(clamp(m->pitch16 + off, 0, 2047), ct, m->fine);
 
     /* --- OSC, MIX --- */
-    sfx_osc(pa, v, x, b, n, inc, m, envamt, fenv >> 12);
+    if (morph) {                                        /* MORPH : seul l'OSC le voit (pas les filtres) */
+        vmod_t mo = *m;
+        mo.shape += morph;
+        sfx_osc(pa, v, x, b, n, inc, &mo, envamt, fenv >> 12);
+    } else {
+        sfx_osc(pa, v, x, b, n, inc, m, envamt, fenv >> 12);
+    }
     if (pa->osc != 127 || pa->noise)
         sfx_mix(pa, x, b, n);
 
@@ -869,6 +1042,21 @@ static const preset_t SFX_PRESETS[] = {
     {"REL CRI", {90, 127, 70, 25, 0, 0, 32, 112}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
     {"REL ZAP", {90, 127, 70, 25, 0, 0, 32, 120}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
     {"REL OPEN", {45, 110, 127, 100, 0, 0, 127, 100}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
+    /* MASK (synthèse bitmask, essais du 2026-12-21) : RATIO = masque de départ, INDEX = balayage par l'enveloppe.
+     * 2e tour : « doux, flûte / orgue, un son qui évolue » (référence : démo Kodamo du MASK1, mode Slurred).
+     * Masques doux (0 à 5), filtre ouvert sans résonance, saturation à peine (DRIVE 6 : remet le niveau), attaque lente ; MOD MORPH fait aller et
+     * venir le masque tant que la note est tenue. */
+    /* BITS, 4e tour : « un peu trop aigu et criard » -> plus d'octave en plus (PITCH 64), banque DOUCE (masques 17 à
+     * ~21 au lieu du demi-sinus 2 à 5), filtre plus sombre (CUT 85), un peu moins de souffle */
+    {"BITS", {85, 0, 0, 40, 0, 0, 40, 30}, {30, 60, 100, 50}, 0, 0, FX(0, 0, 35, 40), PAT(5)},       /* flûte */
+    {"SCAN", {110, 0, 0, 40, 0, 0, 50, 18}, {12, 60, 110, 55}, 0, 0, FX(0, 0, 35, 40), PAT(5)},      /* orgue */
+    /* 3e tour (d'après la démo Kodamo, mesurée : énergie sous ~700 Hz, harmoniques h2 ~-15 dB, h3 ~-20 dB, accords
+     * dans le médium-grave) : banque DOUCE, une octave plus bas (PITCH 32 = -12), filtre LP sombre sans résonance
+     * (CUT ~68 : ~600 Hz au do 3). DRIFT : le va-et-vient reste dans 4 masques voisins (plus de saut d'octave).
+     * VELVET : le plus proche de la démo, masque 19 à peine plus brillant à l'attaque (INDEX), sans mouvement. */
+    {"DRIFT", {72, 0, 0, 40, 0, 0, 34, 14}, {30, 80, 110, 60}, 0, 0, FX(0, 0, 40, 50), PAT(5)},     /* nappe */
+    {"VELVET", {68, 0, 90, 60, 0, 0, 0, 64}, {4, 70, 100, 45}, 0, 0, FX(0, 0, 40, 40), PAT(5)},     /* doux */
+    {"SHARDS", {127, 0, 0, 40, 0, 0, 0, 64}, {0, 25, 0, 10}, 0, 0, FX(0, 0, 30, 30), PAT(5)},        /* éclats */
 };
 
 /*                  wave       PITCH FINE RATIO IDX  MOD            SHAPE OSC NOISE RING FILT    ACCNT ALGO       DRIVE TAG */
@@ -906,6 +1094,11 @@ static const sfx_patch_t SFX_PATCHES[] = {
                  SFX_DELAY_REL),                                                                                /* REL ZAP */
     SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OPEN, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX,
                  SFX_DELAY_REL),                                                                                /* REL OPEN */
+    SFX_PATCH(SFX_MASK, 64, 64, 17, 0, SFX_MOD_MORPH, 0, 120, 10, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX),      /* BITS */
+    SFX_PATCH(SFX_MASK, 64, 64, 0, 0, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX),        /* SCAN */
+    SFX_PATCH(SFX_MASK, 32, 64, 18, 0, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 0, SFX_ACID, 6, SFX_TAG_FX),       /* DRIFT */
+    SFX_PATCH(SFX_MASK, 32, 64, 19, 40, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX),       /* VELVET */
+    SFX_PATCH(SFX_MASK, 88, 64, 15, 0, SFX_MOD_OFF, 64, 127, 0, 50, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL),  /* SHARDS */
 };
 _Static_assert(NELEM(SFX_PATCHES) == NELEM(SFX_PRESETS), "un patch par preset");
 

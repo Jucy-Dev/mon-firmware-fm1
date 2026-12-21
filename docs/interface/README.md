@@ -76,12 +76,22 @@ derrière, la page est assombrie et floutée.
 
 | Potard | Réglage |
 |---|---|
-| KNOB 1 | **WAVE** : forme d'onde (SAW, SQR, FM, NOISE) |
+| KNOB 1 | **WAVE** : forme d'onde (SAW, SQR, FM, NOISE, MASK) |
 | KNOB 2 | **PITCH** : hauteur, en demi-tons |
 | KNOB 3 | **FINE** : accord fin |
 | KNOB 4 | **SCOOP** : la note part plus bas et remonte |
 
-Avec SELECT + ALGO, en FM seulement : **RATIO** (rapport du modulateur) et **INDEX** (brillance).
+Avec SELECT + ALGO, deux réglages dont le nom et le sens suivent la forme d'onde :
+
+| Forme d'onde | 1er réglage ALGO | 2e réglage ALGO |
+|---|---|---|
+| FM | **RATIO** : rapport du modulateur (0.5 … 13) | **INDEX** : brillance |
+| MASK (synthèse bitmask, ajoutée le 2026-12-21) | **MASK** : n° du masque, 0 à 31 (0 à 15 : banque HACHÉE ; 16 à 31 : banque DOUCE) | **SCAN** : jusqu'où l'enveloppe du filtre fait monter le masque à l'attaque (0 à 15 masques) |
+| SAW, SQR, NOISE | — | — |
+
+Ce sont les mêmes octets du patch (RATIO et INDEX) : seuls le nom affiché et la plage changent. La capture
+ci-dessus date d'avant MASK : la maquette est à mettre à jour (5e choix du carrousel ; dessin de l'onde MASK
+à décider, par exemple la forme du masque en cours).
 
 ## 2. MOD — le mouvement de la hauteur
 
@@ -91,8 +101,8 @@ Avec SELECT + ALGO, en FM seulement : **RATIO** (rapport du modulateur) et **IND
 
 | Potard | Réglage |
 |---|---|
-| KNOB 1 | **TYPE** : OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard), OPEN (le filtre s'ouvre au lieu de la hauteur) |
-| KNOB 2 | **AMOUNT** : écart de hauteur, en demi-tons |
+| KNOB 1 | **TYPE** : OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard), OPEN (le filtre s'ouvre au lieu de la hauteur), MORPH (onde MASK seulement : le masque va et vient, la note ne bouge pas) |
+| KNOB 2 | **AMOUNT** : écart de hauteur, en demi-tons (avec MORPH : écart en masques, 127 = 15) |
 | KNOB 3 | **SPEED** : vitesse du mouvement |
 | KNOB 4 | **SHAPE** : forme de la courbe |
 

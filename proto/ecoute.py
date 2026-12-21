@@ -39,29 +39,22 @@ def item(name, desc="", before=True):
     return it
 
 
-# 7e tour (2026-12-21) : les deux sons encore « à retravailler », pour décider quoi en faire.
-# Tours précédents : toxic-2026-12-18, toxic-2026-12-21, toxic-2026-12-21b à -21e.
+# Bitmask, 4e tour (2026-12-21) : BITS « un peu trop aigu et criard ». VELVET, DRIFT, SCAN, SHARDS gardés.
+# Tours précédents : toxic-2026-12-18, toxic-2026-12-21, -21b à -21f, toxic-mask-2026-12-21, -21b, -21c.
 SPEC = {
-    "id": "toxic-2026-12-21f",
-    "title": "TOXIC — 7e tour : BANSHEE et REL OPEN",
-    "intro": "Les deux sons encore à retravailler, tels qu'ils sont aujourd'hui. Écoute, puis dis en un mot ce "
-             "qu'il faut en faire (ou RETIRER), et « Copier mes choix ».",
+    "id": "toxic-mask-2026-12-21d",
+    "title": "TOXIC — bitmask, 4e tour : BITS",
+    "intro": "BITS adouci, en deux versions. « Avant » = la version du 3e tour.",
     "choices": ["GARDER", "À RETRAVAILLER", "RETIRER"],
     "sections": [
-        {"title": "BANSHEE (cri, filtre BP)", "note": "« Avant » = la version du 1er tour (longue, tenue).",
-         "items": [
-            {"name": "BANSHEE", "wav": "build/proto/sfx/sfx_*_BANSHEE.wav",
-             "before": "build/proto/ref/avant-tri/sfx_*_BANSHEE.wav",
-             "desc": "cri qui ondule (SIREN ±4 demi-tons, ~2,8 Hz), court, MONO, peu de réverbe"},
-        ]},
-        {"title": "REL OPEN (sweep au lâcher)", "note": "La note tient pendant l'appui ; au lâcher (1,5 s et 3,7 s) "
-             "le FILTRE s'ouvre, la note ne change pas. Trois versions du découpage.", "items": [
-            {"name": "REL OPEN", "wav": "build/proto/sfx/sfx_*_REL_OPEN.wav",
-             "desc": "découpage rapide complet (SLICER 1/32)"},
-            {"name": "REL OPEN LISSE", "wav": "build/proto/sfx/sfx_var_REL_OPEN_LISSE.wav",
-             "desc": "sans découpage"},
-            {"name": "REL OPEN LÉGER", "wav": "build/proto/sfx/sfx_var_REL_OPEN_LEGER.wav",
-             "desc": "découpage léger (les pas fermés baissent le son à 60 %)"},
+        {"title": "BITS (flûte)", "items": [
+            {"name": "BITS", "wav": "build/proto/sfx/sfx_*_BITS.wav",
+             "before": "build/proto/ref/mask-tour3/sfx_30_BITS.wav",
+             "desc": "à la hauteur jouée (plus d'octave en plus), masques doux, filtre plus sombre, un peu moins de "
+                     "souffle : brillance ÷ 4 (530 Hz au lieu de 2 050 Hz)"},
+            {"name": "BITS HAUT", "wav": "build/proto/sfx/sfx_var_BITS_HAUT.wav",
+             "before": "build/proto/ref/mask-tour3/sfx_30_BITS.wav",
+             "desc": "la même, mais une octave plus haut comme avant : brillance ÷ 2 (990 Hz)"},
         ]},
     ],
 }

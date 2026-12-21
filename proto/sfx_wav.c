@@ -119,6 +119,12 @@ static const note_t PHRASE_HOLD[] = {
 static const note_t PHRASE_REL[] = {
     {0.0f, 1.5f, 72, 120}, {2.2f, 3.7f, 67, 120},
 };
+/* NAPPE (onde MASK avec MOD MORPH) : une mélodie lente et liée, puis un accord tenu ~2,5 s, pour entendre le son
+ * évoluer pendant la note */
+static const note_t PHRASE_PAD[] = {
+    {0.00f, 0.55f, 72, 100}, {0.50f, 1.05f, 74, 100}, {1.00f, 1.80f, 76, 100}, {1.75f, 2.00f, 79, 90},
+    {2.00f, 4.40f, 60, 100}, {2.00f, 4.40f, 67, 100}, {2.00f, 4.40f, 72, 100}, {2.00f, 4.40f, 76, 100},
+};
 #define SECONDS 4.6f
 
 /* Le SLICER de la piste (firmware/src/slicer.c), imité ici pour les presets qui le demandent : GATE, motif 1
@@ -168,6 +174,12 @@ static uint32_t play(const engine_t *e, const preset_t *pr, const sfx_patch_t *p
     } else if (pa->mod_delay) {
         phrase = PHRASE_HOLD;
         nnotes = NELEM(PHRASE_HOLD);
+    } else if (pa->wave == SFX_MASK && (pa->mod_type == SFX_MOD_MORPH || pa->ratio >= 16)) {   /* + banque DOUCE */
+        phrase = PHRASE_PAD;
+        nnotes = NELEM(PHRASE_PAD);
+    } else if (pa->wave == SFX_MASK && pa->mod_type == SFX_MOD_OFF && pa->ftype == SFX_LP && pr->e[3] >= 70) {
+        phrase = PHRASE_METAL;                          /* MASK lent : arpège + accord, pour entendre le balayage */
+        nnotes = NELEM(PHRASE_METAL);
     } else if (pa->ftype == SFX_LP && pr->e[3] >= 70) {
         phrase = PHRASE_SLOW;
         nnotes = NELEM(PHRASE_SLOW);

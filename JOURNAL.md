@@ -6,6 +6,77 @@ Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
 ## Derniers changements — 2026-12-21
 
+Neuvième session : **la synthèse bitmask**. TOXIC reçoit une 5e forme d'onde, **MASK**, et un 6e type de
+MOD, **MORPH**. Les sons ont été choisis en 4 tours d'écoute, en se rapprochant d'une démo Kodamo fournie par
+l'utilisateur. Résultat : **5 presets gardés, 34 presets en tout**. Le coût CPU est mesuré sur le Mac et les
+docs sont à jour. Le moteur n'est toujours pas branché dans le firmware.
+
+### Fait
+- **Recherche** : le principe public du Kodamo MASK1 EX MK2 est une sinusoïde coupée en tranches, chaque tranche
+  inversée, répétée ou coupée. Kodamo ne publie pas son algorithme : le nôtre et ses masques sont à nous, rien
+  n'est repris. La vidéo de référence de l'utilisateur est « Understanding the Mask1/EX Slurred mode » (Kodamo).
+  Son MP3 a été déposé dans `tmp_docs/`, puis converti et mesuré (spectre, harmoniques) avec de petits
+  programmes C dans le dossier temporaire de la session.
+- **Moteur `firmware/src/eng_sfx.c`** :
+  - **onde MASK** : la période est coupée en 16 tranches (K garder, F inverser, M couper, R répéter la
+    précédente, D doubler). Les sauts entre tranches sont adoucis par polyBLEP jusqu'à ~2,7 kHz ;
+  - **32 masques en deux banques** : HACHÉE (0-15, plusieurs masques sans fondamentale, pour les bruitages) et
+    DOUCE (16-31 : fondamentale toujours là, une tranche changée à chaque pas, brillance régulière). La banque
+    douce a été trouvée par une recherche, et ses harmoniques vérifiées par DFT ;
+  - **fondu** entre deux masques voisins (position en 1/16 de masque) ; le masque ne change qu'au début d'une
+    période, et un balayage reste dans sa banque ;
+  - **filtre anti-DC** (moyenne glissante, coupure ~14 Hz, départ à la valeur moyenne du masque,
+    `SFX_MASK_DC[]`) : certains masques avaient jusqu'à 1/3 de la pleine échelle de DC, qui faisait un « toc »
+    grave à chaque note ;
+  - les octets **RATIO / INDEX** du patch servent à MASK : n° du masque (0-31) et **SCAN** (le masque monte avec
+    l'enveloppe du filtre). **Le format du patch ne change pas** ; `ratio` est borné à 31 avec MASK, à 15 sinon ;
+  - **MOD MORPH** : le masque va et vient (calcul de SIREN), sans bouger la note ; il est ajouté en fin de liste ;
+  - presets gardés : **BITS** (flûte), **SCAN** (orgue), **DRIFT** (nappe), **VELVET** (le plus proche de la
+    démo : 1 à 3 dB par octave), **SHARDS** (éclats métalliques). Retirés : BIT ACID, BIT CRI, GLITCH, BITS HAUT.
+- **Prototype** :
+  - `proto/sfx_wav.c` : phrase NAPPE (mélodie liée puis accord tenu) pour MASK avec MORPH ou banque douce, et
+    arpège pour MASK lent ;
+  - `proto/ecoute.py` : la page contient le 4e tour (`id` toxic-mask-2026-12-21d ; tours précédents
+    toxic-mask-2026-12-21 à -21c).
+  - Références dans `build/proto/ref/` (non versionné) : `avant-mask/`, `mask-tour1/` à `mask-tour3/`, et
+    `kodamo_extrait.wav` (9 s de la démo).
+- **Coût CPU** (Mac, instructions par échantillon et par voix, 8 notes) : MASK fait 146 à 235, contre 156 au plus
+  pour les autres presets de TOXIC et 309 pour le moteur le plus cher de Felucca. Le pire cas est DRIFT dans
+  l'aigu. **Risque sur la cible** : les divisions de `blep()` (jusqu'à 64 par période pendant un fondu, ~1,5
+  par échantillon et par voix au do 6) ; la mesure du Mac les sous-estime.
+- **Mémoire** : `sfx_part_t` passe à 8 828 o (+32), il reste ~4 Kio par piste ; les masques prennent 608 o en flash.
+- **Docs** :
+  - `docs/sfx-structure.md` : état en tête, famille **H. Bitmask** au § 2 (principe, banques, fondu, anti-DC,
+    référence, tableau des presets), réglages OSC et MOD au § 3, mesure CPU et mémoire au § 7 ;
+  - `docs/interface/README.md` : sur la page OSC, les deux réglages ALGO selon l'onde (RATIO / INDEX en FM,
+    MASK / SCAN en MASK) ; sur la page MOD, MORPH.
+- **Vérifications à chaque tour** : les 29 presets d'avant sont **identiques à l'octet près**, aucune voix ne
+  dépasse `VOICE_FS`, et les sanitizers sont restés muets. Les 5 presets MASK finaux sont identiques aux
+  versions écoutées et validées.
+
+### Décisions
+- La bitmask reste **une onde de TOXIC**, pas un moteur à part (décision de la session précédente, confirmée
+  par l'utilisateur, qui a validé les sons sous cette forme).
+- Le son visé : **doux, flûte / orgue, qui évolue** pendant la note (réponses de l'utilisateur, puis la démo).
+- Le **mode Slurred** du MASK1 (deux notes liées qui glissent, même en polyphonie) est un mode de jeu (gestion des
+  voix, `voice.c`), pas un son : **non fait**.
+
+### Pas fini / pas vérifié
+- Le **coût CPU sur le FM-1** n'est pas mesuré (8 voix de DRIFT dans l'aigu), ni `ENG_VCOST`. Piste si c'est trop
+  cher : une multiplication par un inverse calculé par bloc à la place de la division de `blep()`.
+- La **maquette** n'a pas l'onde MASK : la capture `01-osc.png` montre 4 ondes. Le dessin de MASK est à décider.
+- Toujours rien de branché ni de compilé : ni Docker ni toolchain. Place en flash non mesurée.
+- Restent ouverts depuis la session précédente : le pop-up REC, la couleur de REC, le geste pour effacer la
+  boucle, l'écran de l'arpégiateur, ACC et SLD.
+
+### Prochaine étape
+1. Installer l'environnement de build (Docker Desktop, `./setup_mac.sh`), brancher TOXIC (n°14), mesurer la flash
+   et le CPU sur la cible, MASK en priorité.
+2. Ajouter l'onde MASK à la maquette (page OSC).
+3. Coder l'interface (`sfx_app.c`), séquenceur compris.
+
+## Session du 2026-12-21 (séquenceur)
+
 Huitième session : **conception et validation des écrans du séquenceur**, mise à jour des docs (ce qui
 était dépassé est retiré) et de l'« Objectif final » de `CLAUDE.md`. Décision pour la suite : la
 **synthèse bitmask** deviendra une forme d'onde de TOXIC. Aucun code du firmware n'a été modifié.

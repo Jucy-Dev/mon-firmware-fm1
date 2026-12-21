@@ -13,6 +13,11 @@
 > validée**, tous gardés. Retirés : SALE, SCREAM, BANSHEE. Retouchés puis gardés : METAL, SEC, VOWEL, CRUSH,
 > PING, WAH. Ajoutés : WAH UP, WAH OPEN, REL UP, REL CRI, REL ZAP, REL OPEN, avec deux réglages de MOD (DELAY,
 > OPEN). Le détail par type de son est au § 2.
+>
+> **Synthèse bitmask du 2026-12-21** (4 tours d'écoute) : une 5e forme d'onde, **MASK**, et un 6e type de MOD,
+> **MORPH**. 5 presets gardés : BITS, SCAN, DRIFT, VELVET, SHARDS (**34 presets** en tout) ; essayés puis
+> retirés : BIT ACID, BIT CRI, GLITCH, BITS HAUT. Les 29 presets d'avant sonnent à l'octet près comme avant.
+> Détail au § 2, H ; coût CPU au § 7.
 
 Objectif : remplacer les 13 « modes » de SFX par **un synthé à structure fixe**, qui correspond
 aux 8 pages de l'interface (OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST). Chaque page a 4 potards
@@ -104,6 +109,7 @@ ensuite chaque famille et donnent les réglages de ses presets, dans l'ordre de 
 | E. FX de hauteur | SAW ou SQR | LP ou HP | — | **MOD** fait bouger la note |
 | F. Bruit | NOISE | **HP** (passe-haut) | — | le filtre monte à chaque note |
 | G. Sweeps | SQR ou SAW | LP (WAH ou ACID) | — | **MOD avec DELAY** : le sweep arrive plus tard, ou au lâcher |
+| H. Bitmask | **MASK** | LP sombre, sans résonance | anti-DC dans l'OSC | le **masque** bouge : avec l'enveloppe du filtre (SCAN) ou en va-et-vient (MOD MORPH) |
 
 **Comment lire les tableaux.** Les potards vont de 0 à 127.
 - **Hauteur** : PITCH avance par pas d'environ 1/3 de demi-ton, en demi-tons entiers. 64 = 0,
@@ -261,6 +267,58 @@ règle à la main, soit le preset propose un réglage du SLICER (un ajout au for
 | REL ZAP | comme REL CRI | RISE +12 demi-tons, brusque | **au lâcher** | ~10 ms (presque un saut) | 0 60 90 50 | non | gardé |
 | REL OPEN | WAH (SQR, CUT 45) | OPEN +48 unités, brusque | **au lâcher** | ~134 ms | 0 60 90 50 | 1/32, complet **ou léger** | gardé (7e tour) ; sans découpage : retiré |
 
+#### H. Bitmask (onde MASK) : BITS, SCAN, DRIFT, VELVET, SHARDS
+
+```
+OSC MASK : sinusoïde coupée en 16 tranches, chaque tranche K F M R ou D (anti-DC) → FILTRE LP → DRIVE → AMPLI
+   ^ masque = MASK + SCAN x enveloppe du filtre + MOD MORPH (va-et-vient) + LFO (SHAPE)
+```
+
+L'idée vient du **Kodamo MASK1 EX MK2** : une sinusoïde coupée en tranches, chaque tranche modifiée.
+Kodamo ne publie pas son algorithme : les masques et le calcul sont à nous. Sur chaque période, les 16
+tranches suivent un **masque** de 16 lettres :
+- **K** garde la sinusoïde, **F** l'inverse, **M** coupe la tranche (silence) ;
+- **R** répète la tranche précédente, **D** joue deux tranches de sinusoïde en accéléré.
+
+Il y a **32 masques, en deux banques** (tableau `SFX_MASKS[]` de `eng_sfx.c`) :
+- **HACHÉE** (0 à 15) : du sinus pur au plus haché, pour les bruitages. Plusieurs masques n'ont pas de
+  fondamentale (1, 3, 6, 7, 9, 12) : ils sonnent une octave plus haut. Quand le masque bouge dans cette
+  banque, la hauteur perçue peut donc sauter. C'est ce qui gênait le premier DRIFT.
+- **DOUCE** (16 à 31) : chaque masque garde sa fondamentale, et ne diffère du précédent que d'**une**
+  tranche. La brillance monte régulièrement, du sinus pur (16) au masque 31. La chaîne a été trouvée par une
+  recherche, une tranche changée à chaque pas, et ses harmoniques vérifiées par DFT.
+
+Le masque peut bouger pendant la note. Sa position est fractionnaire : entre deux masques, on entend un
+**fondu** des deux voisins, sans marche. Elle ne change qu'au début d'une période, et un balayage reste dans
+la banque du masque de départ.
+- **SCAN** (l'octet INDEX) : à l'attaque, le masque monte jusqu'à 15 masques au-dessus de MASK, puis
+  redescend au rythme de l'enveloppe du filtre (ENV, DECAY).
+- **MOD MORPH** : le masque va et vient entre MASK et AMNT masques au-dessus (127 = 15), à la vitesse SPEED,
+  tant que la note est tenue. SHAPE donne la forme, comme pour SIREN.
+- Le **LFO** de la piste (par SHAPE) le décale aussi.
+
+**Anti-DC.** Un masque peut avoir une valeur moyenne : un tiers de la pleine échelle pour le demi-sinus.
+L'enveloppe de volume en ferait un « toc » grave à chaque note. Une moyenne glissante (coupure ~14 Hz) est
+retirée du signal ; elle part de la valeur moyenne du masque de départ (`SFX_MASK_DC[]`).
+
+**Repliement.** Les sauts entre tranches sont adoucis par polyBLEP tant qu'une tranche dure plus d'un
+échantillon, soit jusqu'à environ 2,7 kHz de fondamentale. Au-dessus, le son replie : voulu pour les sons très
+aigus.
+
+**La référence d'écoute** est une démo Kodamo (mode Slurred), mesurée le 2026-12-21. Son spectre est sombre :
+presque rien au-dessus de 700 Hz, 2e harmonique ~15 dB sous la fondamentale, 3e ~20 dB, des accords dans le
+médium-grave. VELVET en est le plus proche (1 à 3 dB par octave). Le **mode Slurred** lui-même (deux notes
+liées qui glissent l'une vers l'autre, même en polyphonie) est un mode de jeu, pas un son : il n'est pas fait.
+Il toucherait la gestion des voix (`voice.c`), pas le moteur.
+
+| Preset | Masque | Mouvement | MIX | FILTRE LP : CUT RESO ENV DECAY | DRIVE | Volume A D S R | Le son |
+|---|---|---|---|---|---|---|---|
+| BITS | DOUCE 17 → ~22 | **MORPH** ~0,85 Hz, sinus | OSC 120, NOISE 10 | 85 0 0 | ×1,75 | 30 60 100 50 | flûte soufflée qui ondule |
+| SCAN | HACHÉE 0 → ~6 | **MORPH** ~0,5 Hz, sinus | — | 110 0 0 | ×1,75 | 12 60 110 55 | orgue qui s'anime lentement |
+| DRIFT | DOUCE 18 → 22, PITCH −12 | **MORPH** ~0,45 Hz, sinus | — | 72 0 0 | ×1,75 | 30 80 110 60 | nappe sombre qui bouge à peine |
+| VELVET | DOUCE 19, PITCH −12 | **SCAN** 40 : ~+3 masques à l'attaque, retour en ~165 ms | — | 68 0 90, ~165 ms | ×1,75 | 4 70 100 45 | doux et sombre, le plus proche de la démo |
+| SHARDS | HACHÉE 15 « éclats », PITCH +9 | — | RING 50 | 127 0 0 | ×6 | 0 25 0 10 | tintement métallique court |
+
 Les réglages exacts de chaque preset sont dans `SFX_PRESETS[]` et `SFX_PATCHES[]` (`eng_sfx.c`), au
 même rang. Le prototype en fait un WAV par preset : `proto/sfx_run.sh` → `build/proto/sfx/`.
 
@@ -272,21 +330,21 @@ un octet du patch ; « Felucca » = un réglage existant de la piste.
 ### OSC (SEL, 1er appui)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
-| K1 | **WAVE** | SAW, SQR, FM, NOISE | patch |
+| K1 | **WAVE** | SAW, SQR, FM, NOISE, MASK | patch |
 | K2 | **PITCH** | ±24 demi-tons (64 = 0) | patch |
 | K3 | **FINE** | ±50 centièmes (64 = 0) | patch |
 | K4 | **SCOOP** | la note part jusqu'à une octave plus bas et remonte en ~25 ms (celui de SCRCH) | E |
-| ALGO | **RATIO** | FM seulement : rapport du modulateur (0.5 … 13, les 16 valeurs de METAL) | patch |
-| ALGO | **INDEX** | FM seulement : brillance de la FM | patch |
+| ALGO | **RATIO** / **MASK** | FM : rapport du modulateur (0.5 … 13, les 16 valeurs de METAL) ; MASK : n° du masque, 0 à 31 (§ 2, H) | patch |
+| ALGO | **INDEX** / **SCAN** | FM : brillance de la FM ; MASK : jusqu'où l'enveloppe du filtre fait monter le masque | patch |
 
 Avec WAVE = FM (l'ancien METAL), **l'enveloppe du filtre (ENV, DECAY) fait aussi descendre
 l'indice FM**. C'est la même idée qu'un filtre qui se referme : un son brillant au départ, qui
 s'éteint. Le feedback FM (FDBK) est retiré. Le preset METAL (FDBK 20) changera donc un peu.
 
-### MOD (SEL, 2e appui) : mouvement de la hauteur (ou du filtre avec OPEN)
+### MOD (SEL, 2e appui) : mouvement de la hauteur (ou du filtre avec OPEN, ou du masque avec MORPH)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
-| K1 | **TYPE** | OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard en rythme, « blips »), OPEN (comme RISE, mais c'est le filtre qui s'ouvre : AMOUNT 127 = ~3,5 octaves) | patch |
+| K1 | **TYPE** | OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard en rythme, « blips »), OPEN (comme RISE, mais c'est le filtre qui s'ouvre : AMOUNT 127 = ~3,5 octaves), MORPH (onde MASK seulement : le masque va et vient, AMOUNT 127 = 15 masques ; ajouté le 2026-12-21) | patch |
 | K2 | **AMOUNT** | écart de hauteur, 0 .. 48 demi-tons | E |
 | K3 | **SPEED** | durée de la chute ou de la montée, vitesse de la sirène ou du hasard | E |
 | K4 | **SHAPE** | courbe : douce (exponentielle) → droite → brusque | patch |
@@ -465,11 +523,44 @@ Le banc d'essai est dans le dossier temporaire de la session.
 - **Preuve du « même son »** : les WAV de CRI et d'ACID HI sont comparés octet par octet avant et
   après. Les sanitizers du prototype (débordements, accès hors tableau) doivent rester muets.
 
+### Temps réel : l'onde MASK (2026-12-21)
+
+Même banc que plus haut (8 notes tenues, instructions par échantillon et par voix comptées par macOS, seul
+le `render()` compté), mais sur le moteur actuel, tous les presets, au do 4 et au do 7 :
+
+| Presets | Instructions / échantillon / voix |
+|---|---|
+| ACID, ACID HI, CRI, REL CRI… (le plus simple) | 90 – 95 |
+| BELL, LASER, RING, SIREN, BLIPS, HISS | 97 – 113 |
+| METAL, VOWEL, CRUSH, WAH et ses dérivés, COMB, PING (les plus chers avant MASK) | 131 – 156 |
+| **VELVET** | **146 – 175** |
+| **SHARDS** | **148 – 167** |
+| **SCAN, BITS** | **191 – 217** |
+| **DRIFT** (le pire : fondu entre deux masques en continu, notes aiguës) | **183 – 235** |
+| *Pour comparer : le moteur le plus cher de Felucca (`ENG_VCOST`)* | *309* |
+
+**Ce que la mesure apprend :**
+- MASK est l'onde la plus chère de TOXIC : jusqu'à **2,5 fois ACID HI**, et un peu au-dessus de
+  l'estimation du « pire cas » de 2026-12-18 (200 à 230). Ça reste sous le moteur le plus cher de Felucca.
+- Ce qui coûte : une lecture de sinus par échantillon et par masque, deux masques pendant un fondu
+  (MORPH ou SCAN entre deux positions), et la correction polyBLEP aux bords des tranches.
+- **Le risque sur le FM-1, ce sont les divisions.** `blep()` (dsp.c) divise près de chaque saut. La scie en
+  fait 2 par période ; MASK en fait jusqu'à 32 par période et par masque, 64 pendant un fondu. Au do 6
+  (1 047 Hz), c'est ~1,5 division par échantillon et par voix. Sur le Mac une division coûte peu ; sur le
+  pi32v2, c'est une division matérielle de plusieurs cycles (`tests/target_budget.py` la compte pour 9
+  instructions). La mesure du Mac sous-estime donc MASK.
+- **À faire au branchement** : mesurer le pire cas sur la cible (8 voix de DRIFT dans l'aigu, avec
+  `tests/regress.c` et `tests/target_budget.py`), puis régler `ENG_VCOST`. Si c'est trop cher, la piste la
+  plus simple est de remplacer la division de `blep()` par une multiplication par un inverse calculé une
+  fois par bloc (sans produit 64 bits) ; ensuite seulement, réduire le fondu.
+
 ### Mémoire
 
 | Quoi | Où | Taille | Marge |
 |---|---|---|---|
 | État des variantes (`sfx_part_t` : WOW, filtre doux, lignes COMB) | `eng_mem`, POOL | 8 260 o mesurés | sur 12 888 par piste |
+| `sfx_part_t` complet aujourd'hui (MASK compris : +32 o pour l'anti-DC) | `eng_mem`, POOL | 8 828 o mesurés (2026-12-21) | **reste ~4 Kio** par piste |
+| Masques MASK (`SFX_MASKS[]`, `SFX_MASK_DC[]`) | flash (XIP) | 608 o | négligeable |
 | + état des voix qui ne tient pas dans `voice_t` | `eng_mem`, POOL | ~400 o (estimé) | total ~8,7 Kio : **reste ~4,2 Kio** |
 | Patch (copie UI + copie audio) | RAM | ~24 o × 2 × 4 pistes ≈ 200 o | négligeable sur 72 Kio |
 | Spectre de l'accueil (FFT 256 points) | POOL | ~2,5 Kio | à vérifier au build |
