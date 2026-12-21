@@ -4,7 +4,92 @@ Compte rendu de chaque session de travail, la plus récente en premier.
 Règles d'écriture et de lecture : voir « Suivi entre les sessions » dans `CLAUDE.md`.
 Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
-## Derniers changements — 2026-12-18
+## Derniers changements — 2026-12-21
+
+Septième session : **le tri des sons de TOXIC est fait**, en 7 tours d'écoute. Le résultat est une **première
+version validée : 29 presets**. Le moteur a reçu deux petits ajouts (DELAY, MOD OPEN), pour le son décrit par
+l'utilisateur. Le manuel officiel du FM-1 est rangé dans le dépôt. Le moteur n'est toujours pas branché dans le
+firmware.
+
+### Fait
+- **Manuel du FM-1** :
+  - `docs/produits/FM-1-manual.pdf`, copié à la main par l'utilisateur : macOS bloque l'accès de Claude au
+    dossier Téléchargements ;
+  - `docs/produits/README.md` : notes de lecture avec les pages. On y trouve le clavier (F3 à G5 sans octave),
+    les gestes d'usine (OCT + ALGORITHM = transposition, SAVE et HOME maintenus), les effets d'usine (chorus,
+    phaser, LFO S&H) et les écarts avec nos choix (le bouton s'appelle **SEL**, pas « SCL » comme dans la charte).
+- **`CLAUDE.md`** : nouvelle règle, vérifier `docs/produits/` avant tout développement, en citant la page. Le
+  dossier est ajouté à l'organisation du dépôt.
+- **Page d'écoute `proto/ecoute.py`** :
+  - bug corrigé : la barre fixe du bas recouvrait les sons et les lecteurs natifs ne se lançaient pas
+    toujours ;
+  - maintenant : des boutons ▶ faits maison et une barre placée à la fin de la page. Testé dans le navigateur
+    intégré ;
+  - la spec de la page change à chaque tour (`id` toxic-2026-12-21 à -21f) ; elle contient aujourd'hui le
+    7e tour.
+- **Tri des sons, 7 tours** (choix rendus par l'utilisateur, puis appliqués) :
+  1. 25 sons triés.
+  2. Retouche par les seuls réglages de METAL, SEC, VOWEL, CRUSH, PING et WAH, tous gardés au tour suivant.
+     Les variantes d'ACID avaient toutes les réglages d'ACID HI ; chacune a maintenant les siens.
+  3. SALE, puis SCREAM, puis BANSHEE sont retirés.
+  4. Son décrit par l'utilisateur, en plusieurs tours : « strident, notes répétées vite, note criarde tenue,
+     puis un sweep rapide vers plus aigu ». Précisé ensuite : **la note tient pendant l'appui, le sweep part au
+     lâcher**. Le découpage (SLICER) faisait « trop de vibration », d'où des versions plus douces ou sans.
+- **Moteur `firmware/src/eng_sfx.c`** :
+  - **DELAY** (l'ancien octet libre du patch, `mod_delay`) : MOD attend de 0 à ~3,8 s ; **à fond = REL**, MOD
+    part quand la touche est lâchée (`v->gate` à 0) ;
+  - **MOD OPEN** : comme RISE, mais c'est le filtre qui monte (+48 unités), pas la note ;
+  - coût : calculés une fois par bloc, négligeables. Mémoire : +32 octets dans `sfx_part_t` ;
+  - presets ajoutés : WAH UP, WAH OPEN, REL UP, REL CRI, REL ZAP, REL OPEN.
+- **Prototype `proto/sfx_wav.c`** :
+  - phrases LENT, TENU et LÂCHER, choisies selon le patch ;
+  - imitation du SLICER (GATE 1/32 à 140 BPM, avec sa profondeur) pour WAH UP, WAH OPEN et REL OPEN ;
+  - table `VARIANTS` : un preset rendu avec un autre SLICER ou retouché à la volée (`tweak`), pour essayer avant
+    d'écrire le preset. Il reste REL OPEN LÉGER.
+- **`docs/sfx-structure.md`** :
+  - § 2 réécrit : une seule chaîne, et ce que chaque type de son en fait (familles A à G : FM, cris, acid,
+    variantes, FX de hauteur, bruit, sweeps) ;
+  - pour chaque famille : un schéma, l'explication et les réglages de chaque preset, en unités parlantes.
+    Valeurs contrôlées contre les tables du moteur ;
+  - mis à jour aussi : l'état en tête, la ligne DELAY / OPEN du § 3 et le § 5.
+- **Vérifications à chaque tour** :
+  - les 17 sons gardés depuis le début, CRI et ACID HI compris, sont **identiques à l'octet près** aux WAV de
+    référence (`build/proto/ref/avant-tri/`) ;
+  - REL UP, REL CRI et REL ZAP sont identiques aux essais validés ;
+  - aucune voix ne dépasse `VOICE_FS`, et les sanitizers sont restés muets.
+
+### Décisions
+- Première version de TOXIC validée : 29 presets. Familles et réglages au § 2 de `docs/sfx-structure.md`.
+- **Retirés** : SALE, SCREAM, BANSHEE. **REL OPEN** est gardé avec le SLICER complet (DEPTH 100 %) ou léger
+  (40 %) ; la version sans découpage est retirée.
+- Noms des nouveaux presets : proposés par Claude (REL CRI, REL ZAP…). L'utilisateur peut les changer.
+- Les notes répétées viennent du **SLICER de la piste**, pas du moteur. Un preset ne peut pas encore emporter
+  son réglage de SLICER : c'est à décider avec l'interface (réglage à la main, ou ajout au format des presets,
+  à valider).
+- L'utilisateur dit que ce n'est « pas exactement ce qu'il avait en tête » pour le sweep au lâcher. Il
+  s'arrête là pour une première version : quelques algos changeront plus tard.
+
+### Pas fini / pas vérifié
+- **Le moteur n'est pas branché dans le firmware.** Ni `./build.sh` ni `tests/run_tests.sh` n'ont tourné : il
+  n'y a toujours ni Docker ni la toolchain. Le coût CPU et la place en flash ne sont pas mesurés sur le pi32v2.
+- Les 6 sons gardés au 2e tour (METAL, SEC, VOWEL, CRUSH, PING, WAH) n'ont pas été revérifiés à l'octet après
+  les ajouts au moteur. Leurs réglages n'ont pas changé, et les ajouts sont sans effet quand ils ne servent pas.
+- Erreur corrigée en cours de session : PITCH avance par pas de 24/63 de demi-ton. SEC (76) = +4 demi-tons et
+  METAL (52) = −4, et non une octave comme Claude l'avait d'abord écrit. Les commentaires sont corrigés, mais
+  le son n'a pas changé : l'utilisateur ne s'est pas prononcé sur une vraie octave.
+- `CLAUDE.md` (« Objectif final » : SFX à 10 modes, emplacement 14) et `docs/interface/README.md` (une maquette
+  montre encore SCREAM) sont dépassés. Pas modifiés sans accord.
+- `ecoute.html` n'a pas été essayé sur Windows. Les choix de l'utilisateur sont dans `tmp_docs/` (ignoré par git).
+
+### Prochaine étape
+1. Installer l'environnement de build (Docker Desktop, puis `./setup_mac.sh`).
+2. Brancher TOXIC dans le firmware : `engines.c`, emplacement, noms, `ENG_VCOST`, `tests/target_budget.py`…
+   Mesurer le CPU (pire cas) et la place en flash.
+3. Mettre à jour `CLAUDE.md` (objectif final) et `docs/interface/README.md`. Puis coder les écrans
+   (`sfx_app.c`), en prévoyant le réglage du SLICER et DELAY / REL dans la page MOD.
+4. Plus tard : retoucher certains algos (sweep au lâcher plus proche de l'idée de départ).
+
+## Session du 2026-12-18
 
 Sixième session : **le moteur est écrit**, en entiers, sur la structure fixe de `docs/sfx-structure.md`
 (validée par l'utilisateur), puis **renommé TOXIC**. Il n'est toujours pas branché dans le firmware.

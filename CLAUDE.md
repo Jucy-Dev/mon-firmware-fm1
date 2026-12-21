@@ -71,6 +71,7 @@ Prototype sur le Mac (sans toolchain ni Docker) : `proto/sfx_run.sh` compile
 - `tools/` : script de build, générateurs, création du paquet, installeur
 - `web/` : installeur web et émulateur navigateur (`web/emu/`)
 - `tests/` : tests exécutés sur la machine de build (dont « golden hashes » audio)
+- `docs/produits/` : documentations produit (manuel officiel du FM-1), à consulter avant un dev
 - `assets/`, `docs/`, `LICENSES/`, `BUILDING.md`, `CONTRIBUTING.md`, `LICENSING.md`
 
 Après un clone : `git submodule update --init` (sinon `bsp/` et `engines/` sont vides).
@@ -220,6 +221,10 @@ Exemple : `[MODIFIED] docs // Interface validée : violet secondaire, potards en
 ## Façon de travailler
 
 1. Avant de coder : lis les fichiers concernés et résume ton plan en quelques lignes.
+   **Avant tout développement**, vérifie aussi ce que disent les documentations produit de
+   `docs/produits/` (dont `FM-1-manual.pdf`, le manuel officiel du FM-1) sur la zone touchée :
+   fonctionnement d'origine, touches, écrans, réglages. Cite la page consultée dans le plan, et
+   signale tout écart entre ce qu'on développe et le comportement décrit par le manuel.
 2. Petits changements, un sujet à la fois. À la fin d'une étape, liste les fichiers modifiés et
    propose un message de commit (format ci-dessous).
 3. Après chaque changement : `./build.sh` puis `tests/run_tests.sh`.

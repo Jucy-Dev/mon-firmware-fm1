@@ -8,6 +8,11 @@
 > CRI, ACID HI et tous les anciens presets sonnent à l'octet près comme avant, sauf BELL et METAL (FM sans
 > feedback, voulu). Ordre des réglages EDIT retenu : E0..E3 = CUT RESO ENV DECAY (les potards HOME de
 > Felucca), E4..E7 = SCOOP ROUGH AMNT SPEED. `docs/interface/README.md` reste à mettre à jour.
+>
+> **Tri des sons du 2026-12-21** (7 tours d'écoute, `proto/ecoute.py`) : **29 presets, première version
+> validée**, tous gardés. Retirés : SALE, SCREAM, BANSHEE. Retouchés puis gardés : METAL, SEC, VOWEL, CRUSH,
+> PING, WAH. Ajoutés : WAH UP, WAH OPEN, REL UP, REL CRI, REL ZAP, REL OPEN, avec deux réglages de MOD (DELAY,
+> OPEN). Le détail par type de son est au § 2.
 
 Objectif : remplacer les 13 « modes » de SFX par **un synthé à structure fixe**, qui correspond
 aux 8 pages de l'interface (OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST). Chaque page a 4 potards
@@ -74,10 +79,190 @@ Pourquoi cet ordre :
   firmware d'origine). Dans notre interface (charte, § 3), il **modifie le réglage choisi par
   SELECT** : forme d'onde, type de filtre, ACCNT…
 - **Un ordre réglable reste possible plus tard**, sans toucher CRI ni ACID HI. Il suffirait d'un
-  réglage ROUTE (un octet du patch), avec quelques ordres prédéfinis, par exemple « DRIVE avant le
+  réglage ROUTE (un octet du patch : l'octet libre sert maintenant à DELAY, il faudrait agrandir le patch),
+  avec quelques ordres prédéfinis, par exemple « DRIVE avant le
   filtre » (son plus rond) ou « RING avant le filtre » (le filtre adoucit le métal). Le coût CPU est
   quasi nul : l'ordre se choisit une fois par bloc, pas à chaque échantillon. L'ordre actuel serait
   l'ordre par défaut.
+
+### La chaîne, type de son par type de son
+
+**Il n'y a qu'un moteur, TOXIC, et une seule chaîne.** Ce qui distingue les sons, c'est :
+- **quatre choix** qui orientent la chaîne : la forme d'onde (WAVE), le type de filtre (TYPE), la
+  variante d'ACID (ALGO, en LP seulement) et le mouvement (MOD) ;
+- **les réglages** de chaque étage.
+
+Le tableau suivant résume ce que chaque type de son fait de la chaîne. Les sections A à G détaillent
+ensuite chaque famille et donnent les réglages de ses presets, dans l'ordre de la chaîne.
+
+| Type de son | OSC | FILTRE | Étages en plus, ou changés | Commande principale |
+|---|---|---|---|---|
+| A. FM | FM 2 opérateurs | LP grand ouvert (transparent) | — | l'enveloppe du filtre fait descendre l'**indice FM** |
+| B. Cris | SAW | **BP** (passe-bande) | — | l'enveloppe du filtre **monte jusqu'à** CUT puis redescend |
+| C. Acid | SAW ou SQR | **LP** 24 dB résonant | — | l'enveloppe du filtre part de CUT et s'ouvre au-dessus |
+| D. Variantes d'ACID | SAW ou SQR | LP + la variante | selon la variante (voir D) | comme C |
+| E. FX de hauteur | SAW ou SQR | LP ou HP | — | **MOD** fait bouger la note |
+| F. Bruit | NOISE | **HP** (passe-haut) | — | le filtre monte à chaque note |
+| G. Sweeps | SQR ou SAW | LP (WAH ou ACID) | — | **MOD avec DELAY** : le sweep arrive plus tard, ou au lâcher |
+
+**Comment lire les tableaux.** Les potards vont de 0 à 127.
+- **Hauteur** : PITCH avance par pas d'environ 1/3 de demi-ton, en demi-tons entiers. 64 = 0,
+  76 = +4 demi-tons, 96 = +12 (une octave), 52 = −4.
+- **Filtre** : CUT, RESO et ENV sont donnés tels quels.
+- **DECAY** (refermeture du filtre) est donné en temps : c'est la constante de temps de la
+  décroissance.
+- **DRIVE** est donné en gain (×1 à ×17).
+- **Volume** : A, D, S, R sont les réglages ATTACK, DECAY, SUSTAIN et RELEASE de Felucca.
+- **Les étages réglés à 0 sont sautés** : ils ne coûtent rien et ne touchent pas le son.
+  C'est le cas de NOISE, RING, ROUGH, SCOOP et MOD.
+- **Toutes les voix sont POLY**, sauf celles marquées MONO.
+
+#### A. FM : BELL, METAL
+
+```
+OSC FM (porteuse + modulateur à RATIO × la note) → FILTRE LP ouvert → DRIVE → (RING) → AMPLI
+                 ^ indice FM = INDEX, qui descend avec l'enveloppe du filtre (ENV, DECAY) et suit la vélocité (ACCNT)
+```
+
+L'oscillateur fait tout le timbre : deux sinusoïdes, l'une modulant l'autre. Le rapport (RATIO) dit si
+le son est harmonique (cloche) ou non (métal), l'indice dit s'il est brillant. Le filtre LP est ouvert
+à fond, sans résonance : il ne colore pas. L'enveloppe du filtre ne fait donc pas bouger le filtre :
+elle fait **baisser l'indice**, si bien que le son s'éteint en s'assombrissant, comme un métal frappé.
+
+| Preset | OSC | MIX | FILTRE (env. → indice) | DRIVE | Volume A D S R | Le son |
+|---|---|---|---|---|---|---|
+| BELL | FM, RATIO 3.5, INDEX 78 | — | ENV 127, DECAY ~730 ms, ACCNT 60 | ×4 | 0 110 0 105 | cloche claire qui s'éteint lentement |
+| METAL | FM, RATIO 1.41, INDEX 110, PITCH −4 | RING 70, ROUGH 20 | ENV 60, DECAY ~370 ms, ACCNT 30 | ×8,5 | 0 100 0 90 | tôle frappée, inharmonique, plus grave et plus longue |
+
+#### B. Cris (filtre BP) : CRI, SHRIEK, STRIDENT, SEC
+
+```
+OSC SAW ─(SCOOP)→ FILTRE BP résonant → DRIVE → (RING) → ROUGH → AMPLI
+                   ^ l'enveloppe MONTE en ~6 ms jusqu'à CUT, puis redescend de ENV
+```
+
+Le filtre passe-bande ne garde qu'une bande étroite autour de sa fréquence, plus un quart de
+passe-bas pour le corps. Très résonant, c'est cette crête qui crie. À chaque note, le filtre **monte
+jusqu'à CUT** en ~6 ms puis redescend (ENV dit de combien, DECAY à quelle vitesse) : c'est le
+« ouaiii » du cri. La saturation (DRIVE) écrase la crête. ROUGH ajoute un tremblement à ~70 Hz,
+celui d'une gorge qui force. SCOOP fait partir la note plus bas et remonter en ~25 ms.
+
+ACCNT et ALGO sont sans effet en BP : la vélocité est déjà dans le calcul du cri.
+
+| Preset | OSC | MOD | MIX | FILTRE BP : CUT RESO ENV DECAY | DRIVE | Volume A D S R | Le son |
+|---|---|---|---|---|---|---|---|
+| CRI | SAW, SCOOP 95 | — | ROUGH 127 | 90 110 90, ~256 ms | ×11 | 0 40 70 45 (tenu) | **la référence du cri**, tenu, très rugueux |
+| SHRIEK | SAW, SCOOP 20 | — | ROUGH 50 | 100 120 50, ~37 ms | ×14,75 | 0 26 0 12 | court et aigu, peu rugueux |
+| STRIDENT | SAW, SCOOP 45 | — | ROUGH 90 | 104 127 70, ~93 ms | ×11 | 0 34 0 16 | le plus résonant |
+| SEC | SAW, PITCH +4, SCOOP 20 | — | RING 40, ROUGH 40 | 100 110 60, ~6 ms | ×14,75 | 0 10 0 4 | coup très court et métallique, sans réverbe |
+
+#### C. Acid (filtre LP) : ACID, ACID SQR, ACID HI, RING
+
+```
+OSC SAW/SQR → FILTRE LP 24 dB (1er étage résonant + 2e sans résonance) → DRIVE → (RING) → AMPLI
+               ^ l'enveloppe SAUTE à 1 à chaque note et retombe : le filtre part de CUT et s'ouvre au-dessus
+```
+
+Le filtre de la TB-303 revu en numérique : un passe-bas raide et résonant qui s'ouvre d'un coup à
+chaque note (« ouin »), puis se referme en DECAY. ENV dit de combien il s'ouvre, ACCNT quelle part
+de cette ouverture dépend de la vélocité : les notes jouées fort s'ouvrent plus, ce sont les
+accents. La saturation après le filtre donne le « squelch ». RING (un potard du MIX, plus une
+variante) multiplie le son par une sinusoïde à 1,5 × la note : métallique.
+
+| Preset | OSC | MIX | FILTRE LP : CUT RESO ENV DECAY, ACCNT | DRIVE | Volume A D S R | Le son |
+|---|---|---|---|---|---|---|
+| ACID | SAW | — | 70 120 90, ~74 ms, 80 | ×8,5 | 0 40 90 6 | acid classique |
+| ACID SQR | SQR | — | 74 122 100, ~57 ms, 80 | ×12,25 | 0 40 90 6 | acid creux (carré) |
+| ACID HI | SAW | — | 90 127 70, ~30 ms, 90 | ×14,75 | 0 30 80 5 | **la référence du « cri » acid** : aigu, résonance à fond |
+| RING | SAW | RING 127 | comme ACID HI | ×14,75 | comme ACID HI | ACID HI métallique |
+
+#### D. Les variantes d'ACID (ALGO, en LP)
+
+Une variante change **l'intérieur** de l'étage FILTRE, et parfois ce qui suit. L'ordre général reste
+celui de la chaîne. Le **filtre doux** est un passe-bas sans résonance vers 8 kHz, placé après
+DRIVE : il enlève le grésillement de la saturation.
+
+| Variante | Ce qui change dans la chaîne | Preset (réglages) | Le son |
+|---|---|---|---|
+| **WOW** | Une charge commune à la piste monte à chaque accent rapproché et ouvre le filtre en plus (le circuit d'accent de la 303). | WOW (comme ACID HI) | les accents s'enchaînent en ouvrant de plus en plus |
+| **GROWL** | La fréquence du 1er filtre est modulée **par l'onde elle-même**, à la vitesse audio (« filter FM »). | GROWL (comme ACID HI) | grogne, rugueux |
+| **VOWEL** | Un 3e filtre passe-bande résonant, une octave au-dessus, est ajouté **en parallèle** et bouge deux fois moins : deux crêtes, comme une voyelle. | VOWEL : SQR, CUT 60, RESO 110, ENV 100, DECAY ~290 ms, ACCNT 100, DRIVE ×11, volume 0 60 80 30 | « ouah-oh » qui parle |
+| **CRUSH** | Le filtre bouge **en escalier** : 8 marches, relues tous les 3 blocs (~2,2 ms). | CRUSH : SQR + bruit 30, ROUGH 40, CUT 70, RESO 120, ENV 127, DECAY ~370 ms, DRIVE ×16,9 | numérique, cassé |
+| **SING** | Le filtre résonant est accordé sur le **3e harmonique** de la note (pas sur CUT) ; DRIVE divisé par 2 ; + filtre doux. | SING (comme ACID HI) | chante une note au-dessus |
+| **PING** | ACID à 50 %, puis après DRIVE un **résonateur** très étroit, 2 octaves au-dessus, frappé à chaque note ; + filtre doux. | PING : CUT 40, RESO 60, ENV 40, DECAY ~20 ms, DRIVE ×8,5, volume 0 30 0 10 | corps grave, « ting » au-dessus |
+| **WAH** | L'enveloppe du filtre **monte** en ~15 ms au lieu de sauter, puis redescend 2 fois plus lentement ; DRIVE divisé par 4 ; + filtre doux. | WAH : SQR, CUT 50, RESO 100, ENV 127, DECAY ~910 ms, DRIVE ×4,4, volume 0 60 70 20 | « ouaaah », rond |
+| **COMB** | Après le filtre, une **ligne à retard** d'une période de la note, rebouclée (gain 0,9) : une corde (Karplus-Strong) ; DRIVE divisé par 2 ; + filtre doux. | COMB (comme ACID HI) | corde métallique |
+
+« Comme ACID HI » : SAW, CUT 90, RESO 127, ENV 70, DECAY ~30 ms, ACCNT 90, DRIVE 110, volume 0 30 80
+5. Seule la variante change, et le gain de DRIVE quand la variante le divise.
+
+#### E. FX de hauteur (MOD) : LASER, SIREN, BLIPS, RISER
+
+```
+OSC ──→ FILTRE LP / HP → DRIVE → AMPLI
+ ^ hauteur = note + MOD (DROP, SIREN, RAND, RISE), recalculée à chaque bloc de 32 échantillons
+```
+
+Ici, c'est **le mouvement de la note** qui fait le son. MOD repart à chaque note. AMNT donne l'écart
+(48 demi-tons au maximum), SPEED la durée ou la vitesse, SHAPE la courbe : douce, droite ou brusque.
+Pour SIREN, SHAPE donne la forme : sinus, triangle ou carré. Pour RAND, il va du glissé aux marches.
+
+| Preset | OSC | MOD | MIX | FILTRE : TYPE CUT RESO ENV DECAY | DRIVE | Volume A D S R | Le son |
+|---|---|---|---|---|---|---|---|
+| LASER | SQR | **DROP** : part de +48 demi-tons (4 octaves) et tombe en ~134 ms, courbe douce | — | LP 100 70 40, ~42 ms | ×6 | 0 40 0 20 | « piou » |
+| SIREN | SAW | **SIREN** : oscille entre la note et +12, ~4,2 Hz, sinus | — | LP 110 50 0 | ×4,75 | 10 60 110 40 | sirène d'alarme |
+| BLIPS | SQR, PITCH +12 | **RAND** : une hauteur au hasard (0..24 demi-tons), ~17 fois par seconde, en marches | — | **HP** 70 60 60, ~42 ms | ×3,5 | 0 40 110 20 | bips de robot |
+| RISER | SAW | **RISE** : monte de ~37 demi-tons (3 octaves) en ~2,1 s, droite | bruit 127, onde 90 | LP 60 90 0 | ×4,75 | 20 60 120 60 | montée avant un drop |
+
+#### F. Bruit (filtre HP) : HISS
+
+```
+OSC NOISE (bruit blanc) → FILTRE HP résonant → DRIVE → ROUGH → AMPLI
+```
+
+Sans oscillateur : du bruit blanc dans un passe-haut résonant, qui monte à chaque note (le son
+s'amincit), plus un tremblement ROUGH. La note ne change que la fréquence du filtre, qui la suit à
+moitié.
+
+| Preset | MIX | FILTRE HP : CUT RESO ENV DECAY | DRIVE | Volume A D S R | Le son |
+|---|---|---|---|---|---|
+| HISS | ROUGH 60 | 96 100 60, ~20 ms | ×7,25 | 0 30 0 15 | souffle sifflant, court |
+
+#### G. Sweeps : WAH UP, WAH OPEN, REL UP, REL CRI, REL ZAP, REL OPEN
+
+```
+OSC SQR/SAW (+12) → FILTRE LP (WAH ou ACID) → DRIVE → (filtre doux en WAH) → AMPLI
+ ^ RISE : la note monte d'une octave         ^ OPEN : le filtre s'ouvre (+48 unités, ~3,5 octaves)
+   ... après DELAY (~1,4 s), ou au lâcher de la touche (DELAY à fond = REL)
+```
+
+C'est le son décrit le 2026-12-21 : une note criarde tenue, puis un sweep rapide vers plus aigu. Il
+s'appuie sur MOD, avec deux réglages ajoutés ce jour-là :
+- **DELAY** fait attendre MOD : de 0 à ~3,8 s après le début de la note, ou, à fond (**REL**),
+  jusqu'au lâcher de la touche. La note tient alors pendant l'appui, et le sweep part au lâcher,
+  pendant le relâchement du volume.
+- **OPEN** est un type de MOD : c'est le filtre qui monte, pas la note.
+
+Tous sont en MONO, une octave plus haut (PITCH 96).
+
+**Notes répétées vite.** WAH UP et WAH OPEN ont été validés avec le **SLICER** de la piste (GATE,
+motif 1 `x.x.x…`, 1/32, synchronisé sur le tempo). Les REL sont validés **sans** : le découpage
+faisait « trop de vibration ». REL OPEN est gardé avec le découpage **complet** (DEPTH 100 %, un pas fermé =
+silence) ou **léger** (DEPTH 40 %, un pas fermé baisse le son à 60 %). Le SLICER est un réglage de la piste,
+pas du preset : un preset ne peut pas encore l'emporter avec lui. À décider avec l'interface : soit la piste se
+règle à la main, soit le preset propose un réglage du SLICER (un ajout au format des presets, donc à valider).
+
+| Preset | Base | MOD | Quand | Durée du sweep | Volume A D S R | SLICER | État |
+|---|---|---|---|---|---|---|---|
+| WAH UP | WAH (SQR, CUT 70) | RISE +12 demi-tons, brusque | ~1,4 s après le début | ~134 ms | 0 60 90 10 | 1/32 | gardé |
+| WAH OPEN | WAH (SQR, CUT 45) | OPEN +48 unités, brusque | ~1,4 s après le début | ~134 ms | 0 60 90 10 | 1/32 | gardé |
+| REL UP | WAH (SQR, CUT 70) | RISE +12 demi-tons, brusque | **au lâcher** | ~40 ms | 0 60 90 50 | non | gardé : le plus rond |
+| REL CRI | ACID HI (SAW, CUT 90, RESO 127, DRIVE ×14,75) | RISE +12 demi-tons, brusque | **au lâcher** | ~40 ms | 0 60 90 50 | non | gardé : strident |
+| REL ZAP | comme REL CRI | RISE +12 demi-tons, brusque | **au lâcher** | ~10 ms (presque un saut) | 0 60 90 50 | non | gardé |
+| REL OPEN | WAH (SQR, CUT 45) | OPEN +48 unités, brusque | **au lâcher** | ~134 ms | 0 60 90 50 | 1/32, complet **ou léger** | gardé (7e tour) ; sans découpage : retiré |
+
+Les réglages exacts de chaque preset sont dans `SFX_PRESETS[]` et `SFX_PATCHES[]` (`eng_sfx.c`), au
+même rang. Le prototype en fait un WAV par preset : `proto/sfx_run.sh` → `build/proto/sfx/`.
 
 ## 3. Les réglages, page par page
 
@@ -98,16 +283,21 @@ Avec WAVE = FM (l'ancien METAL), **l'enveloppe du filtre (ENV, DECAY) fait aussi
 l'indice FM**. C'est la même idée qu'un filtre qui se referme : un son brillant au départ, qui
 s'éteint. Le feedback FM (FDBK) est retiré. Le preset METAL (FDBK 20) changera donc un peu.
 
-### MOD (SCL, 2e appui) : mouvement de la hauteur
+### MOD (SCL, 2e appui) : mouvement de la hauteur (ou du filtre avec OPEN)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
-| K1 | **TYPE** | OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard en rythme, « blips ») | patch |
+| K1 | **TYPE** | OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard en rythme, « blips »), OPEN (comme RISE, mais c'est le filtre qui s'ouvre : AMOUNT 127 = ~3,5 octaves) | patch |
 | K2 | **AMOUNT** | écart de hauteur, 0 .. 48 demi-tons | E |
 | K3 | **SPEED** | durée de la chute ou de la montée, vitesse de la sirène ou du hasard | E |
 | K4 | **SHAPE** | courbe : douce (exponentielle) → droite → brusque | patch |
+| ALGO | **DELAY** | attente avant le mouvement, à chaque note : 0 (tout de suite) .. ~3,8 s (64 ≈ 1 s) ; **à fond = REL** : le mouvement part quand on **lâche** la touche (la note tient pendant l'appui). Ajouté le 2026-12-21 (WAH UP, WAH OPEN ; REL UP, REL CRI, REL ZAP, REL OPEN) | patch (l'ancien octet libre) |
 
 Ce sont des modes de l'ancienne liste de `CLAUDE.md` (LASER, SIREN, BLIPS, RISER), qui deviennent
 un simple mouvement de hauteur.
+
+**Notes répétées vite** (WAH UP, WAH OPEN ; voir § 2, G) : ce n'est pas MOD, c'est le **SLICER** de la piste de Felucca
+(GATE, motif 1 `x.x.x…`, 1/32), synchronisé sur le tempo, donc sur la boîte à rythmes par l'horloge MIDI.
+C'est un réglage de la piste, pas du preset : à prévoir dans l'interface (page FX ?).
 
 ### MIX (EDIT, 1er appui)
 | | Réglage | Sens | Rangé dans |
@@ -173,11 +363,15 @@ de la piste de Felucca, ou du patch.
 
 ## 5. Les variantes d'ACID
 
-Ce sont des façons de calculer le son, ajoutées au calcul d'ACID. Chacune avait un preset du même
-nom, avec les réglages d'ACID HI. Écoute du 2026-12-18 (`build/proto/sfx/sfx_13_WOW.wav` à
-`sfx_22_COMB.wav`) :
+Ce sont des façons de calculer le son, ajoutées au calcul d'ACID ; ce que chacune change dans la chaîne
+est au § 2, D. Chacune a un preset du même nom. Écoute du 2026-12-18 :
 - **gardées** : WOW, GROWL, VOWEL, RING, CRUSH, SING, PING, WAH, COMB ;
 - **retirée** : RATCH (le filtre redéclenché 3 fois par note).
+
+Tri du 2026-12-21 : au départ, tous ces presets avaient les réglages d'ACID HI, et seul ALGO changeait.
+CRUSH, PING et WAH « ressemblaient à tous les autres ». VOWEL, CRUSH, PING et WAH ont donc reçu leurs
+propres réglages (§ 2, D), choisis pour faire entendre la variante. WOW, GROWL, SING et COMB gardent
+ceux d'ACID HI.
 
 Où elles vont :
 - **RING** devient le potard RING du MIX ;

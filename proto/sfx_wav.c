@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Julien Salies */
 /* Prototype sur le Mac : fait jouer le moteur SFX (firmware/src/eng_sfx.c) et écrit des fichiers WAV.
- * La phrase jouée dépend du patch du preset : FM -> arpège, BP -> cris, MOD ou bruit -> notes longues, sinon acid.
+ * La phrase jouée dépend du patch du preset : FM -> arpège, BP -> cris, DELAY REL -> deux notes tenues puis
+ * lâchées, autre DELAY -> deux notes tenues, LP à
+ * DECAY >= 70 -> phrase lente, MOD ou bruit -> notes longues, sinon acid. WAH UP et WAH OPEN passent aussi par
+ * une imitation du SLICER (voir SLICED), et quelques variantes sont rendues en plus (voir VARIANTS).
  * Aucun lien avec le firmware ni le FM-1 : un hôte minimal inspiré de firmware/engines/tests/fe_host.c
  * (Felucca-Engines, MIT). Le moteur est inclus tel quel : le même fichier ira ensuite dans le firmware.
  *
@@ -100,13 +103,54 @@ static const note_t PHRASE_ACID[] = {
 static const note_t PHRASE_FX[] = {
     {0.0f, 0.5f, 72, 110}, {0.7f, 1.3f, 79, 127}, {1.5f, 4.1f, 72, 100},
 };
+/* LENT (LP avec DECAY >= 70 : VOWEL, CRUSH, WAH) : croches à 140 BPM (0,214 s) puis deux notes tenues, pour entendre
+ * le filtre bouger (les marches de CRUSH, la montée de WAH, les voyelles de VOWEL) ; le riff ACID est trop rapide */
+static const note_t PHRASE_SLOW[] = {
+    {0.000f, 0.180f, 60, 127}, {0.214f, 0.394f, 60, 90}, {0.429f, 0.609f, 72, 110}, {0.643f, 0.823f, 63, 90},
+    {0.857f, 1.037f, 60, 127}, {1.071f, 1.251f, 67, 90}, {1.286f, 1.466f, 70, 110}, {1.500f, 1.680f, 72, 90},
+    {1.800f, 2.900f, 60, 127}, {3.100f, 4.300f, 67, 110},
+};
+/* TENU (patch avec DELAY : WAH UP, WAH OPEN) : deux notes tenues ~2 s ; le sweep arrive DELAY après chaque début */
+static const note_t PHRASE_HOLD[] = {
+    {0.0f, 2.1f, 72, 120}, {2.3f, 4.4f, 67, 120},
+};
+/* LÂCHER (DELAY = REL : REL UP, REL OPEN) : deux notes tenues 1,5 s, lâchées à 1,5 s et 3,7 s ; le sweep suit
+ * chaque lâcher, avec ~0,7 s de silence après pour entendre le relâchement */
+static const note_t PHRASE_REL[] = {
+    {0.0f, 1.5f, 72, 120}, {2.2f, 3.7f, 67, 120},
+};
 #define SECONDS 4.6f
+
+/* Le SLICER de la piste (firmware/src/slicer.c), imité ici pour les presets qui le demandent : GATE, motif 1
+ * (x.x.x.x. : un pas ouvert, un fermé), pas de 1/32 à 140 BPM (FS x 60 / 140 / 8 = ~53,6 ms), DEPTH 100 % (un pas
+ * fermé = silence). Le gain bouge d'au plus 1 / 128 par échantillon (SL_RAMP, 2,9 ms) comme dans slicer.c. Dans le
+ * firmware, ce réglage est celui de la piste (SLICER > GATE, PAT 1, RATE 1/32, DEPTH), pas du preset. */
+static const char *const SLICED[] = {"WAH UP", "WAH OPEN", "REL OPEN"};   /* REL UP, REL CRI, REL ZAP : sans */
+#define SLICE_STEP ((uint32_t)FS * 60u / 140u / 8u)
+#define SLICE_FULL 32768                                /* DEPTH 100 % (Q15) */
+
+/* Variantes rendues en plus des presets (fichiers sfx_var_*.wav, hors sfx_tous.wav) : un preset avec un autre
+ * réglage du SLICER, et éventuellement retouché (tweak : modifie une COPIE du preset et de son patch). Sert à
+ * essayer des réglages avant d'écrire le preset retenu dans eng_sfx.c.
+ * 5e tour (2026-12-21), REL UP / REL OPEN : « trop de vibration » -> sans découpage (LISSE, DEPTH 0) ou découpage
+ *   léger (LEGER, DEPTH 40 % : un pas fermé baisse le son à 60 % au lieu de le couper).
+ * 6e tour : trois essais retouchés (tweak) puis validés, écrits depuis dans eng_sfx.c : REL UP (sweep plus rapide),
+ *   REL CRI et REL ZAP (base ACID HI).
+ * 7e tour : REL OPEN gardé avec le découpage complet (le preset) et léger (cette variante) ; LISSE retiré. */
+static const struct {
+    const char *preset, *file;
+    int32_t depth;
+    void (*tweak)(preset_t *, sfx_patch_t *);
+} VARIANTS[] = {
+    {"REL OPEN", "REL_OPEN_LEGER", SLICE_FULL * 40 / 100, 0},
+};
 
 typedef struct { int32_t peak, vpeak; uint32_t clipped, nonzero, total; } stats_t;
 
 /* joue la phrase avec un preset ; écrit les échantillons 16 bits dans buf (taille nmax), rend leur nombre */
+/* slice : profondeur du SLICER imité (Q15) ; 0 = pas de SLICER */
 static uint32_t play(const engine_t *e, const preset_t *pr, const sfx_patch_t *pa, int16_t *buf, uint32_t nmax,
-                     stats_t *st)
+                     stats_t *st, int32_t slice)
 {
     track_t *t = &trk[0];
     int32_t last[NVOICE] = {0}, out[CTL], vout[CTL];
@@ -118,11 +162,21 @@ static uint32_t play(const engine_t *e, const preset_t *pr, const sfx_patch_t *p
     } else if (pa->ftype == SFX_BP) {
         phrase = PHRASE_SCREECH;
         nnotes = NELEM(PHRASE_SCREECH);
+    } else if (pa->mod_delay == SFX_DELAY_REL) {
+        phrase = PHRASE_REL;
+        nnotes = NELEM(PHRASE_REL);
+    } else if (pa->mod_delay) {
+        phrase = PHRASE_HOLD;
+        nnotes = NELEM(PHRASE_HOLD);
+    } else if (pa->ftype == SFX_LP && pr->e[3] >= 70) {
+        phrase = PHRASE_SLOW;
+        nnotes = NELEM(PHRASE_SLOW);
     } else if (pa->mod_type != SFX_MOD_OFF || pa->wave == SFX_NOISE || pa->noise) {
         phrase = PHRASE_FX;
         nnotes = NELEM(PHRASE_FX);
     }
     int8_t held[64];                                    /* la voix de chaque note, -1 = pas encore / finie */
+    int32_t gain = 32768;                               /* SLICER imité (Q15) */
     uint32_t nblk = (uint32_t)(SECONDS * FS) / CTL, b, i, k, n = 0, age = 0;
     memset(t, 0, sizeof *t);
     memset(eng_mem, 0, sizeof eng_mem);                 /* comme un passage sur SFX : la mémoire de la piste à zéro */
@@ -189,6 +243,14 @@ static uint32_t play(const engine_t *e, const preset_t *pr, const sfx_patch_t *p
                 out[i] += vout[i];
             }
         }
+        if (slice) {
+            for (i = 0; i < CTL; i++) {
+                uint32_t pos = b * CTL + i;
+                int32_t want = (pos / SLICE_STEP) & 1u ? 32768 - slice : 32768;   /* pas pair ouvert, impair fermé */
+                gain += clamp(want - gain, -256, 256);              /* 32768 / 128 par échantillon */
+                out[i] = (out[i] >> 7) * (gain >> 8);               /* 32 bits : out < 2^31 / 2^7 x 2^7 */
+            }
+        }
         for (i = 0; i < CTL; i++) {
             int32_t s = out[i] / 4, a = out[i] < 0 ? -out[i] : out[i];
             if (a > st->peak)
@@ -243,7 +305,11 @@ int main(int argc, char **argv)
         return 1;
     for (j = 0; j < e->npresets; j++) {
         stats_t st = {0, 0, 0, 0, 0};
-        n = play(e, &e->presets[j], &SFX_PATCHES[j], one, per, &st);
+        int32_t slice = 0;
+        for (uint32_t si = 0; si < NELEM(SLICED); si++)
+            if (!strcmp(e->presets[j].name, SLICED[si]))
+                slice = SLICE_FULL;
+        n = play(e, &e->presets[j], &SFX_PATCHES[j], one, per, &st, slice);
         snprintf(path, sizeof path, "%s/sfx_%u_%s.wav", dir, j + 1u, e->presets[j].name);
         for (char *c = path + strlen(dir) + 1; *c; c++)   /* "E.PIANO" -> "E_PIANO", "FM BASS" -> "FM_BASS" */
             if (*c == ' ' || (*c == '.' && strcmp(c, ".wav")))
@@ -259,6 +325,26 @@ int main(int argc, char **argv)
     snprintf(path, sizeof path, "%s/sfx_tous.wav", dir);
     ok &= write_wav(path, all, all_n);
     printf("-> %s/  (%u presets, puis sfx_tous.wav)\n", dir, (unsigned)e->npresets);
+    for (j = 0; j < NELEM(VARIANTS); j++) {             /* les variantes : un autre réglage du SLICER */
+        stats_t st = {0, 0, 0, 0, 0};
+        uint32_t p;
+        for (p = 0; p < e->npresets && strcmp(e->presets[p].name, VARIANTS[j].preset); p++)
+            ;
+        if (p == e->npresets) {
+            printf("variante %s : preset %s introuvable\n", VARIANTS[j].file, VARIANTS[j].preset);
+            ok = 0;
+            continue;
+        }
+        preset_t pr = e->presets[p];                    /* des copies : la retouche ne touche pas aux tables */
+        sfx_patch_t pa = SFX_PATCHES[p];
+        if (VARIANTS[j].tweak)
+            VARIANTS[j].tweak(&pr, &pa);
+        n = play(e, &pr, &pa, one, per, &st, VARIANTS[j].depth);
+        snprintf(path, sizeof path, "%s/sfx_var_%s.wav", dir, VARIANTS[j].file);
+        ok &= write_wav(path, one, n) && st.nonzero > 0 && st.vpeak <= VOICE_FS;
+        printf("variante %-15s crête d'une voix %5d / %d  %s\n", VARIANTS[j].file, st.vpeak, VOICE_FS,
+               !st.nonzero ? "SILENCE !" : st.vpeak > VOICE_FS ? "VOIX TROP FORTE !" : "ok");
+    }
 
     free(one);
     free(all);

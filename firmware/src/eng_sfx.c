@@ -26,7 +26,8 @@
  *   PATCH (sfx_patch_t, 16 octets par piste) : tout le reste du son.
  *     OSC  wave (SAW SQR FM NOISE), pitch (+-24 demi-tons, 64 = 0), fine (+-50 centièmes, 64 = 0),
  *          ratio et index (FM seulement)
- *     MOD  mod_type (OFF DROP RISE SIREN RAND), mod_shape (courbe : douce .. droite .. brusque)
+ *     MOD  mod_type (OFF DROP RISE SIREN RAND OPEN), mod_shape (courbe : douce .. droite .. brusque),
+ *          mod_delay (DELAY : attente avant le mouvement)
  *     MIX  osc (niveau de l'onde), noise (niveau du bruit blanc), ring (part du signal multiplié)
  *     FILT ftype (LP BP HP), accent (part de ENV donnée par la vélocité), algo (variante d'ACID, LP seulement)
  *     FX   drive (saturation dans la voix)
@@ -78,13 +79,13 @@
 
 /* ================================================================ le patch --- */
 enum { SFX_SAW, SFX_SQR, SFX_FM, SFX_NOISE, SFX_NWAVE };
-enum { SFX_MOD_OFF, SFX_MOD_DROP, SFX_MOD_RISE, SFX_MOD_SIREN, SFX_MOD_RAND, SFX_NMOD };
+enum { SFX_MOD_OFF, SFX_MOD_DROP, SFX_MOD_RISE, SFX_MOD_SIREN, SFX_MOD_RAND, SFX_MOD_OPEN, SFX_NMOD };
 enum { SFX_LP, SFX_BP, SFX_HP, SFX_NFILT };
 enum { SFX_ACID, SFX_WOW, SFX_GROWL, SFX_VOWEL, SFX_CRUSH, SFX_SING, SFX_PING, SFX_WAH, SFX_COMB, SFX_NALGO };
 enum { SFX_TAG_NONE, SFX_TAG_METAL, SFX_TAG_CRI, SFX_TAG_ACID, SFX_TAG_FX, SFX_TAG_NOISE, SFX_NTAG };
 
 static const char *const N_SFX_WAVE[] = {"SAW", "SQR", "FM", "NOISE"};
-static const char *const N_SFX_MOD[] = {"OFF", "DROP", "RISE", "SIREN", "RAND"};
+static const char *const N_SFX_MOD[] = {"OFF", "DROP", "RISE", "SIREN", "RAND", "OPEN"};
 static const char *const N_SFX_FILT[] = {"LP", "BP", "HP"};
 static const char *const N_SFX_ALGO[] = {"ACID", "WOW", "GROWL", "VOWEL", "CRUSH", "SING", "PING", "WAH", "COMB"};
 static const char *const N_SFX_TAG[] = {"-", "METAL", "CRI", "ACID", "FX", "NOISE"};
@@ -100,13 +101,19 @@ typedef struct {
     uint8_t ftype, accent, algo;               /* FILT (CUT RESO ENV DECAY sont dans EDIT) */
     uint8_t drive;                             /* FX */
     uint8_t tag;                               /* PRST */
-    uint8_t spare;                             /* libre (0) : ROUTE plus tard ? */
+    uint8_t mod_delay;                         /* MOD : attente avant le mouvement (0 = tout de suite .. ~3,8 s,
+                                                * 127 = REL : au lâcher de la touche) ;
+                                                * en dernier : c'était l'octet libre, l'ordre des autres ne bouge pas */
 } sfx_patch_t;
 _Static_assert(sizeof(sfx_patch_t) == 16, "sfx_patch_t : 16 octets");
 
 /* un patch neutre : une scie qui passe par le filtre LP, sans rien d'autre */
 #define SFX_PATCH(w, pi, fi, ra, ix, mt, ms, os, no, ri, ft, ac, al, dr, tg) \
     {(w), (pi), (fi), (ra), (ix), (mt), (ms), (os), (no), (ri), (ft), (ac), (al), (dr), (tg), 0}
+/* le même, avec une attente avant MOD (DELAY, 0..126 ; SFX_DELAY_REL = au relâchement de la touche) */
+#define SFX_DELAY_REL 127
+#define SFX_PATCH_DL(w, pi, fi, ra, ix, mt, ms, os, no, ri, ft, ac, al, dr, tg, dl) \
+    {(w), (pi), (fi), (ra), (ix), (mt), (ms), (os), (no), (ri), (ft), (ac), (al), (dr), (tg), (dl)}
 static const sfx_patch_t SFX_PATCH_DEFAULT =
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 64, SFX_ACID, 64, SFX_TAG_NONE);
 
@@ -143,7 +150,8 @@ static inline void sfx_patch_poke(uint32_t part, uint32_t field, uint8_t val)
 #define SFX_COMB_LEN 256
 
 typedef struct {               /* ce qui ne tient pas dans voice_t (3 phases, 8 cases) */
-    int32_t menv;              /* MOD DROP / RISE : ce qui reste à parcourir (Q24, 1 -> 0) */
+    int32_t menv;              /* MOD DROP / RISE / OPEN : ce qui reste à parcourir (Q24, 1 -> 0) */
+    int32_t mdel;              /* MOD : blocs d'attente restants (DELAY) avant que le mouvement commence */
     uint32_t mph;              /* MOD SIREN / RAND : phase, avancée une fois par bloc */
     int32_t mval, mtgt;        /* MOD RAND : décalage courant (1/16 demi-ton, Q8) et visé (1/16 demi-ton) */
     int32_t nseed;             /* bruit blanc et tirages de RAND (xorshift, jamais 0) */
@@ -190,6 +198,7 @@ static sfx_part_t *sfx_sync(const track_t *t)
         pa->ring &= 127;
         pa->accent &= 127;
         pa->drive &= 127;
+        pa->mod_delay &= 127;
         pm->seen = seq;
         pm->valid = 1;
     }
@@ -267,6 +276,14 @@ static int32_t sfx_rand_target(sfx_vx_t *x, int32_t amount)
  *   RISE  part de la note et monte de AMNT en un temps SPEED, puis reste en haut : montée avant un drop.
  *   SIREN oscille entre la note et +AMNT, à la vitesse SPEED (0,26 .. 41 Hz), forme selon SHAPE.
  *   RAND  saute à une hauteur au hasard (0 .. AMNT demi-tons) à la vitesse SPEED ; SHAPE : glissé .. marches.
+ *   OPEN  comme RISE, mais c'est le FILTRE qui monte (AMNT 127 = +48 unités, ~3,5 octaves, comme ENV) : la note
+ *         ne bouge pas, le son devient plus brillant et plus perçant. La valeur rendue est en 1/16 de demi-ton
+ *         comme les autres ; sfx_render la convertit en unités du filtre (x 16 : 768 -> 48 << 8).
+ * DELAY (patch) : MOD attend d'abord D^2 x 43 / 128 blocs (0 .. ~3,8 s ; 64 -> ~1 s), puis commence. Pendant
+ *   l'attente, aucun mouvement (décalage 0) : un sweep qui arrive « quelques secondes après le début ».
+ *   DELAY 127 = REL (SFX_DELAY_REL) : MOD attend que la touche soit LÂCHÉE (v->gate à 0, voice.c), puis part ;
+ *   la note tient tant que la touche est enfoncée, le sweep se fait pendant le relâchement de l'enveloppe de
+ *   volume (demande du 2026-12-21). Le relâchement (REL) du preset doit être assez long pour l'entendre.
  * Durée de DROP / RISE : 2 + (127 - SPEED)^2 / 4 blocs (~1,5 ms .. ~2,9 s ; SPEED haut = rapide).
  * Vitesse de SIREN / RAND : la phase avance par bloc de pitch_inc(SPEED x 88 / 127 notes), une fréquence 32 fois
  * plus basse que la note (un bloc = 32 échantillons) : note 0 (8,18 Hz) -> 0,26 Hz, note 88 (1319 Hz) -> 41 Hz. */
@@ -274,14 +291,19 @@ static int32_t sfx_mod(sfx_vx_t *x, uint32_t type, int32_t shape, int32_t amount
 {
     int32_t a16 = amount * (48 * 16) / 127, u, slow = 127 - speed;
     uint32_t prev;
+    if (x->mdel > 0) {                                  /* DELAY : on attend encore */
+        x->mdel--;
+        return 0;
+    }
     switch (type) {
     case SFX_MOD_DROP:
     case SFX_MOD_RISE:
+    case SFX_MOD_OPEN:
         u = sfx_curve(x->menv >> 12, shape);
         x->menv -= (1 << 24) / (2 + slow * slow / 4);
         if (x->menv < 0)
             x->menv = 0;
-        return type == SFX_MOD_DROP ? (a16 * u) >> 12 : (a16 * (4096 - u)) >> 12;
+        return type == SFX_MOD_DROP ? (a16 * u) >> 12 : (a16 * (4096 - u)) >> 12;   /* RISE, OPEN : monte */
     case SFX_MOD_SIREN:
         u = sfx_siren(x->mph, shape);
         x->mph += pitch_inc((uint32_t)(speed * (88 * 16) / 127));
@@ -325,6 +347,8 @@ static void sfx_note_on(track_t *t, voice_t *v)
     x->kprev = 0;                                       /* FM : l'indice monte en un bloc, sans clic */
     /* MOD repart */
     x->menv = 1 << 24;
+    /* DELAY : 0 .. 5333 blocs (~3,8 s) ; REL : « pour toujours » (2^30 blocs, ~9 jours), jusqu'au lâcher (sfx_render) */
+    x->mdel = pa->mod_delay == SFX_DELAY_REL ? 1 << 30 : (int32_t)pa->mod_delay * pa->mod_delay * 43 / 128;
     x->mph = 0;
     x->mtgt = pa->mod_type == SFX_MOD_RAND ? sfx_rand_target(x, clamp(t->p[P_E6], 0, 127)) : 0;
     x->mval = x->mtgt * 256;
@@ -666,7 +690,9 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
     int32_t cutp = clamp(p[P_E0], 0, 127), reso = clamp(p[P_E1], 0, 127), envamt = clamp(p[P_E2], 0, 127);
     int32_t decay = clamp(p[P_E3], 0, 127), scoop = clamp(p[P_E4], 0, 127), rough = clamp(p[P_E5], 0, 127);
     int32_t amount = clamp(p[P_E6], 0, 127), speed = clamp(p[P_E7], 0, 127);
-    int32_t fenv = v->s[0], penv = v->s[7], semi16, note16, off, ct, jit = 0, depth = 0;
+    int32_t fenv = v->s[0], penv = v->s[7], semi16, note16, off, ct, jit = 0, depth = 0, fopen = 0;
+    const vmod_t *mf = m;                               /* ce que lisent les filtres (m, ou + OPEN) */
+    vmod_t mm;
     uint32_t ftype = pa->ftype, inc, rinc = SFX_ROUGH_INC, rph = v->ph[1], i;
     sfx_lp_t lp;
 
@@ -704,8 +730,21 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
         /* profondeur du tremblement (Q15) : 0,40 à ROUGH 64, 0,61 à 90, 0,97 à 127 (au-delà de 1, signe inversé) */
         depth = rough * 160 + rough * rough * 7 / 10;
     }
-    if (pa->mod_type != SFX_MOD_OFF)
-        off += sfx_mod(x, pa->mod_type, pa->mod_shape, amount, speed);
+    if (pa->mod_type != SFX_MOD_OFF) {
+        int32_t mv;
+        if (pa->mod_delay == SFX_DELAY_REL && !v->gate)   /* REL : la touche est lâchée, MOD part maintenant */
+            x->mdel = 0;
+        mv = sfx_mod(x, pa->mod_type, pa->mod_shape, amount, speed);
+        if (pa->mod_type == SFX_MOD_OPEN)
+            fopen = mv * 16;                            /* 1/16 de demi-ton -> unités du filtre << 8 (768 -> 48 << 8) */
+        else
+            off += mv;
+    }
+    if (fopen) {                                        /* OPEN : ajouté à SHAPE, que les trois filtres lisent déjà */
+        mm = *m;
+        mm.shape += fopen;
+        mf = &mm;
+    }
     /* rien ne bouge : l'incrément de l'hôte tel quel (le calcul d'ACID) ; sinon, recalculé */
     inc = off == 0 && ct == 0 ? m->inc : cents_inc(clamp(m->pitch16 + off, 0, 2047), ct, m->fine);
 
@@ -716,7 +755,7 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
 
     /* --- FILTRE, DRIVE (et les variantes du LP) --- */
     if (ftype == SFX_LP) {
-        sfx_lp_block(&lp, pm, x, v, m, cutp, reso, envamt, pa->accent, pa->drive, fenv, note16, inc);
+        sfx_lp_block(&lp, pm, x, v, mf, cutp, reso, envamt, pa->accent, pa->drive, fenv, note16, inc);
         sfx_lp_run(&lp, v, x, b, n);
         if (lp.algo == SFX_COMB)
             sfx_comb_run(&lp, x, pm->comb[vi], b, n);
@@ -733,13 +772,13 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
              * jusqu'à ~36 unités (~2,6 octaves) sous CUT, un peu plus aux vélocités hautes. (Une enveloppe qui pousse
              * AU-DESSUS de CUT envoie la crête vers 10-15 kHz, où la scie n'a presque plus d'énergie : mesuré.) */
             cut -= ((envamt * 72 * (64 + (int32_t)v->vel / 2) >> 7) * (4096 - (fenv >> 12))) >> 12;
-            cut += m->shape - (64 << 8);
+            cut += mf->shape - (64 << 8);
             tsvf_coef(&c, cut, reso);                   /* borne la fréquence à 0..127 << 8 */
             sfx_bp_run(&c, v, b, n);
         } else {
             int32_t amt = (envamt * (128 * 127 - pa->accent * (127 - (int32_t)v->vel))) / (127 * 128);
             cut += ((amt * 96) * (fenv >> 12)) >> 12;
-            cut += m->shape - (64 << 8);
+            cut += mf->shape - (64 << 8);
             k = 8192 - reso * 7600 / 127;               /* comme tsvf_coef : Q 0,5 .. ~7 */
             tsvf_coef_k(&c, cut, k);
             sfx_hp_run(&c, k, v, b, n);
@@ -775,28 +814,31 @@ static void sfx_block(track_t *t) { (void)sfx_sync(t); }
 static const preset_t SFX_PRESETS[] = {
     /* FM (ancien METAL) : le filtre LP grand ouvert, l'enveloppe du filtre fait descendre l'indice */
     {"BELL", {127, 0, 127, 127, 0, 0, 0, 64}, {0, 110, 0, 105}, 0, 0, FX(0, 0, 25, 70), PAT(3)},
-    {"METAL", {127, 0, 0, 64, 0, 0, 0, 64}, {20, 90, 100, 80}, 0, 0, FX(0, 30, 30, 60), PAT(5)},
+    /* METAL retravaillé (tri du 2026-12-21) : une tôle frappée, plus grave (PITCH 52 = -4 demi-tons) et plus longue que BELL ; RING rend les
+     * partiels encore moins harmoniques, l'enveloppe du filtre fait baisser l'indice (le son s'éteint en s'assombrissant) */
+    {"METAL", {127, 0, 60, 90, 0, 20, 0, 64}, {0, 100, 0, 90}, 0, 0, FX(0, 30, 30, 60), PAT(5)},
     /* BP (ancien SCRCH) : CUT = FILT, ENV = SWEEP */
-    {"SCREAM", {90, 110, 70, 45, 45, 90, 0, 64}, {0, 34, 0, 16}, 0, 0, FX(0, 0, 25, 30), PAT(5)},
+    /* retravaillé (tri du 2026-12-21) : SEC est un coup très court, 4 demi-tons plus haut (PITCH 76), métallique
+     * (RING). Retirés : SCREAM (3e tour : ni la chute ni l'arrivée par en dessous) et BANSHEE (7e tour) */
     {"SHRIEK", {100, 120, 50, 28, 20, 50, 0, 64}, {0, 26, 0, 12}, 0, 0, FX(0, 0, 30, 25), PAT(5)},
-    {"BANSHEE", {86, 105, 100, 70, 80, 115, 0, 64}, {0, 50, 0, 25}, 0, 0, FX(0, 20, 30, 45), PAT(5)},
     {"STRIDENT", {104, 127, 70, 45, 45, 90, 0, 64}, {0, 34, 0, 16}, 0, 0, FX(0, 0, 25, 30), PAT(5)},
-    {"SEC", {90, 110, 70, 22, 45, 90, 0, 64}, {0, 18, 0, 6}, 0, 0, FX(0, 0, 25, 30), PAT(5)},
+    {"SEC", {100, 110, 60, 10, 20, 40, 0, 64}, {0, 10, 0, 4}, 0, 0, FX(0, 0, 15, 0), PAT(5)},
     {"CRI", {90, 110, 90, 75, 95, 127, 0, 64}, {0, 40, 70, 45}, 0, 0, FX(0, 0, 25, 30), PAT(5)},   /* tenu : SUS 70 */
-    {"SALE", {90, 110, 70, 45, 45, 90, 0, 64}, {0, 34, 0, 16}, 0, 0, FX(0, 0, 25, 30), PAT(5)},
     /* LP (ancien ACID) */
     {"ACID", {70, 120, 90, 40, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},
     {"ACID SQR", {74, 122, 100, 35, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},
     {"ACID HI", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
-    /* les variantes : les réglages d'ACID HI, seul ALGO change (RING : le potard RING du MIX) */
+    /* les variantes : les réglages d'ACID HI, seul ALGO change (RING : le potard RING du MIX). VOWEL, CRUSH, PING et WAH
+     * ont été retravaillés (tri du 2026-12-21 : « il ressemble à tous les autres ») : chacun a ses propres réglages,
+     * choisis pour faire entendre sa variante (filtre lent pour VOWEL, CRUSH et WAH ; corps grave pour PING) */
     {"WOW", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
     {"GROWL", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
-    {"VOWEL", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"VOWEL", {60, 110, 100, 80, 0, 0, 0, 64}, {0, 60, 80, 30}, 0, 0, FX(0, 0, 30, 30), PAT(5)},
     {"RING", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
-    {"CRUSH", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"CRUSH", {70, 120, 127, 90, 0, 40, 0, 64}, {0, 60, 80, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
     {"SING", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
-    {"PING", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
-    {"WAH", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
+    {"PING", {40, 60, 40, 20, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},
+    {"WAH", {50, 100, 127, 100, 0, 0, 0, 64}, {0, 60, 70, 20}, 0, 0, FX(0, 0, 30, 30), PAT(5)},
     {"COMB", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
     /* nouveaux : un exemple par étage ajouté (MOD, bruit, HP), à écouter et régler */
     {"LASER", {100, 70, 40, 30, 0, 0, 127, 100}, {0, 40, 0, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},
@@ -804,36 +846,66 @@ static const preset_t SFX_PRESETS[] = {
     {"BLIPS", {70, 60, 60, 30, 0, 0, 64, 105}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},
     {"RISER", {60, 90, 0, 64, 0, 0, 100, 20}, {20, 60, 120, 60}, 0, 0, FX(0, 0, 30, 60), PAT(5)},
     {"HISS", {96, 100, 60, 20, 0, 60, 0, 64}, {0, 30, 0, 15}, 0, 0, FX(0, 0, 25, 30), PAT(5)},
+    /* demandés le 2026-12-21 : « strident, notes répétées vite, une tonalité criarde tenue, puis quelques secondes
+     * après un sweep rapide vers plus aigu ». Partis de WAH (aimé), une octave plus haut (PITCH 96 = +12), MONO.
+     * La répétition rapide = le SLICER de la piste (GATE, motif 1 x.x.x..., 1/32 : synchro sur le tempo), pas le
+     * moteur. DELAY 76 (~1,4 s) puis un sweep en ~0,13 s (SPEED 100), courbe brusque (SHAPE 100) :
+     *   WAH UP    la NOTE monte d'une octave (MOD RISE, AMNT 32 = 12 demi-tons)
+     *   WAH OPEN  le FILTRE s'ouvre (MOD OPEN, AMNT 127 = +48 unités, ~3,5 octaves), la note reste ; CUT 45 :
+     *             plus sombre au départ, pour que l'ouverture s'entende */
+    {"WAH UP", {70, 105, 127, 100, 0, 0, 32, 100}, {0, 60, 90, 10}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
+    {"WAH OPEN", {45, 110, 127, 100, 0, 0, 127, 100}, {0, 60, 90, 10}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
+    /* précisé le 2026-12-21 : « la note tient tant que la touche est enfoncée, et quand on lâche, le sweep rapide ».
+     * Comme WAH UP / WAH OPEN, mais DELAY = REL : le sweep part au lâcher, pendant le relâchement du volume
+     * (REL 50 : constante ~0,23 s, assez pour entendre le sweep). Essayés d'abord avec le SLICER, puis sans. */
+    /* Validés au 6e tour (2026-12-21) : SANS découpage (le SLICER faisait « trop de vibration »), et un sweep bien
+     * plus rapide au lâcher : SPEED 112 = ~40 ms, 120 = ~10 ms (mesuré : l'octave est atteinte en ~35 et ~25 ms).
+     *   REL UP   la base WAH (onde carrée, « ouah », filtre doux) : le plus rond
+     *   REL CRI  les réglages d'ACID HI (scie, résonance à fond, pleine saturation) : strident, ~3 x plus brillant
+     *   REL ZAP  REL CRI avec un sweep presque instantané
+     * REL OPEN (le filtre s'ouvre au lâcher, la note reste) : gardé au 7e tour, avec le SLICER de la piste complet
+     * (DEPTH 100 %) ou léger (DEPTH 40 %) ; sans découpage, il a été retiré. */
+    {"REL UP", {70, 105, 127, 100, 0, 0, 32, 112}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
+    {"REL CRI", {90, 127, 70, 25, 0, 0, 32, 112}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
+    {"REL ZAP", {90, 127, 70, 25, 0, 0, 32, 120}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
+    {"REL OPEN", {45, 110, 127, 100, 0, 0, 127, 100}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},
 };
 
 /*                  wave       PITCH FINE RATIO IDX  MOD            SHAPE OSC NOISE RING FILT    ACCNT ALGO       DRIVE TAG */
 static const sfx_patch_t SFX_PATCHES[] = {
     SFX_PATCH(SFX_FM, 64, 64, 6, 78, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL),    /* BELL */
-    SFX_PATCH(SFX_FM, 64, 64, 15, 92, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 30, SFX_ACID, 24, SFX_TAG_METAL),   /* METAL */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI),     /* SCREAM */
+    SFX_PATCH(SFX_FM, 52, 64, 15, 110, SFX_MOD_OFF, 64, 127, 0, 70, SFX_LP, 30, SFX_ACID, 60, SFX_TAG_METAL), /* METAL */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 110, SFX_TAG_CRI),    /* SHRIEK */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 70, SFX_TAG_CRI),     /* BANSHEE */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI),     /* STRIDENT */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI),     /* SEC */
+    SFX_PATCH(SFX_SAW, 76, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 40, SFX_BP, 64, SFX_ACID, 110, SFX_TAG_CRI),   /* SEC */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI),     /* CRI */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 127, SFX_TAG_CRI),    /* SALE */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 80, SFX_ACID, 60, SFX_TAG_ACID),    /* ACID */
     SFX_PATCH(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 80, SFX_ACID, 90, SFX_TAG_ACID),    /* ACID SQR */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_ACID),   /* ACID HI */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_WOW, 110, SFX_TAG_ACID),    /* WOW */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_GROWL, 110, SFX_TAG_ACID),  /* GROWL */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_VOWEL, 110, SFX_TAG_ACID),  /* VOWEL */
+    SFX_PATCH(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 100, SFX_VOWEL, 80, SFX_TAG_ACID),  /* VOWEL */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 127, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_ACID), /* RING */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_CRUSH, 110, SFX_TAG_ACID),  /* CRUSH */
+    SFX_PATCH(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 30, 0, SFX_LP, 90, SFX_CRUSH, 127, SFX_TAG_ACID), /* CRUSH */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_SING, 110, SFX_TAG_ACID),   /* SING */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 110, SFX_TAG_ACID),   /* PING */
-    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_ACID),    /* WAH */
+    SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 60, SFX_TAG_ACID),    /* PING */
+    SFX_PATCH(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_ACID),    /* WAH */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_COMB, 110, SFX_TAG_ACID),   /* COMB */
     SFX_PATCH(SFX_SQR, 64, 64, 1, 64, SFX_MOD_DROP, 20, 127, 0, 0, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_FX),     /* LASER */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_SIREN, 0, 127, 0, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_FX),     /* SIREN */
     SFX_PATCH(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RAND, 127, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX),    /* BLIPS */
     SFX_PATCH(SFX_SAW, 64, 64, 1, 64, SFX_MOD_RISE, 64, 90, 127, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_FX),    /* RISER */
     SFX_PATCH(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 50, SFX_TAG_NOISE), /* HISS */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 76), /* WAH UP */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OPEN, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 76), /* WAH OPEN */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX,
+                 SFX_DELAY_REL),                                                                                /* REL UP */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_FX,
+                 SFX_DELAY_REL),                                                                                /* REL CRI */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_FX,
+                 SFX_DELAY_REL),                                                                                /* REL ZAP */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OPEN, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX,
+                 SFX_DELAY_REL),                                                                                /* REL OPEN */
 };
 _Static_assert(NELEM(SFX_PATCHES) == NELEM(SFX_PRESETS), "un patch par preset");
 

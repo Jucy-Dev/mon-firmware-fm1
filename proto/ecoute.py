@@ -29,48 +29,39 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 NEW = "build/proto/sfx/sfx_*_{}.wav"
-OLD = "build/proto/ref/ancien/sfx_*_{}.wav"
+OLD = "build/proto/ref/avant-tri/sfx_*_{}.wav"   # les WAV d'avant les retouches du 2026-12-21
 
 
-def item(name, desc="", before=False):
+def item(name, desc="", before=True):
     it = {"name": name.replace("_", " "), "wav": NEW.format(name), "desc": desc}
     if before:
         it["before"] = OLD.format(name)
     return it
 
 
+# 7e tour (2026-12-21) : les deux sons encore « à retravailler », pour décider quoi en faire.
+# Tours précédents : toxic-2026-12-18, toxic-2026-12-21, toxic-2026-12-21b à -21e.
 SPEC = {
-    "id": "toxic-2026-12-18",
-    "title": "TOXIC — écoute des presets",
-    "intro": "Moteur réécrit le 2026-12-18. Pour chaque son : écoute, puis un choix (et un mot si besoin). "
-             "À la fin, « Copier mes choix » et colle le texte dans la conversation.",
+    "id": "toxic-2026-12-21f",
+    "title": "TOXIC — 7e tour : BANSHEE et REL OPEN",
+    "intro": "Les deux sons encore à retravailler, tels qu'ils sont aujourd'hui. Écoute, puis dis en un mot ce "
+             "qu'il faut en faire (ou RETIRER), et « Copier mes choix ».",
     "choices": ["GARDER", "À RETRAVAILLER", "RETIRER"],
     "sections": [
-        {"title": "Nouveaux sons", "note": "Un exemple par étage ajouté : à juger en premier.", "items": [
-            item("LASER", "MOD DROP : la hauteur tombe de 4 octaves, onde carrée"),
-            item("SIREN", "MOD SIREN : oscille entre la note et +1 octave"),
-            item("BLIPS", "MOD RAND : bips au hasard, filtre HP, +12 demi-tons"),
-            item("RISER", "MOD RISE + bruit : monte lentement (dernière note longue)"),
-            item("HISS", "onde NOISE + filtre HP résonant + ROUGH"),
+        {"title": "BANSHEE (cri, filtre BP)", "note": "« Avant » = la version du 1er tour (longue, tenue).",
+         "items": [
+            {"name": "BANSHEE", "wav": "build/proto/sfx/sfx_*_BANSHEE.wav",
+             "before": "build/proto/ref/avant-tri/sfx_*_BANSHEE.wav",
+             "desc": "cri qui ondule (SIREN ±4 demi-tons, ~2,8 Hz), court, MONO, peu de réverbe"},
         ]},
-        {"title": "FM — changés", "note": "Plus de feedback ; l'indice suit l'enveloppe du filtre. "
-                                         "« Avant » = l'ancien moteur.", "items": [
-            item("BELL", "FM rapport 3.5, l'indice s'éteint avec DECAY", before=True),
-            item("METAL", "FM rapport 1.41, indice fixe", before=True),
-        ]},
-        {"title": "Cris (filtre BP)", "note": "Identiques à l'ancien moteur.", "items": [
-            item(n) for n in ["CRI", "SCREAM", "SHRIEK", "BANSHEE", "STRIDENT", "SEC", "SALE"]]},
-        {"title": "Acid (filtre LP) et ses variantes ALGO", "note": "Identiques à l'ancien moteur.", "items": [
-            item("ACID"), item("ACID_SQR"), item("ACID_HI"),
-            item("WOW", "ALGO WOW : les accents rapprochés ouvrent de plus en plus"),
-            item("GROWL", "ALGO GROWL : l'onde module le filtre (grogne)"),
-            item("VOWEL", "ALGO VOWEL : deux crêtes, comme une voyelle"),
-            item("RING", "potard RING à fond : métallique"),
-            item("CRUSH", "ALGO CRUSH : le filtre bouge en escalier"),
-            item("SING", "ALGO SING : résonance accordée sur la note"),
-            item("PING", "ALGO PING : un « ting » à chaque note"),
-            item("WAH", "ALGO WAH : « ouah »"),
-            item("COMB", "ALGO COMB : corde métallique"),
+        {"title": "REL OPEN (sweep au lâcher)", "note": "La note tient pendant l'appui ; au lâcher (1,5 s et 3,7 s) "
+             "le FILTRE s'ouvre, la note ne change pas. Trois versions du découpage.", "items": [
+            {"name": "REL OPEN", "wav": "build/proto/sfx/sfx_*_REL_OPEN.wav",
+             "desc": "découpage rapide complet (SLICER 1/32)"},
+            {"name": "REL OPEN LISSE", "wav": "build/proto/sfx/sfx_var_REL_OPEN_LISSE.wav",
+             "desc": "sans découpage"},
+            {"name": "REL OPEN LÉGER", "wav": "build/proto/sfx/sfx_var_REL_OPEN_LEGER.wav",
+             "desc": "découpage léger (les pas fermés baissent le son à 60 %)"},
         ]},
     ],
 }
@@ -92,7 +83,7 @@ PAGE = """<!DOCTYPE html>
 <style>
 :root{{--bg:#080104;--v1:#CB00F5;--v2:#8A2BE2;--v2d:#421468;--txt:#eee;--dim:#999}}
 *{{box-sizing:border-box}}
-body{{background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,"Segoe UI",sans-serif;max-width:860px;margin:0 auto;padding:20px 16px 90px}}
+body{{background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,"Segoe UI",sans-serif;max-width:860px;margin:0 auto;padding:20px 16px 40px}}
 h1{{color:var(--v1);letter-spacing:2px;margin:0 0 6px}}
 .intro{{color:var(--dim);margin:0 0 18px}}
 h2{{color:var(--v2);font-size:17px;margin:30px 0 2px;border-bottom:1px solid var(--v2d);padding-bottom:4px}}
@@ -103,13 +94,15 @@ h2{{color:var(--v2);font-size:17px;margin:30px 0 2px;border-bottom:1px solid var
 .name{{font-weight:700;color:#E040FB;min-width:96px}}
 .desc{{color:var(--dim);font-size:13px;flex:1;min-width:200px}}
 .pl{{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}}
-.pl label{{font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:3px}}
-audio{{height:34px;width:300px;max-width:100%}}
+/* nos propres boutons de lecture : les lecteurs natifs changent d'un navigateur à l'autre (Safari) */
+.pl button{{background:#1d0a19;color:var(--txt);border:1px solid var(--v2);border-radius:8px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer;min-width:150px;text-align:left}}
+.pl button.playing{{background:var(--v1);border-color:var(--v1);color:#fff}}
+audio{{display:none}}
 .ch{{display:flex;gap:8px;flex-wrap:wrap;align-items:center}}
 .ch button{{background:transparent;color:var(--txt);border:1px solid var(--v2);border-radius:16px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}}
 .ch button.on{{background:var(--v2);border-color:var(--v1);color:#fff}}
 .ch input{{flex:1;min-width:180px;background:#14060f;color:var(--txt);border:1px solid var(--v2d);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px}}
-.bar{{position:fixed;left:0;right:0;bottom:0;background:#120610ee;border-top:1px solid var(--v2d);padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}}
+.bar{{margin-top:28px;background:#120610;border:1px solid var(--v2d);border-radius:8px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}}
 .bar button{{background:var(--v1);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}}
 .bar button.sec{{background:transparent;border:1px solid var(--v2);font-weight:400}}
 #count{{color:var(--dim);font-size:13px}}
@@ -143,8 +136,25 @@ for (const el of items) {{
     st[k] = st[k] || {{}}; st[k].c = st[k].c === i ? null : i; save(); }});
   el.querySelector("input").oninput = e => {{ st[k] = st[k] || {{}}; st[k].t = e.target.value; save(); }};
 }}
-/* un seul son à la fois */
-document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => a !== e.target && a.pause()), true);
+/* La barre du bas est fixe : sa hauteur change (retour à la ligne, zone de texte de « Copier »).
+   La marge du bas de la page la suit, pour que les derniers sons ne passent jamais dessous. */
+/* lecture : un bouton par son ; un clic lance (depuis le début), un 2e clic arrête ; un seul son à la fois */
+const plays = [...document.querySelectorAll(".pl button")];
+const label = b => b.dataset.l;
+function stopAll(except) {{
+  for (const b of plays) if (b !== except) {{ const a = b.nextElementSibling; a.pause(); b.classList.remove("playing"); b.textContent = "▶ " + label(b); }}
+}}
+for (const b of plays) {{
+  const a = b.nextElementSibling;
+  b.textContent = "▶ " + label(b);
+  b.onclick = () => {{
+    if (!a.paused) {{ stopAll(null); return; }}
+    stopAll(b); a.currentTime = 0;
+    a.play().then(() => {{ b.classList.add("playing"); b.textContent = "■ " + label(b); }})
+            .catch(err => {{ b.textContent = "⚠ " + label(b) + " (lecture impossible)"; console.error(err); }});
+  }};
+  a.onended = () => {{ b.classList.remove("playing"); b.textContent = "▶ " + label(b); }};
+}}
 function text() {{
   const L = ["Choix — " + document.title + " (" + PAGE_ID + ")"];
   let sec = null;
@@ -184,11 +194,11 @@ def build(spec):
             if not wav:
                 missing.append(it["wav"])
                 continue
-            players = f'<label>maintenant<audio controls preload="none" src="{data_uri(wav)}"></audio></label>'
+            players = f'<button data-l="maintenant"></button><audio preload="none" src="{data_uri(wav)}"></audio>'
             if it.get("before"):
                 old = find(it["before"])
                 if old:
-                    players += f'<label>avant<audio controls preload="none" src="{data_uri(old)}"></audio></label>'
+                    players += f'<button data-l="avant"></button><audio preload="none" src="{data_uri(old)}"></audio>'
                 else:
                     missing.append(it["before"])
             buttons = "".join(f"<button>{esc(c)}</button>" for c in spec["choices"])
