@@ -7,7 +7,7 @@
 > en tête du fichier). Prototype : `proto/sfx_run.sh`. Pas encore branché dans le firmware.
 > CRI, ACID HI et tous les anciens presets sonnent à l'octet près comme avant, sauf BELL et METAL (FM sans
 > feedback, voulu). Ordre des réglages EDIT retenu : E0..E3 = CUT RESO ENV DECAY (les potards HOME de
-> Felucca), E4..E7 = SCOOP ROUGH AMNT SPEED. `docs/interface/README.md` reste à mettre à jour.
+> Felucca), E4..E7 = SCOOP ROUGH AMNT SPEED. `docs/interface/README.md` reprend ces réglages (mis à jour le 2026-12-21).
 >
 > **Tri des sons du 2026-12-21** (7 tours d'écoute, `proto/ecoute.py`) : **29 presets, première version
 > validée**, tous gardés. Retirés : SALE, SCREAM, BANSHEE. Retouchés puis gardés : METAL, SEC, VOWEL, CRUSH,
@@ -269,7 +269,7 @@ même rang. Le prototype en fait un WAV par preset : `proto/sfx_run.sh` → `bui
 Plage des potards : 0..127, sauf mention contraire. « E » = un des 8 réglages EDIT ; « patch » =
 un octet du patch ; « Felucca » = un réglage existant de la piste.
 
-### OSC (SCL, 1er appui)
+### OSC (SEL, 1er appui)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
 | K1 | **WAVE** | SAW, SQR, FM, NOISE | patch |
@@ -283,7 +283,7 @@ Avec WAVE = FM (l'ancien METAL), **l'enveloppe du filtre (ENV, DECAY) fait aussi
 l'indice FM**. C'est la même idée qu'un filtre qui se referme : un son brillant au départ, qui
 s'éteint. Le feedback FM (FDBK) est retiré. Le preset METAL (FDBK 20) changera donc un peu.
 
-### MOD (SCL, 2e appui) : mouvement de la hauteur (ou du filtre avec OPEN)
+### MOD (SEL, 2e appui) : mouvement de la hauteur (ou du filtre avec OPEN)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
 | K1 | **TYPE** | OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard en rythme, « blips »), OPEN (comme RISE, mais c'est le filtre qui s'ouvre : AMOUNT 127 = ~3,5 octaves) | patch |

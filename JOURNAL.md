@@ -6,6 +6,66 @@ Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
 ## Derniers changements — 2026-12-21
 
+Huitième session : **conception et validation des écrans du séquenceur**, mise à jour des docs (ce qui
+était dépassé est retiré) et de l'« Objectif final » de `CLAUDE.md`. Décision pour la suite : la
+**synthèse bitmask** deviendra une forme d'onde de TOXIC. Aucun code du firmware n'a été modifié.
+
+### Fait
+- **État vérifié en début de session** : dépôt propre, à jour avec GitHub, sous-modules en place.
+- **Séquenceur** :
+  - relevé du manuel du FM-1 (p. 5, 9-11 : 16 pas, 16 motifs, CHAIN, REC, PLAY/STOP) et du séquenceur
+    de Felucca (`seq.c`, `ui_*.c` : 64 pas, enregistrement en direct calé sur les pas, pas à pas, TIE,
+    ACC, SLD, LEN DIV SWING GATE, sauvegarde dans le projet) ;
+  - 4 écrans dessinés dans la maquette (rangée « Séquenceur ») : STEP en lecture, STEP en
+    enregistrement pas à pas, SEQ (réglages), pop-up REC ;
+  - retouches demandées : le cadre autour du pas réglé devient un **tiret violet** ; DIV est retirée
+    (un pas = 1/16, fixe) ; LEN ne prend que **8, 16, 32 ou 64** pas.
+- **Docs** :
+  - `docs/interface/README.md` : section « Séquenceur » (boutons SEQ, PLAY/STOP, REC ; pages STEP et
+    SEQ ; LEDs des touches ; points ouverts). Tableaux OSC, MOD et FILT alignés sur
+    `docs/sfx-structure.md` § 3 (RATIO, INDEX, OFF, OPEN, DELAY / REL, TYPE, ACCNT, ALGO) ;
+  - `docs/charte-graphique.md` : section « Séquenceur » (en-tête, cadre d'état PLAY / STOP / REC,
+    repères de page, grille, tiret, vue des 64 pas, couleurs, tailles natives) ; boutons SEQ, PLAY/STOP, REC ;
+  - `docs/produits/README.md` : séquenceur et arpégiateur d'usine, écarts avec nos choix ;
+  - captures : `docs/interface/img/10-seq-step.png`, `11-seq-step-rec.png`, `12-seq-reglages.png`,
+    `13-popup-rec.png` (rendues avec Chrome sans fenêtre depuis la maquette) ;
+  - **dépassé, retiré** : « SCL » renommé **SEL** (charte, doc d'interface, `sfx-structure.md`, note de
+    la maquette) ; presets retirés (SCREAM, BANSHEE, SALE) enlevés de l'accueil et du pop-up de la
+    maquette, captures `00-accueil.png` et `09-popup-preset.png` regénérées (identiques sinon) ; mention
+    « README reste à mettre à jour » de `sfx-structure.md`.
+- **`CLAUDE.md`** : « Objectif final » réécrit (accord de l'utilisateur) : TOXIC seul, une seule piste,
+  interface `sfx_app.c` façon FMini, banque de presets, séquenceur de Felucca ; plan et points
+  d'attention à jour (LFO sur le PAN, SLICER). Tableau des skills : « mode » remplacé par « étage » ou
+  « preset », `fm2_render` par `sfx_render`. L'emplacement n°14 n'y est plus cité.
+
+### Décisions
+- Pages **STEP** et **SEQ** validées (détail dans la charte et la doc d'interface). Séquenceur d'une
+  seule piste, celle de TOXIC, sur le moteur de Felucca. LEN max **64** : aller au-delà changerait le
+  format des sauvegardes (refusé).
+- **Synthèse bitmask** (inspirée du Kodamo MASK1 EX MK2) : ce sera **une forme d'onde de plus dans l'OSC
+  de TOXIC**, pas un moteur à part. Algorithme à nous, sans reprendre de code ni de sons.
+- **Numéro de moteur** : la case n°14 (ADPCM, non compilé chez nous) est libre ; TOXIC pourra la
+  prendre. À fixer une fois pour toutes au branchement.
+- Le dépôt est **Felucca** (FMini n'est qu'un modèle) : pas de moteur Minimoog à retirer. Garder ou
+  retirer les 13 moteurs de Felucca se décidera au branchement, avec la taille mesurée par le build ;
+  un moteur retiré laisse une case vide à son numéro (comme DIGITAL, n°1).
+
+### Pas fini / pas vérifié
+- Pop-up REC **non validé** ; couleur de REC (rose de la charte ou rouge hors charte) à décider.
+- À décider : geste pour **effacer la boucle**, écran de l'**arpégiateur**, garder ou non ACC et SLD.
+- Les 9 écrans validés de la maquette ne sont toujours pas passés aux tailles natives (charte § 2) ;
+  ceux du séquenceur, si.
+- Toujours rien de branché ni de compilé : ni Docker ni toolchain. Place en flash et CPU non mesurés.
+
+### Prochaine étape
+1. **Session suivante : la synthèse bitmask** dans TOXIC : lire la documentation publique de Kodamo
+   sur le principe, écrire notre algorithme (entiers, petites tables de masques), l'écouter avec
+   `proto/`, faire quelques presets.
+2. Installer l'environnement de build, brancher TOXIC (n°14), mesurer la flash et le CPU.
+3. Coder l'interface (`sfx_app.c`), séquenceur compris.
+
+## Session du 2026-12-21 (tri des sons)
+
 Septième session : **le tri des sons de TOXIC est fait**, en 7 tours d'écoute. Le résultat est une **première
 version validée : 29 presets**. Le moteur a reçu deux petits ajouts (DELAY, MOD OPEN), pour le son décrit par
 l'utilisateur. Le manuel officiel du FM-1 est rangé dans le dépôt. Le moteur n'est toujours pas branché dans le

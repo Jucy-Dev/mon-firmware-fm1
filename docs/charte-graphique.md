@@ -152,7 +152,7 @@ plus fine (1 pixel).
   - la page reste affichée, et sa barre du bas montre déjà le nouveau preset ;
   - le pop-up reste affiché **1 s** après le dernier cran.
 - **Contenu** : **3 lignes seulement** (pas 5 comme l'accueil) : preset précédent,
-  `{ 043 SCREAM }` au centre, preset suivant. Mêmes couleurs et mêmes tailles que le carrousel de
+  `{ 043 SHRIEK }` au centre, preset suivant. Mêmes couleurs et mêmes tailles que le carrousel de
   l'accueil.
 - **Cadre** : rectangle à coins arrondis (6 px), fond `#080104`, bord d'1 pixel en violet
   principal, halo violet lumineux. Il est centré : 12 px de marge à gauche et à droite, 88 px de
@@ -175,14 +175,50 @@ plus fine (1 pixel).
   proposition**.
 - **Boutons (validés le 2026-12-18)** :
   - HOME = accueil ;
-  - SCL = OSC puis MOD ;
+  - SEL = OSC puis MOD ;
   - EDIT = MIX puis FILT ;
   - ENV, LFO et FX ouvrent la page du même nom ;
   - GLO = PRST (le FM-1 n'a pas de bouton PRESET) ;
-  - SAVE = enregistrer le preset.
+  - SAVE = enregistrer le preset ;
+  - SEQ = page STEP puis page SEQ ; PLAY/STOP = lancer / arrêter la boucle ; REC = armer
+    l'enregistrement (validés le 2026-12-21, voir « Séquenceur » plus bas).
 - Potards : KNOB 1 à 4 = les 4 réglages de la page ; PRESETS = changer de preset (carrousel sur
   l'accueil, pop-up ailleurs) ; SELECT = réglage suivant, puis page suivante ; ALGO = modifie le
   réglage choisi.
+
+### Séquenceur : pages STEP et SEQ (validé le 2026-12-21)
+
+Captures : `docs/interface/img/10-seq-step.png` à `13-popup-rec.png`. Fonctionnement :
+`docs/interface/README.md`, « Séquenceur ». Ces écrans suivent **déjà les tailles natives** (§ 2) :
+onglets, noms des potards et repères en 8 px, valeurs et preset en 16 px.
+
+- **En-tête** :
+  - 2 onglets seulement, **STEP** et **SEQ** (actif : blanc, souligné en rose, halo) ;
+  - à droite, l'**état** dans un cadre arrondi : **PLAY** (triangle et cadre en violet principal,
+    halo), **STOP** (carré et cadre en violet secondaire sombre, texte secondaire), **REC** (rond et
+    cadre en rose, halo) ;
+  - sur STEP, à gauche de l'état, **4 repères** de 8 × 4 px (16 × 8 maquette) : la page de 16 pas
+    affichée en violet principal, les autres pages de la boucle en violet secondaire, les pages hors
+    de la boucle en `#2F0E47`.
+- **Grille de la page STEP** (16 pas, 220 × 75 px ; maquette 440 × 150) :
+  - une **barre par note**, placée à sa hauteur, en violet principal avec halo ; une note tenue sur
+    plusieurs pas = une seule barre longue ;
+  - **accent** = barre plus épaisse (7 px au lieu de 4-5) ; **slide** = pointillé en texte
+    secondaire jusqu'à la note suivante ;
+  - **pas joué** = colonne en `#2F0E47`, et sa note passe en **blanc** ;
+  - séparateurs tous les 4 pas et ligne de base en violet secondaire sombre ; numéros 1, 5, 9, 13
+    en dessous, en texte secondaire ;
+  - **pas réglé ou enregistré = tiret violet principal** (avec halo) sous la colonne, 3 px de haut.
+    Le cadre autour de la colonne a été rejeté (il cachait la grille).
+- **Vue des 64 pas de la page SEQ** : 4 rangées de 16 cases de 11 × 13 px (maquette 22 × 26).
+  Case **violet principal** = début d'une note ; **violet secondaire** = suite d'une note tenue ;
+  `#2F0E47` = pas vide dans la boucle ; case vide à bord `#2F0E47` = hors de la boucle (au-delà de LEN).
+- **Potards** : comme les autres pages (§ 3, « Potards »). STEP : STEP, NOTE, LONG, FLAG ; SEQ :
+  BPM, LEN, SWING, GATE. LEN ne prend que **8, 16, 32 ou 64** (4 crans).
+- **Barre du bas** : comme les autres pages, numéro de page `1/2` (STEP) ou `2/2` (SEQ).
+- **Pop-up REC** (proposition, **non validée**) : même cadre que le pop-up de preset, mais bord et
+  halo **rose**, `● { REC LIVE }` (ou REC STEP, REC OFF) en 16 px, une ligne d'explication en 8 px,
+  1 s. **À décider** : rose de la charte, ou un rouge (hors charte) plus parlant en live.
 
 ---
 

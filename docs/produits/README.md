@@ -44,11 +44,28 @@ repérer les écarts. Les numéros de page sont ceux imprimés en bas des pages 
 - → Pour des sons d'**ambiance**, le chorus, le phaser et le S&H sont des pistes à étudier. À vérifier
   d'abord : ce que Felucca propose déjà dans `fx.c`.
 
+### Séquenceur et arpégiateur d'usine (p. 5, 9-11)
+- SEQ : **16 pas**, **16 motifs** (PATTERN) enchaînables (CHAIN), un preset par motif. Pendant SEQ,
+  le potard PRESETS ne fait plus rien.
+- REC : chaque note jouée va dans le pas suivant ; on règle la durée d'une note en tournant SELECT.
+  PLAY/STOP : lance et arrête. Les touches servent de témoins des pas (allumée = note,
+  éteinte = vide, clignotante = pas joué).
+- Réglages : STEP (longueur, 1 à 16), RATE, TEMPO 30-300 BPM, GATE 20-100 %, SWING 50-75 %, SYNC
+  (horloge MIDI), TRANSPOSE ±24.
+- ARP : 7 modes (Up, Down, Inclusive, Exclusive, Random, Order, Repeat), OCTAVE 1-4, LATCH, SYNC.
+  **SEQ et ARP ne marchent pas en même temps** (message « Disable SEQ to enter »).
+
 ### Écarts avec nos décisions (à garder en tête)
-- Notre charte (`docs/charte-graphique.md` § 3) écrit **« SCL »** ; sur la façade, le bouton
-  s'appelle **SEL**.
 - Le potard **ALGORITHM** : d'usine il choisit l'algorithme FM. Chez nous, il change le réglage
   souligné. Le geste **OCT tenu + ALGORITHM = transposition** est à garder ou à décider.
 - Les touches OP1…GLO, MONO et POLY : chez nous, leur rôle n'est pas encore décidé.
+- **Séquenceur** (`docs/interface/README.md`, « Séquenceur ») : on garde celui de Felucca, sur une
+  seule piste. Écarts avec l'usine :
+  - jusqu'à **64 pas** (LEN 8, 16, 32 ou 64), au lieu de 16 ;
+  - **un seul motif**, pas de PATTERN ni de CHAIN ; PRESETS reste actif pendant la lecture ;
+  - enregistrement **en direct, calé sur les pas** (REC pendant la lecture), en plus du pas à pas ;
+  - tempo 40-240 BPM (usine : 30-300) ; SWING 0-100 % (usine : 50-75 %) ;
+  - SEQ ouvre des pages (STEP, SEQ) au lieu d'allumer un mode ; PLAY/STOP et REC marchent sur toutes
+    les pages.
 - Le format des presets d'usine (banques DX7 en SysEx, A/B/C/D) ne nous concerne pas. **Ne pas toucher
   à la sauvegarde** sans accord (règles FLASH de `CLAUDE.md`).
