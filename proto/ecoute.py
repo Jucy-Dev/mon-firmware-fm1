@@ -66,8 +66,9 @@ def find(pattern):
 
 
 def data_uri(path):
+    mime = "audio/mpeg" if path.lower().endswith(".mp3") else "audio/wav"   # MP3 : pages de beaucoup de sons
     with open(path, "rb") as f:
-        return "data:audio/wav;base64," + base64.b64encode(f.read()).decode("ascii")
+        return "data:%s;base64," % mime + base64.b64encode(f.read()).decode("ascii")
 
 
 PAGE = """<!DOCTYPE html>

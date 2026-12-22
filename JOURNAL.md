@@ -4,7 +4,117 @@ Compte rendu de chaque session de travail, la plus récente en premier.
 Règles d'écriture et de lecture : voir « Suivi entre les sessions » dans `CLAUDE.md`.
 Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
-## Derniers changements — 2026-12-21
+## Derniers changements — 2026-12-22
+
+Onzième session : **toutes les questions d'interface sont tranchées**. La maquette est mise à jour avec les
+nouveaux écrans, et les docs sont remises à jour, avec un schéma de chaîne pour chaque variante d'acid. Aucun
+code du firmware n'a changé.
+
+### Fait
+- **Point « que reste-t-il avant d'implémenter »** : côté son, plus rien ; avant le branchement, rien à décider.
+  Les questions d'interface ouvertes ont été relevées dans les docs (15, plus l'accord pour la sauvegarde).
+- **Page de choix avec simulations d'écran** : `build/proto/choix-interface.html` (non versionné), 16
+  questions, 2 ou 3 propositions dessinées chacune, une recommandation marquée, choix à copier.
+- **Décisions de l'utilisateur** (2026-12-21) :
+  - **REC** : pas de pop-up. L'état REC, en haut à droite, est en violet principal et clignote. REC LIVE ou
+    REC STEP dépend de la boucle (lancée ou arrêtée) ;
+  - **effacer la boucle** : REC + PLAY/STOP maintenus 1 s, pop-up `{ CLEAR ? }` avec une barre ;
+  - **ARP dès la v1** : l'arpégiateur de Felucca (MODE, RATE, OCT, GATE ; pas de LATCH dans Felucca) ;
+  - **FLAG** : NONE, ACC, SLD, A+S (les deux gardés) ;
+  - **onde MASK** : on dessine la forme du masque en cours ;
+  - **SLICE** : page du 2e appui sur FX (MODE, PAT, RATE, DEPTH). Réglage de la piste : format des presets
+    inchangé ;
+  - **accueil** : `#CRI - 26 PRESETS` à la place de « Psychollapse » (famille en violet 16 px, reste en blanc
+    8 px), carrousel rangé par famille et renuméroté ; noms de 8 caractères au plus ;
+  - **variante d'acid à côté du nom** : non pour la v1 ;
+  - **OCT tenu + ALGO** = transposition (geste d'usine gardé) ; **MONO / POLY** changent le mode du preset
+    (pop-up, même réglage que MODE de la page PRST) ; **OP1 à OP6** = raccourcis vers OSC, MOD, MIX, FILT, ENV,
+    LFO ;
+  - **pop-ups** : fond assombri seul en v1 (le flou plus tard) ;
+  - **réglages des pages** : validés en l'état, ajustés après l'émulateur ;
+  - **sauvegarde du patch** : accord de principe pour le ranger comme FMini, dans la place du patch FM6, sans
+    changer le format. Le détail sera montré avant de coder.
+- **Maquette** (https://claude.ai/artifact/QwyzjcEMejYhMW2vEQ7QrF, version 1797927922-b052) :
+  - accueil avec l'en-tête famille et le carrousel par famille (TEMPLE → SHRIEK change l'en-tête) ;
+  - STEP : FLAG NONE, REC violet qui clignote ;
+  - le pop-up REC est retiré, remplacé par le pop-up CLEAR ;
+  - une nouvelle rangée : OSC avec MASK, SLICE, ARP, pop-ups MONO et TRANSPOSE, plus des notes à jour.
+- **Docs remises à jour** :
+  - `docs/sfx-structure.md` : un schéma de chaîne **pour chaque variante d'acid** (il manquait) ; schémas A, C,
+    E, F et H complétés (ROUGH, bruit, SCOOP, filtres de WIND, anti-DC) ; le nombre de presets générés par
+    famille ; un résumé de l'état en tête ; ALGO sans effet en BP / HP ; SLICE et ARP au § 3 ; l'accord de
+    principe pour la sauvegarde ;
+  - `docs/interface/README.md` : toutes les décisions, les sections 7b SLICE, 11 ARP et le pop-up CLEAR, la
+    table « Autres touches et gestes », l'état « décisions prises » ;
+  - `docs/charte-graphique.md` : l'en-tête de l'accueil, REC violet qui clignote, pop-ups de commande, pages
+    ARP et SLICE, règle des 8 caractères, l'ancien titre marqué comme retiré ;
+  - `docs/produits/README.md` : la transposition gardée, le rôle des touches OP et MONO / POLY ;
+  - `CLAUDE.md` : 193 presets, SLICE et ARP dans l'objectif, plan à jour (sans le Minimoog de FMini), le SLICER
+    décidé ;
+  - `README.md` : le moteur s'appelle TOXIC, 193 presets, lien vers le journal.
+- **Captures** (`docs/interface/img/`, rendues avec Chrome sans fenêtre depuis la maquette) : 00, 10 et 11
+  refaites ; 14 à 19 nouvelles (OSC MASK, SLICE, ARP, CLEAR, MONO, TRANSPOSE).
+
+### Pas fini / pas vérifié
+- **Les commits ne sont pas dans le dépôt** : en fin de session, `git status` montre encore tout le travail des
+  sessions 10 et 11 comme non commité (le dernier commit est celui de l'onde MASK, `ef91182`).
+- L'accueil de la maquette (animé) n'a pas été vérifié dans la maquette elle-même, seulement en capture.
+- Les anciennes pages de la maquette (OSC, MIX…) ne sont pas encore aux tailles natives ; `09-popup-preset.png`
+  montre encore le fond flouté ; la plupart des captures gardent l'ancienne numérotation des presets.
+- Ce qui se passe quand SEQ et ARP sont actifs ensemble : à vérifier dans l'émulateur.
+- Toujours rien de branché ni de compilé : ni Docker ni toolchain.
+
+### Prochaine étape
+1. Installer Docker Desktop (par l'utilisateur), puis `./setup_mac.sh`.
+2. Brancher TOXIC (n°14), mesurer la flash et le CPU sur la cible (MASK et le pire preset en priorité), régler
+   `ENG_VCOST`.
+3. Coder l'interface (`sfx_app.c`) d'après la maquette, séquenceur et ARP compris.
+
+## Session du 2026-12-21 (presets)
+
+Dixième session : **la banque de presets de TOXIC est complète et validée : 193 presets.** On est parti des
+34 presets validés à l'écoute. 166 variations ont été générées avec des contrôles automatiques, puis triées à
+l'écoute par l'utilisateur. Le moteur n'est toujours pas branché dans le firmware.
+
+### Fait
+- **Point sur ce qui restait avant l'implémentation** : la banque n'avait que 34 presets pour un objectif d'environ
+  200 (`CLAUDE.md`). Le registre en accepte au plus 255 (`npresets` est un `uint8_t`).
+- **Générateur `proto/sfx_gen.c`** (lancé par `proto/sfx_gen.sh`) : des variations « aléatoires guidées » des presets
+  validés, famille par famille (A à H de `docs/sfx-structure.md` § 2). Un parent validé est tiré, puis quelques
+  réglages changent, en restant dans les choix de sa famille. Un candidat n'est gardé que s'il passe les contrôles :
+  - il sonne, aucune voix au-dessus de `VOICE_FS`, rien de saturé ;
+  - son niveau et sa brillance restent dans ceux des presets validés ;
+  - son coût CPU ne dépasse pas celui du preset validé le plus cher (212 instructions, compteur de macOS) ;
+  - il est assez différent des autres : empreinte (énergie par bande et par moment de la phrase), seuil au 5e
+    centile des distances entre presets validés. Le 15e centile, essayé d'abord, ne laissait presque rien passer.
+  - La graine est fixe : relancer donne les mêmes presets. Les noms sont des mots anglais, 8 caractères au plus.
+- **`proto/sfx_gen_insert.py`** recopie les presets générés dans `eng_sfx.c`, entre des repères. Il refuse
+  maintenant d'écraser le bloc, marqué « triés à l'écoute ».
+- **`proto/ecoute.py`** lit aussi les MP3, pour les pages de beaucoup de sons : 166 sons tenaient en 12,5 Mo au
+  lieu d'environ 90 Mo en WAV.
+- **Tri à l'écoute** : 146 presets gardés tels quels, 7 retirés (WAIL, STRIX, CALL, SOUR, RADAR, KLAXON, FUZZ) et
+  13 retouchés à la main d'après les remarques (COBALT, TITAN, CYMBAL, RAZOR, CORRODE, FIZZ, GRIND, PLINK, TING,
+  BOING, WIND, SPRAY, SHAKER). Les 13 retouches ont été réécoutées, et toutes sont gardées.
+- **Vérifications** : les 193 presets sont rendus avec les sanitizers sans erreur. Les 34 presets validés et les
+  146 générés non retouchés sont identiques à l'octet près à ce qui a été écouté.
+- **Docs** : `docs/sfx-structure.md` décrit la banque complète, sa méthode et son tri.
+
+### Décisions
+- **Banque validée : 193 presets.** Ordre : les 34 validés d'abord, puis les générés, rangés par famille.
+- Les presets générés font partie de la banque au même titre que les autres (le bloc ne doit plus être régénéré).
+
+### Pas fini / pas vérifié
+- La place en flash de la banque est estimée à environ 10 Kio, mais pas mesurée (pas de build).
+- Le classement des 193 presets dans l'interface (un carrousel ou des catégories par TAG) reste à décider.
+- Le CPU sur la cible, l'onde MASK dans la maquette, les points ouverts du séquenceur, le SLICER dans les presets
+  et la sauvegarde en flash : comme à la session précédente.
+
+### Prochaine étape
+1. Installer Docker Desktop (par l'utilisateur), puis `./setup_mac.sh`. Brancher TOXIC (n°14), mesurer la flash
+   et le CPU sur la cible, MASK et le pire preset en priorité, puis régler `ENG_VCOST`.
+2. Décisions d'interface (MASK dans la maquette, séquenceur, classement des presets), puis `sfx_app.c`.
+
+## Session du 2026-12-21 (bitmask)
 
 Neuvième session : **la synthèse bitmask**. TOXIC reçoit une 5e forme d'onde, **MASK**, et un 6e type de
 MOD, **MORPH**. Les sons ont été choisis en 4 tours d'écoute, en se rapprochant d'une démo Kodamo fournie par

@@ -31,7 +31,7 @@ police ou taille sans accord explicite.**
 | Rose : tags, soulignés (réglage choisi, onglet actif) | `#E040FB` | `0xE21F` | `#E741FF` |
 | Texte | `#FFFFFF` | `0xFFFF` | `#FFFFFF` |
 | Texte secondaire (blanc à 75 % sur le fond) | `#C1C0C0` | `0xC618` | `#C6C3C6` |
-| Bleu-violet : haut du spectre de l'accueil et de « Psychollapse » | `#6A3BFF` | `0x69DF` | `#6B38FF` |
+| Bleu-violet : haut du spectre de l'accueil (et de l'ancien titre « Psychollapse ») | `#6A3BFF` | `0x69DF` | `#6B38FF` |
 | Violet secondaire sombre (45 % sur le fond) : séparateurs, bordures des boutons inactifs | `#421468` | `0x40AD` | `#41146A` |
 | Violet secondaire moyen (60 % sur le fond) : anneau des potards non sélectionnés | `#561A89` | `0x50D1` | `#52188B` |
 | Piste vide des barres de niveau (30 % sur le fond) | `#2F0E47` | `0x2868` | `#290C41` |
@@ -44,7 +44,7 @@ police ou taille sans accord explicite.**
   **numéro du preset** (partout), piste des potards (à faible intensité), séparateurs, bordures des
   boutons inactifs.
 - **Rose `#E040FB`** : tag du preset (`#ACID`), soulignement du réglage choisi et de l'onglet actif.
-- Le **spectre** et le titre **Psychollapse** gardent leur dégradé à eux : `#6A3BFF` (haut) →
+- Le **spectre** (et l'ancien titre **Psychollapse**, retiré de l'accueil le 2026-12-21) gardent leur dégradé à eux : `#6A3BFF` (haut) →
   `#CB00F5` (spectre) ou `#E040FB` (titre).
 
 ### Potards et barres de niveau en dégradé (validé)
@@ -117,9 +117,11 @@ montre encore des 12 et 13 px (valeurs en 13 px).
 
 De haut en bas :
 
-1. **Psychollapse** en haut à gauche, en **dégradé vertical** `#6A3BFF` (haut des lettres) →
-   `#E040FB` (bas), avec un halo violet. Sur l'écran : une couleur par ligne de pixels, précalculée.
-   Le tempo (`140 BPM`) à droite, en texte secondaire.
+1. En haut à gauche, **la famille du preset en cours et son nombre de presets** (décidé le
+   2026-12-21, à la place du titre « Psychollapse ») : `#CRI - 26 PRESETS`. La famille (`#CRI`) en **16 px,
+   violet principal** avec halo ; le reste (`- 26 PRESETS`) en **8 px, blanc** (tout en 16 px ne tient pas à
+   côté du tempo). Le tempo passe en 8 px. Le tempo (`140 BPM`) à droite,
+   en texte secondaire. (Avant : « Psychollapse » en dégradé vertical `#6A3BFF` → `#E040FB` avec halo.)
 2. Le **spectre** du son (95 px de haut, maquette 190), barres en dégradé `#CB00F5` → `#6A3BFF`
    avec halo, trait violet secondaire sombre en dessous.
 3. Le **carrousel des presets** (validé le 2026-12-18), sur toute la place restante (115 px) :
@@ -158,6 +160,7 @@ plus fine (1 pixel).
   principal, halo violet lumineux. Il est centré : 12 px de marge à gauche et à droite, 88 px de
   haut, à partir de y = 75.
 - **Fond derrière** : la page est **assombrie (luminosité ÷ 2) et floutée** (variante validée).
+  **Décidé le 2026-12-21 : la v1 n'a que l'assombri** ; le flou viendra ensuite, s'il reste du temps.
   Sur le FM-1 :
   - assombrir = diviser chaque pixel par deux, `(c >> 1) & 0x7BEF` en RGB565, ce qui ne coûte
     presque rien ;
@@ -165,8 +168,8 @@ plus fine (1 pixel).
     Le flou doit donc lire les pixels des bandes voisines. C'est faisable, puisqu'il n'est calculé
     qu'à l'ouverture, mais il reste à concevoir ;
   - repli possible si le flou est trop compliqué : assombri seul.
-- Un nom trop long pour le cadre (comme FMini) passera à la taille en dessous : à décider le moment
-  venu.
+- Noms de presets : **8 caractères au plus** (règle du 2026-12-21, respectée par les 193 presets) : ils
+  tiennent toujours dans le cadre.
 
 ### Pages (8) et boutons
 
@@ -188,7 +191,7 @@ plus fine (1 pixel).
 
 ### Séquenceur : pages STEP et SEQ (validé le 2026-12-21)
 
-Captures : `docs/interface/img/10-seq-step.png` à `13-popup-rec.png`. Fonctionnement :
+Captures : `docs/interface/img/10-seq-step.png` à `12-seq-reglages.png` (`13-popup-rec.png` : pop-up abandonné). Fonctionnement :
 `docs/interface/README.md`, « Séquenceur ». Ces écrans suivent **déjà les tailles natives** (§ 2) :
 onglets, noms des potards et repères en 8 px, valeurs et preset en 16 px.
 
@@ -196,7 +199,8 @@ onglets, noms des potards et repères en 8 px, valeurs et preset en 16 px.
   - 2 onglets seulement, **STEP** et **SEQ** (actif : blanc, souligné en rose, halo) ;
   - à droite, l'**état** dans un cadre arrondi : **PLAY** (triangle et cadre en violet principal,
     halo), **STOP** (carré et cadre en violet secondaire sombre, texte secondaire), **REC** (rond et
-    cadre en rose, halo) ;
+    cadre en **violet principal, qui clignote** tant qu'on enregistre, ~2 fois par seconde ; décidé le
+    2026-12-21 : ni rose ni rouge, pas de pop-up) ;
   - sur STEP, à gauche de l'état, **4 repères** de 8 × 4 px (16 × 8 maquette) : la page de 16 pas
     affichée en violet principal, les autres pages de la boucle en violet secondaire, les pages hors
     de la boucle en `#2F0E47`.
@@ -214,11 +218,19 @@ onglets, noms des potards et repères en 8 px, valeurs et preset en 16 px.
   Case **violet principal** = début d'une note ; **violet secondaire** = suite d'une note tenue ;
   `#2F0E47` = pas vide dans la boucle ; case vide à bord `#2F0E47` = hors de la boucle (au-delà de LEN).
 - **Potards** : comme les autres pages (§ 3, « Potards »). STEP : STEP, NOTE, LONG, FLAG ; SEQ :
-  BPM, LEN, SWING, GATE. LEN ne prend que **8, 16, 32 ou 64** (4 crans).
+  BPM, LEN, SWING, GATE. LEN ne prend que **8, 16, 32 ou 64** (4 crans). FLAG affiche **NONE**, ACC,
+  SLD ou A+S.
 - **Barre du bas** : comme les autres pages, numéro de page `1/2` (STEP) ou `2/2` (SEQ).
-- **Pop-up REC** (proposition, **non validée**) : même cadre que le pop-up de preset, mais bord et
-  halo **rose**, `● { REC LIVE }` (ou REC STEP, REC OFF) en 16 px, une ligne d'explication en 8 px,
-  1 s. **À décider** : rose de la charte, ou un rouge (hors charte) plus parlant en live.
+- **Pop-up REC** : **abandonné** le 2026-12-21 (l'état REC qui clignote suffit).
+- **Pop-ups de commande** (décidés le 2026-12-21, même cadre que le pop-up de preset, 1 s) : `{ CLEAR ? }`
+  avec une barre de progression en dégradé violet secondaire → principal (REC + PLAY/STOP maintenus
+  1 s) ; `{ MONO }` / `{ POLY }` ; `{ TRANSPOSE +5 }` (OCT + ALGO).
+- **Pages ARP et SLICE** (décidées et dessinées dans la maquette le 2026-12-21, tailles natives) :
+  - **ARP** (bouton ARP) : un seul onglet, état `▶ ON` à droite ; en haut, les notes de l'arpège comme des
+    pas (une barre par note, le pas joué en blanc sur une colonne `#2F0E47`, pointillé d'octave) ; MODE,
+    RATE, OCT, GATE ; barre du bas `1/1` ;
+  - **SLICE** (FX, 2e appui) : l'onglet FX devient SLICE ; en haut, le motif sur 16 pas (pas ouvert = barre
+    pleine violet principal avec halo, pas fermé = petit carré `#2F0E47`) ; MODE, PAT, RATE, DEPTH ; `7/8`.
 
 ---
 

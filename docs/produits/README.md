@@ -57,8 +57,9 @@ repérer les écarts. Les numéros de page sont ceux imprimés en bas des pages 
 
 ### Écarts avec nos décisions (à garder en tête)
 - Le potard **ALGORITHM** : d'usine il choisit l'algorithme FM. Chez nous, il change le réglage
-  souligné. Le geste **OCT tenu + ALGORITHM = transposition** est à garder ou à décider.
-- Les touches OP1…GLO, MONO et POLY : chez nous, leur rôle n'est pas encore décidé.
+  souligné. Le geste **OCT tenu + ALGORITHM = transposition** est **gardé** (décidé le 2026-12-21).
+- Les touches OP1…OP6, MONO et POLY (décidé le 2026-12-21) : OP1 à OP6 = raccourcis vers les pages OSC, MOD,
+  MIX, FILT, ENV, LFO ; MONO et POLY = mode de voix du preset. GLO ouvre la page PRST.
 - **Séquenceur** (`docs/interface/README.md`, « Séquenceur ») : on garde celui de Felucca, sur une
   seule piste. Écarts avec l'usine :
   - jusqu'à **64 pas** (LEN 8, 16, 32 ou 64), au lieu de 16 ;

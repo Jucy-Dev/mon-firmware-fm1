@@ -11,11 +11,13 @@ The FM-1 is the only supported hardware target. This project does not provide, m
 ## Ce fork : firmware SFX (Psychollapse)
 
 Fork personnel de Felucca, en cours de développement : un firmware centré sur un seul moteur,
-**SFX** (bruitages pour le live), avec sa propre interface et sa banque de presets.
+**TOXIC** (bruitages pour le live : cris, acid, métal, FX, bitmask), avec sa propre interface et une banque
+de 193 presets. Le moteur est écrit et réglé à l'écoute ; il n'est pas encore branché dans le firmware.
 
 - [Interface : boutons et pages, avec les captures d'écran](docs/interface/README.md)
 - [Charte graphique](docs/charte-graphique.md)
-- [Structure du moteur SFX : chaîne du son et réglages, avec schémas](docs/sfx-structure.md)
+- [Structure du moteur TOXIC : chaîne du son par famille de sons, réglages, schémas](docs/sfx-structure.md)
+- [Journal des sessions](JOURNAL.md)
 
 Le reste de ce README est celui de Felucca, d'origine.
 

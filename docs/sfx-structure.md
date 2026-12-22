@@ -3,7 +3,13 @@
 > Le moteur s'appelle **TOXIC** depuis le 2026-12-18 (nom affiché). Le fichier `eng_sfx.c`, le prototype
 > `proto/sfx_*` et les noms internes `sfx_` gardent l'ancien nom.
 
-> **État : validée, et codée le 2026-12-18** dans `firmware/src/eng_sfx.c` (la spécification est reprise
+> **État au 2026-12-22, en bref** : moteur codé dans `firmware/src/eng_sfx.c`, **banque validée de 193
+> presets** (34 réglés à l'écoute + 159 générés puis triés), 5 formes d'onde (SAW, SQR, FM, NOISE, MASK),
+> 7 types de MOD (OFF, DROP, RISE, SIREN, RAND, OPEN, MORPH). Interface décidée (`docs/interface/README.md`).
+> **Pas encore branché dans le firmware** ni compilé pour le FM-1 : CPU et place en flash mesurés sur le Mac
+> seulement (§ 7). Les paragraphes suivants retracent les étapes.
+
+> **Structure validée, et codée le 2026-12-18** dans `firmware/src/eng_sfx.c` (la spécification est reprise
 > en tête du fichier). Prototype : `proto/sfx_run.sh`. Pas encore branché dans le firmware.
 > CRI, ACID HI et tous les anciens presets sonnent à l'octet près comme avant, sauf BELL et METAL (FM sans
 > feedback, voulu). Ordre des réglages EDIT retenu : E0..E3 = CUT RESO ENV DECAY (les potards HOME de
@@ -18,9 +24,21 @@
 > **MORPH**. 5 presets gardés : BITS, SCAN, DRIFT, VELVET, SHARDS (**34 presets** en tout) ; essayés puis
 > retirés : BIT ACID, BIT CRI, GLITCH, BITS HAUT. Les 29 presets d'avant sonnent à l'octet près comme avant.
 > Détail au § 2, H ; coût CPU au § 7.
+>
+> **Banque complétée à 200 presets le 2026-12-21, puis triée** : 166 presets **générés** (`proto/sfx_gen.c`), des variations
+> « aléatoires guidées » des 34 validés, famille par famille (A 22, B 25, C 20, D 20, E 22, F 15, G 17, H 25).
+> Chacun a passé des contrôles automatiques : il sonne, ne sature pas, garde un niveau et une brillance dans ceux
+> des presets validés, ne coûte pas plus de CPU que le preset validé le plus cher, et reste assez différent des
+> autres (empreinte spectrale). Ils sont rangés après les validés, entre les repères « presets générés » de
+> `eng_sfx.c` (`proto/sfx_gen_insert.py` les y recopie, et refuse maintenant d'écraser un bloc trié).
+> **Tri du 2026-12-21** : 146 gardés tels quels, 7 retirés (WAIL, STRIX, CALL, SOUR, RADAR, KLAXON, FUZZ),
+> 13 retouchés à la main d'après les remarques (COBALT, TITAN, CYMBAL, RAZOR, CORRODE, FIZZ, GRIND, PLINK, TING,
+> BOING, WIND, SPRAY, SHAKER), réécoutés et tous gardés. **Banque validée : 193 presets.** Taille estimée : ~50 o par preset, ~10 Kio
+> de flash (non mesurée).
 
 Objectif : remplacer les 13 « modes » de SFX par **un synthé à structure fixe**, qui correspond
-aux 8 pages de l'interface (OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST). Chaque page a 4 potards
+aux 8 pages de l'interface (OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST ; plus SLICE et ARP, réglages de la
+piste de Felucca, décidés le 2026-12-21). Chaque page a 4 potards
 (KNOB 1 à 4) et parfois des **réglages ALGO** : on les choisit avec SELECT et on les change avec
 ALGO (formes d'onde, type de filtre…).
 
@@ -97,8 +115,11 @@ Pourquoi cet ordre :
   variante d'ACID (ALGO, en LP seulement) et le mouvement (MOD) ;
 - **les réglages** de chaque étage.
 
-Le tableau suivant résume ce que chaque type de son fait de la chaîne. Les sections A à G détaillent
-ensuite chaque famille et donnent les réglages de ses presets, dans l'ordre de la chaîne.
+Le tableau suivant résume ce que chaque type de son fait de la chaîne. Les sections A à H détaillent
+ensuite chaque famille : **un schéma de son chemin dans la chaîne** (les étages entre parenthèses ne servent
+qu'à certains presets), puis les réglages de ses presets validés à l'écoute, dans l'ordre de la chaîne.
+Les 159 presets générés (`proto/sfx_gen.c`, triés le 2026-12-21) sont des variations de ces presets, rangées
+dans la même famille : ils suivent le même chemin, avec d'autres réglages (leurs valeurs : `eng_sfx.c`).
 
 | Type de son | OSC | FILTRE | Étages en plus, ou changés | Commande principale |
 |---|---|---|---|---|
@@ -123,10 +144,10 @@ ensuite chaque famille et donnent les réglages de ses presets, dans l'ordre de 
   C'est le cas de NOISE, RING, ROUGH, SCOOP et MOD.
 - **Toutes les voix sont POLY**, sauf celles marquées MONO.
 
-#### A. FM : BELL, METAL
+#### A. FM : BELL, METAL (+ 22 générés)
 
 ```
-OSC FM (porteuse + modulateur à RATIO × la note) → FILTRE LP ouvert → DRIVE → (RING) → AMPLI
+OSC FM (porteuse + modulateur à RATIO × la note) → FILTRE LP ouvert → DRIVE → (RING) → (ROUGH) → AMPLI
                  ^ indice FM = INDEX, qui descend avec l'enveloppe du filtre (ENV, DECAY) et suit la vélocité (ACCNT)
 ```
 
@@ -140,7 +161,7 @@ elle fait **baisser l'indice**, si bien que le son s'éteint en s'assombrissant,
 | BELL | FM, RATIO 3.5, INDEX 78 | — | ENV 127, DECAY ~730 ms, ACCNT 60 | ×4 | 0 110 0 105 | cloche claire qui s'éteint lentement |
 | METAL | FM, RATIO 1.41, INDEX 110, PITCH −4 | RING 70, ROUGH 20 | ENV 60, DECAY ~370 ms, ACCNT 30 | ×8,5 | 0 100 0 90 | tôle frappée, inharmonique, plus grave et plus longue |
 
-#### B. Cris (filtre BP) : CRI, SHRIEK, STRIDENT, SEC
+#### B. Cris (filtre BP) : CRI, SHRIEK, STRIDENT, SEC (+ 22 générés)
 
 ```
 OSC SAW ─(SCOOP)→ FILTRE BP résonant → DRIVE → (RING) → ROUGH → AMPLI
@@ -162,10 +183,10 @@ ACCNT et ALGO sont sans effet en BP : la vélocité est déjà dans le calcul du
 | STRIDENT | SAW, SCOOP 45 | — | ROUGH 90 | 104 127 70, ~93 ms | ×11 | 0 34 0 16 | le plus résonant |
 | SEC | SAW, PITCH +4, SCOOP 20 | — | RING 40, ROUGH 40 | 100 110 60, ~6 ms | ×14,75 | 0 10 0 4 | coup très court et métallique, sans réverbe |
 
-#### C. Acid (filtre LP) : ACID, ACID SQR, ACID HI, RING
+#### C. Acid (filtre LP) : ACID, ACID SQR, ACID HI, RING (+ 19 générés)
 
 ```
-OSC SAW/SQR → FILTRE LP 24 dB (1er étage résonant + 2e sans résonance) → DRIVE → (RING) → AMPLI
+OSC SAW/SQR ─(SCOOP)→ (MIX + bruit) → FILTRE LP 24 dB (1er étage résonant + 2e sans résonance) → DRIVE → (RING) → (ROUGH) → AMPLI
                ^ l'enveloppe SAUTE à 1 à chaque note et retombe : le filtre part de CUT et s'ouvre au-dessus
 ```
 
@@ -182,11 +203,37 @@ variante) multiplie le son par une sinusoïde à 1,5 × la note : métallique.
 | ACID HI | SAW | — | 90 127 70, ~30 ms, 90 | ×14,75 | 0 30 80 5 | **la référence du « cri » acid** : aigu, résonance à fond |
 | RING | SAW | RING 127 | comme ACID HI | ×14,75 | comme ACID HI | ACID HI métallique |
 
-#### D. Les variantes d'ACID (ALGO, en LP)
+#### D. Les variantes d'ACID (ALGO, en LP) : WOW, GROWL, VOWEL, CRUSH, SING, PING, WAH, COMB (+ 20 générés)
 
 Une variante change **l'intérieur** de l'étage FILTRE, et parfois ce qui suit. L'ordre général reste
 celui de la chaîne. Le **filtre doux** est un passe-bas sans résonance vers 8 kHz, placé après
-DRIVE : il enlève le grésillement de la saturation.
+DRIVE : il enlève le grésillement de la saturation. Le chemin de chaque variante, comparé à celui d'ACID
+(C) ; ce qui change est en MAJUSCULES entre crochets :
+
+```
+ACID    OSC → FILTRE LP (résonant + sans résonance) → DRIVE → AMPLI
+
+WOW     OSC → FILTRE LP ─────────────────────────────→ DRIVE → AMPLI
+                 ^ [CHARGE DES ACCENTS] : une bosse ouvre le filtre en plus sur les notes fortes rapprochées
+
+GROWL   OSC ─┬→ FILTRE LP ──────────────────────────→ DRIVE → AMPLI
+             └→ [L'ONDE MODULE LA FRÉQUENCE DU 1er FILTRE], à la vitesse du son (« filter FM »)
+
+VOWEL   OSC ─┬→ FILTRE LP ───────────────┬→ (+) → DRIVE → AMPLI
+             └→ [3e FILTRE BP, +1 octave] ┘   deux crêtes en parallèle : une voyelle
+
+CRUSH   OSC → FILTRE LP [FRÉQUENCE EN ESCALIER : 8 marches, relue tous les 3 blocs] → DRIVE → AMPLI
+
+SING    OSC → FILTRE LP [ACCORDÉ SUR LE 3e HARMONIQUE] → DRIVE [÷ 2] → [FILTRE DOUX] → AMPLI
+
+PING    OSC → FILTRE LP → DRIVE → [÷ 2 + RÉSONATEUR frappé à chaque note, +2 octaves] → [FILTRE DOUX] → AMPLI
+
+WAH     OSC → FILTRE LP [L'ENVELOPPE MONTE en ~15 ms au lieu de sauter] → DRIVE [÷ 4] → [FILTRE DOUX] → AMPLI
+
+COMB    OSC → FILTRE LP → [LIGNE À RETARD d'une période, rebouclée ×0,9 : une corde] → DRIVE [÷ 2] → [FILTRE DOUX] → AMPLI
+```
+
+RING (potard du MIX), NOISE et ROUGH peuvent s'ajouter à chacune, à leur place habituelle.
 
 | Variante | Ce qui change dans la chaîne | Preset (réglages) | Le son |
 |---|---|---|---|
@@ -202,10 +249,10 @@ DRIVE : il enlève le grésillement de la saturation.
 « Comme ACID HI » : SAW, CUT 90, RESO 127, ENV 70, DECAY ~30 ms, ACCNT 90, DRIVE 110, volume 0 30 80
 5. Seule la variante change, et le gain de DRIVE quand la variante le divise.
 
-#### E. FX de hauteur (MOD) : LASER, SIREN, BLIPS, RISER
+#### E. FX de hauteur (MOD) : LASER, SIREN, BLIPS, RISER (+ 20 générés)
 
 ```
-OSC ──→ FILTRE LP / HP → DRIVE → AMPLI
+OSC (SAW, SQR ou FM) → (MIX + bruit) → FILTRE LP / HP → DRIVE → AMPLI
  ^ hauteur = note + MOD (DROP, SIREN, RAND, RISE), recalculée à chaque bloc de 32 échantillons
 ```
 
@@ -220,10 +267,11 @@ Pour SIREN, SHAPE donne la forme : sinus, triangle ou carré. Pour RAND, il va d
 | BLIPS | SQR, PITCH +12 | **RAND** : une hauteur au hasard (0..24 demi-tons), ~17 fois par seconde, en marches | — | **HP** 70 60 60, ~42 ms | ×3,5 | 0 40 110 20 | bips de robot |
 | RISER | SAW | **RISE** : monte de ~37 demi-tons (3 octaves) en ~2,1 s, droite | bruit 127, onde 90 | LP 60 90 0 | ×4,75 | 20 60 120 60 | montée avant un drop |
 
-#### F. Bruit (filtre HP) : HISS
+#### F. Bruit : HISS (+ 14 générés)
 
 ```
-OSC NOISE (bruit blanc) → FILTRE HP résonant → DRIVE → ROUGH → AMPLI
+OSC NOISE (bruit blanc) → FILTRE HP résonant (ou LP, ou BP) → DRIVE → (ROUGH) → AMPLI
+                                    ^ (MOD OPEN : le filtre monte lentement, WIND)
 ```
 
 Sans oscillateur : du bruit blanc dans un passe-haut résonant, qui monte à chaque note (le son
@@ -234,7 +282,7 @@ moitié.
 |---|---|---|---|---|---|
 | HISS | ROUGH 60 | 96 100 60, ~20 ms | ×7,25 | 0 30 0 15 | souffle sifflant, court |
 
-#### G. Sweeps : WAH UP, WAH OPEN, REL UP, REL CRI, REL ZAP, REL OPEN
+#### G. Sweeps : WAH UP, WAH OPEN, REL UP, REL CRI, REL ZAP, REL OPEN (+ 17 générés)
 
 ```
 OSC SQR/SAW (+12) → FILTRE LP (WAH ou ACID) → DRIVE → (filtre doux en WAH) → AMPLI
@@ -255,8 +303,8 @@ Tous sont en MONO, une octave plus haut (PITCH 96).
 motif 1 `x.x.x…`, 1/32, synchronisé sur le tempo). Les REL sont validés **sans** : le découpage
 faisait « trop de vibration ». REL OPEN est gardé avec le découpage **complet** (DEPTH 100 %, un pas fermé =
 silence) ou **léger** (DEPTH 40 %, un pas fermé baisse le son à 60 %). Le SLICER est un réglage de la piste,
-pas du preset : un preset ne peut pas encore l'emporter avec lui. À décider avec l'interface : soit la piste se
-règle à la main, soit le preset propose un réglage du SLICER (un ajout au format des presets, donc à valider).
+pas du preset : un preset ne l'emporte pas avec lui. **Décidé le 2026-12-21** : il se règle à la main, sur
+la page **SLICE** (FX, 2e appui) ; le format des presets ne change pas.
 
 | Preset | Base | MOD | Quand | Durée du sweep | Volume A D S R | SLICER | État |
 |---|---|---|---|---|---|---|---|
@@ -267,11 +315,11 @@ règle à la main, soit le preset propose un réglage du SLICER (un ajout au for
 | REL ZAP | comme REL CRI | RISE +12 demi-tons, brusque | **au lâcher** | ~10 ms (presque un saut) | 0 60 90 50 | non | gardé |
 | REL OPEN | WAH (SQR, CUT 45) | OPEN +48 unités, brusque | **au lâcher** | ~134 ms | 0 60 90 50 | 1/32, complet **ou léger** | gardé (7e tour) ; sans découpage : retiré |
 
-#### H. Bitmask (onde MASK) : BITS, SCAN, DRIFT, VELVET, SHARDS
+#### H. Bitmask (onde MASK) : BITS, SCAN, DRIFT, VELVET, SHARDS (+ 25 générés)
 
 ```
-OSC MASK : sinusoïde coupée en 16 tranches, chaque tranche K F M R ou D (anti-DC) → FILTRE LP → DRIVE → AMPLI
-   ^ masque = MASK + SCAN x enveloppe du filtre + MOD MORPH (va-et-vient) + LFO (SHAPE)
+OSC MASK : sinusoïde en 16 tranches K F M R D → ANTI-DC → (MIX + bruit) → FILTRE LP → DRIVE → (RING) → AMPLI
+   ^ masque = MASK + SCAN × enveloppe du filtre + MOD MORPH (va-et-vient) + LFO (SHAPE)
 ```
 
 L'idée vient du **Kodamo MASK1 EX MK2** : une sinusoïde coupée en tranches, chaque tranche modifiée.
@@ -355,7 +403,7 @@ un simple mouvement de hauteur.
 
 **Notes répétées vite** (WAH UP, WAH OPEN ; voir § 2, G) : ce n'est pas MOD, c'est le **SLICER** de la piste de Felucca
 (GATE, motif 1 `x.x.x…`, 1/32), synchronisé sur le tempo, donc sur la boîte à rythmes par l'horloge MIDI.
-C'est un réglage de la piste, pas du preset : à prévoir dans l'interface (page FX ?).
+C'est un réglage de la piste, pas du preset : il aura sa page, **SLICE** (FX, 2e appui), décidée le 2026-12-21.
 
 ### MIX (EDIT, 1er appui)
 | | Réglage | Sens | Rangé dans |
@@ -403,8 +451,13 @@ nouveau code audio.
 | K3 | **DELAY** | Felucca P_DLY |
 | K4 | **REVERB** | Felucca P_REV |
 
+### SLICE (FX, 2e appui) et ARP (bouton ARP) : réglages de la piste (décidés le 2026-12-21)
+SLICE = le SLICER de Felucca (P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH) ; ARP = l'arpégiateur de Felucca (P_AMODE,
+P_ARATE, P_AOCT, P_AGATE). Ni l'un ni l'autre n'est dans le patch ni dans le preset. Détail :
+`docs/interface/README.md` (7b, 11).
+
 ### PRST (bouton GLO)
-VOLUME = P_LEVEL ; MODE = P_VOICE (MONO / POLY) ; SPREAD = P_SPRD ; TAG = octet du patch.
+VOLUME = P_LEVEL ; MODE = P_VOICE (MONO / POLY, aussi par les touches MONO et POLY) ; SPREAD = P_SPRD ; TAG = octet du patch.
 
 **Les 8 réglages EDIT :** SCOOP, AMOUNT, SPEED, ROUGH, CUTOFF, RESO, ENV, DECAY. Ce sont ceux qu'on
 tourne en jouant, ou qu'on veut piloter en MIDI. DRIVE, l'insert et les effets sont des réglages
@@ -436,11 +489,11 @@ Où elles vont :
 - les 8 autres sont les valeurs du réglage **ALGO** de la page FILT (nom choisi le 2026-12-18), plus
   ACID (aucune variante). Ne pas confondre avec le **potard** ALGO, qui change le réglage souligné.
 
-Les variantes ont été mises au point sur le filtre LP (acid). Avec BP ou HP, celles qui modifient
-le filtre lui-même (GROWL, SING) seront adaptées ou sans effet : à voir au moment de les coder.
+Les variantes ont été mises au point sur le filtre LP (acid). **Avec BP ou HP, ALGO est sans effet** : c'est
+ainsi que le moteur est codé (`sfx_render` ne lit la variante qu'en LP).
 
-**Idée retenue pour l'interface** : afficher l'algo du preset, en petit, à côté de son nom. Où et
-comment : à décider avec les écrans, car c'est un changement de la charte.
+Afficher l'algo du preset à côté de son nom : **non pour la v1** (décidé le 2026-12-21, l'écran est déjà
+chargé).
 
 ## 6. Vérification technique (skill « design-signal-processing-chain », adapté au FM-1)
 
@@ -458,8 +511,9 @@ comment : à décider avec les écrans, car c'est un changement de la charte.
   entend du « zipper ».
 - **Coût CPU et mémoire** : mesurés et calculés au § 7.
 - **Sauvegarde** : rien pour l'instant. Presets en ROM. Le patch sera rangé plus tard comme chez
-  FMini (dans la place du patch FM6 des projets et des presets) **seulement après ton accord**
-  (règles FLASH de `CLAUDE.md`).
+  FMini (dans la place du patch FM6 des projets et des presets, **sans changer le format**). **Accord de
+  principe donné le 2026-12-21** ; le détail (où exactement, ce que devient une ancienne sauvegarde, la
+  checklist des deux flashs) sera montré et validé avant d'écrire ce code (règles FLASH de `CLAUDE.md`).
 
 ## 7. Contrôle de cohérence (2026-12-18)
 

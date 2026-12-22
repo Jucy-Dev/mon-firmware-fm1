@@ -1057,6 +1057,175 @@ static const preset_t SFX_PRESETS[] = {
     {"DRIFT", {72, 0, 0, 40, 0, 0, 34, 14}, {30, 80, 110, 60}, 0, 0, FX(0, 0, 40, 50), PAT(5)},     /* nappe */
     {"VELVET", {68, 0, 90, 60, 0, 0, 0, 64}, {4, 70, 100, 45}, 0, 0, FX(0, 0, 40, 40), PAT(5)},     /* doux */
     {"SHARDS", {127, 0, 0, 40, 0, 0, 0, 64}, {0, 25, 0, 10}, 0, 0, FX(0, 0, 30, 30), PAT(5)},        /* éclats */
+    /* ---- presets générés (proto/sfx_gen.c) puis triés à l'écoute le 2026-12-21 : début ---- */
+    /* générés : A. FM / métal */
+    {"GONG", {127, 0, 104, 127, 0, 0, 0, 64}, {0, 73, 0, 85}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"ANVIL", {127, 0, 60, 90, 0, 20, 0, 64}, {0, 100, 0, 90}, 0, 0, FX(0, 30, 30, 60), PAT(5)},  /* de METAL */
+    {"CLANG", {127, 0, 127, 127, 0, 0, 0, 64}, {0, 101, 0, 105}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"TINK", {127, 0, 60, 104, 0, 35, 0, 64}, {0, 100, 0, 76}, 0, 0, FX(0, 30, 30, 60), PAT(5)},  /* de METAL */
+    {"CHIME", {127, 0, 127, 127, 0, 0, 0, 64}, {0, 122, 0, 105}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"RIVET", {127, 0, 127, 127, 0, 10, 0, 64}, {0, 110, 0, 85}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"BOLT", {127, 0, 127, 127, 0, 15, 0, 64}, {0, 41, 0, 105}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"STEEL", {127, 0, 127, 125, 0, 1, 0, 64}, {0, 98, 0, 86}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"CHROME", {127, 0, 83, 90, 0, 20, 0, 64}, {0, 100, 0, 37}, 0, 0, FX(0, 30, 30, 60), PAT(5)},  /* de METAL */
+    {"IRON", {127, 0, 127, 127, 0, 0, 0, 64}, {0, 98, 0, 42}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"BRASS", {127, 0, 113, 127, 0, 0, 0, 64}, {0, 127, 0, 31}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"ZINC", {127, 0, 96, 127, 0, 0, 0, 64}, {0, 120, 0, 38}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"COBALT", {127, 0, 110, 110, 0, 10, 0, 64}, {0, 110, 0, 80}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL ; retravaillé : grave, inharmonique (trop proche de ZINC) */
+    {"TITAN", {127, 0, 90, 100, 0, 25, 0, 64}, {0, 100, 0, 90}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL ; retravaillé : lourd et saturé, rapport 4, une quinte plus bas */
+    {"NICKEL", {127, 0, 114, 127, 0, 3, 0, 64}, {0, 96, 0, 105}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"FORGE", {127, 0, 60, 90, 0, 23, 0, 64}, {0, 51, 0, 51}, 0, 0, FX(0, 30, 30, 60), PAT(5)},  /* de METAL */
+    {"HAMMER", {127, 0, 80, 66, 0, 20, 0, 64}, {0, 55, 0, 37}, 0, 0, FX(0, 30, 30, 60), PAT(5)},  /* de METAL */
+    {"SPRING", {127, 0, 60, 90, 0, 23, 0, 64}, {0, 100, 0, 53}, 0, 0, FX(0, 30, 30, 60), PAT(5)},  /* de METAL */
+    {"PIPE", {127, 0, 127, 127, 0, 10, 0, 64}, {0, 102, 0, 42}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"TUBE", {127, 0, 127, 68, 0, 15, 0, 64}, {0, 72, 0, 105}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL */
+    {"CYMBAL", {85, 40, 0, 110, 0, 0, 0, 64}, {0, 110, 0, 90}, 0, 0, FX(0, 0, 25, 70), PAT(3)},  /* de BELL ; retravaillé : FM inharmonique (1.41) deux octaves plus haut, indice à fond, souffle, RING, filtre HP */
+    {"BLADE", {127, 0, 54, 90, 0, 20, 0, 64}, {0, 41, 0, 90}, 0, 0, FX(0, 30, 30, 60), PAT(5)},  /* de METAL */
+    /* générés : B. Cris */
+    {"HOWL", {95, 110, 90, 75, 95, 127, 0, 64}, {0, 48, 70, 5}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de CRI */
+    {"YELP", {109, 127, 70, 34, 45, 90, 0, 64}, {0, 49, 0, 19}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de STRIDENT */
+    {"SQUEAL", {100, 110, 60, 10, 12, 40, 0, 64}, {0, 26, 0, 31}, 0, 0, FX(0, 0, 15, 0), PAT(5)},  /* de SEC */
+    {"SCREECH", {95, 110, 56, 28, 4, 73, 0, 64}, {0, 26, 0, 14}, 0, 0, FX(0, 0, 30, 25), PAT(5)},  /* de SHRIEK */
+    {"CROW", {100, 110, 75, 65, 20, 40, 0, 64}, {0, 10, 0, 58}, 0, 0, FX(0, 0, 15, 0), PAT(5)},  /* de SEC */
+    {"HAWK", {102, 111, 53, 27, 58, 50, 0, 64}, {0, 17, 0, 59}, 0, 0, FX(0, 0, 30, 25), PAT(5)},  /* de SHRIEK */
+    {"GULL", {109, 121, 47, 45, 24, 90, 0, 64}, {0, 34, 0, 19}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de STRIDENT */
+    {"RAZOR", {105, 125, 70, 18, 60, 100, 32, 105}, {0, 25, 0, 10}, 0, 0, FX(0, 0, 30, 25), PAT(5)},  /* de SHRIEK ; retravaillé : une quinte plus haut, ROUGH, RING, et une chute d'une octave (MOD DROP) : trop proche de SCREECH */
+    {"SHRILL", {104, 123, 70, 45, 45, 90, 0, 64}, {0, 25, 0, 23}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de STRIDENT */
+    {"KEEN", {104, 127, 53, 45, 45, 90, 0, 64}, {0, 44, 0, 18}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de STRIDENT */
+    {"PIERCE", {108, 120, 50, 28, 20, 70, 0, 64}, {0, 15, 0, 13}, 0, 0, FX(0, 0, 30, 25), PAT(5)},  /* de SHRIEK */
+    {"NEEDLE", {99, 127, 70, 14, 45, 85, 0, 64}, {0, 57, 0, 16}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de STRIDENT */
+    {"SPIKE", {90, 110, 90, 75, 95, 76, 0, 64}, {0, 40, 70, 45}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de CRI */
+    {"FANG", {100, 110, 50, 40, 20, 50, 0, 64}, {0, 18, 0, 22}, 0, 0, FX(0, 0, 30, 25), PAT(5)},  /* de SHRIEK */
+    {"CLAW", {99, 120, 38, 67, 41, 60, 0, 64}, {0, 41, 0, 49}, 0, 0, FX(0, 0, 30, 25), PAT(5)},  /* de SHRIEK */
+    {"HARPY", {107, 113, 60, 9, 21, 37, 0, 64}, {0, 16, 0, 34}, 0, 0, FX(0, 0, 15, 0), PAT(5)},  /* de SEC */
+    {"GHOUL", {104, 127, 100, 45, 73, 90, 0, 64}, {0, 25, 0, 60}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de STRIDENT */
+    {"GARGLE", {94, 113, 90, 75, 95, 127, 0, 64}, {0, 40, 70, 27}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de CRI */
+    {"THROAT", {104, 127, 55, 45, 45, 35, 0, 64}, {0, 15, 0, 16}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de STRIDENT */
+    {"LUNGS", {90, 110, 93, 32, 95, 127, 0, 64}, {0, 23, 70, 35}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de CRI */
+    {"SHOUT", {90, 110, 96, 75, 20, 25, 0, 64}, {0, 40, 70, 21}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de CRI */
+    {"VOX", {100, 113, 50, 16, 20, 33, 0, 64}, {0, 18, 0, 20}, 0, 0, FX(0, 0, 30, 25), PAT(5)},  /* de SHRIEK */
+    /* générés : C. Acid */
+    {"SQUELCH", {68, 120, 92, 40, 0, 37, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    {"BUBBLE", {63, 122, 102, 35, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID SQR */
+    {"SLIME", {74, 127, 100, 35, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID SQR */
+    {"TOXIN", {60, 95, 71, 35, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID SQR */
+    {"VENOM", {47, 127, 90, 40, 0, 7, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    {"BILE", {74, 122, 110, 35, 0, 11, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID SQR */
+    {"CAUSTIC", {33, 127, 70, 23, 51, 19, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de ACID HI */
+    {"CORRODE", {55, 118, 95, 45, 0, 50, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de ACID HI ; retravaillé : sans SCOOP ni RING (« sonne mal »), carré grave, souffle, ROUGH */
+    {"ETCH", {108, 120, 85, 32, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    {"LEMON", {43, 111, 90, 26, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    {"VINEGAR", {32, 75, 55, 35, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID SQR */
+    {"BLEACH", {48, 115, 90, 40, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    {"HYDRA", {63, 120, 98, 40, 46, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    {"LIQUID", {90, 120, 42, 81, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de ACID HI */
+    {"GOO", {51, 120, 90, 29, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    {"OOZE", {33, 116, 105, 47, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID SQR */
+    {"FIZZ", {60, 120, 100, 30, 0, 0, 12, 110}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de ACID HI ; retravaillé : une octave plus haut, filtre moins fermé, enveloppe plus courte, bulles (bruit, MOD RAND rapide sur 4 demi-tons) */
+    {"NEON", {33, 127, 70, 25, 18, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de ACID HI */
+    {"LYSERG", {51, 87, 33, 24, 0, 0, 0, 64}, {0, 40, 90, 6}, 0, 0, FX(0, 0, 25, 20), PAT(5)},  /* de ACID */
+    /* générés : D. Variantes d'ACID */
+    {"QUACK", {50, 91, 114, 43, 0, 0, 0, 64}, {0, 60, 70, 20}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de WAH */
+    {"WOBBLE", {40, 60, 52, 97, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},  /* de PING */
+    {"YAWN", {90, 127, 67, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de SING */
+    {"MOUTH", {50, 100, 127, 100, 0, 0, 0, 64}, {0, 60, 70, 20}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de WAH */
+    {"TALK", {60, 110, 105, 33, 0, 0, 0, 64}, {0, 60, 80, 30}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de VOWEL */
+    {"GRIND", {65, 114, 110, 55, 0, 20, 0, 64}, {0, 60, 80, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de CRUSH ; retravaillé : une octave plus bas, moins de bruit et de saturation */
+    {"CHEW", {46, 89, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de SING */
+    {"PLINK", {50, 110, 100, 80, 0, 0, 0, 64}, {0, 60, 50, 20}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de VOWEL ; retravaillé : SUSTAIN 50, RELEASE 20 (un peu plus court) */
+    {"TING", {60, 113, 94, 32, 0, 0, 0, 64}, {0, 60, 80, 30}, 0, 0, FX(0, 0, 30, 10), PAT(5)},  /* de VOWEL ; retravaillé : moins de réverbe (30 -> 10) */
+    {"PLUCK", {40, 64, 48, 19, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},  /* de PING */
+    {"HARP", {90, 127, 70, 25, 0, 0, 0, 64}, {0, 30, 80, 5}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de SING */
+    {"STRING", {70, 60, 127, 23, 0, 40, 0, 64}, {0, 60, 80, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de CRUSH */
+    {"CHOIR", {94, 60, 40, 20, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},  /* de PING */
+    {"CHANT", {83, 90, 98, 80, 0, 0, 0, 64}, {0, 60, 80, 30}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de VOWEL */
+    {"DUCK", {67, 60, 46, 20, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},  /* de PING */
+    {"FROG", {40, 71, 40, 27, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},  /* de PING */
+    {"BURP", {40, 60, 40, 20, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},  /* de PING */
+    {"GULP", {50, 111, 120, 70, 0, 0, 0, 64}, {0, 60, 70, 20}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de WAH */
+    {"MUNCH", {50, 100, 48, 100, 0, 0, 0, 64}, {0, 60, 70, 20}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de WAH */
+    {"SPIT", {40, 60, 40, 59, 0, 0, 0, 64}, {0, 30, 0, 10}, 0, 0, FX(0, 0, 50, 30), PAT(5)},  /* de PING */
+    /* générés : E. FX de hauteur */
+    {"ZAP", {120, 50, 0, 64, 0, 0, 57, 84}, {10, 60, 110, 40}, 0, 0, FX(0, 0, 25, 40), PAT(5)},  /* de SIREN */
+    {"PEW", {68, 37, 0, 64, 0, 0, 32, 73}, {10, 60, 110, 40}, 0, 0, FX(0, 0, 25, 40), PAT(5)},  /* de SIREN */
+    {"PIOU", {50, 77, 40, 30, 0, 0, 127, 100}, {0, 40, 0, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de LASER */
+    {"BLASTER", {70, 69, 60, 30, 0, 0, 64, 120}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"PHASER", {105, 49, 40, 30, 0, 0, 127, 125}, {0, 40, 0, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de LASER */
+    {"UFO", {69, 31, 60, 30, 0, 0, 64, 95}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"SONAR", {79, 60, 60, 30, 0, 0, 84, 108}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"ALARM", {112, 58, 0, 64, 0, 0, 114, 45}, {10, 60, 110, 40}, 0, 0, FX(0, 0, 25, 40), PAT(5)},  /* de SIREN */
+    {"BEEP", {103, 70, 40, 30, 0, 0, 127, 92}, {0, 40, 0, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de LASER */
+    {"BLEEP", {100, 35, 0, 64, 0, 0, 32, 60}, {10, 60, 110, 40}, 0, 0, FX(0, 0, 25, 40), PAT(5)},  /* de SIREN */
+    {"CHIRP", {100, 70, 40, 30, 0, 0, 115, 84}, {0, 40, 0, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de LASER */
+    {"TWEET", {70, 60, 60, 30, 0, 0, 109, 105}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"DROID", {112, 50, 0, 64, 0, 0, 48, 90}, {10, 60, 110, 40}, 0, 0, FX(0, 0, 25, 40), PAT(5)},  /* de SIREN */
+    {"ROBOT", {70, 49, 60, 30, 0, 0, 64, 100}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"WARP", {70, 60, 60, 30, 0, 0, 64, 87}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"BOING", {102, 50, 40, 30, 0, 0, 127, 94}, {0, 40, 0, 20}, 0, 0, FX(0, 0, 30, 20), PAT(5)},  /* de LASER ; retravaillé : chute un peu plus lente (SPEED 100 -> 94, ~135 -> ~200 ms) */
+    {"ZIP", {70, 67, 60, 30, 0, 0, 64, 105}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"ZOOM", {70, 60, 60, 30, 0, 0, 64, 113}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"ROCKET", {70, 60, 60, 30, 0, 0, 64, 100}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    {"METEOR", {70, 60, 60, 30, 0, 0, 64, 105}, {0, 40, 110, 20}, 0, 0, FX(0, 0, 35, 25), PAT(5)},  /* de BLIPS */
+    /* générés : F. Bruit */
+    {"STEAM", {110, 113, 60, 20, 0, 60, 0, 64}, {0, 46, 24, 15}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"WIND", {80, 90, 0, 20, 0, 0, 50, 20}, {70, 53, 110, 80}, 0, 0, FX(0, 0, 25, 40), PAT(5)},  /* de HISS ; retravaillé : « plus venteux, lisse » : LP résonant, sans ROUGH, attaque et relâchement lents, le filtre monte en ~2 s (OPEN) */
+    {"STORM", {96, 100, 52, 20, 0, 82, 0, 64}, {0, 88, 0, 12}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"RAIN", {96, 100, 59, 12, 0, 60, 0, 64}, {0, 30, 1, 15}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"SURF", {96, 107, 60, 20, 0, 57, 0, 64}, {0, 50, 0, 15}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"SPRAY", {115, 30, 60, 15, 0, 0, 0, 64}, {0, 60, 0, 20}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS ; retravaillé : filtre BP haut et peu résonant, sans ROUGH (trop proche de SURF) */
+    {"SAND", {96, 109, 60, 24, 0, 60, 0, 64}, {0, 30, 6, 36}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"DUST", {91, 100, 60, 13, 0, 60, 0, 64}, {0, 64, 0, 23}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"ASH", {98, 100, 60, 34, 0, 76, 0, 64}, {0, 90, 0, 51}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"STATIC", {96, 100, 60, 20, 0, 60, 0, 64}, {0, 30, 18, 15}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"RADIO", {90, 109, 60, 20, 0, 54, 0, 64}, {0, 43, 0, 29}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"VINYL", {81, 46, 85, 20, 0, 60, 0, 64}, {0, 14, 0, 15}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"BREATH", {96, 93, 60, 20, 0, 60, 0, 64}, {0, 53, 0, 17}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS */
+    {"SHAKER", {82, 60, 60, 20, 0, 0, 0, 64}, {0, 20, 0, 10}, 0, 0, FX(0, 0, 25, 30), PAT(5)},  /* de HISS ; retravaillé : très court, filtre HP, sans ROUGH (identique à BREATH) */
+    /* générés : G. Sweeps */
+    {"LIFT", {51, 110, 127, 100, 0, 0, 48, 103}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL OPEN */
+    {"CLIMB", {70, 105, 127, 100, 0, 0, 47, 100}, {0, 60, 90, 10}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de WAH UP */
+    {"SOAR", {90, 127, 70, 25, 0, 0, 31, 120}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL ZAP */
+    {"SURGE", {40, 110, 127, 100, 0, 0, 127, 100}, {0, 60, 90, 10}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de WAH OPEN */
+    {"RUSH", {51, 127, 70, 25, 0, 0, 32, 121}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL ZAP */
+    {"FLARE", {40, 110, 127, 100, 0, 0, 48, 92}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL OPEN */
+    {"BURST", {45, 110, 127, 100, 0, 0, 48, 100}, {0, 60, 90, 10}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de WAH OPEN */
+    {"LAUNCH", {61, 105, 127, 100, 0, 0, 33, 100}, {0, 60, 90, 10}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de WAH UP */
+    {"UPLIFT", {69, 127, 70, 25, 0, 0, 32, 112}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL CRI */
+    {"ASCEND", {43, 127, 70, 25, 0, 0, 31, 115}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL ZAP */
+    {"TAKEOFF", {68, 127, 70, 25, 0, 0, 39, 121}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL ZAP */
+    {"SPRINT", {40, 110, 127, 100, 0, 0, 127, 100}, {0, 60, 90, 10}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de WAH OPEN */
+    {"ESCAPE", {46, 127, 70, 25, 0, 0, 32, 97}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL CRI */
+    {"FLEE", {67, 127, 70, 25, 0, 0, 30, 105}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL CRI */
+    {"JUMP", {40, 105, 127, 100, 0, 0, 17, 112}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL UP */
+    {"LEAP", {40, 110, 127, 100, 0, 0, 48, 100}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL OPEN */
+    {"VAULT", {73, 127, 70, 25, 0, 0, 37, 109}, {0, 60, 90, 50}, 0, 1, FX(0, 0, 30, 25), PAT(5)},  /* de REL ZAP */
+    /* générés : H. Bitmask */
+    {"PIXEL", {93, 0, 0, 40, 0, 0, 38, 7}, {12, 60, 110, 55}, 0, 0, FX(0, 0, 35, 40), PAT(5)},  /* de SCAN */
+    {"BYTE", {127, 0, 0, 40, 0, 0, 10, 45}, {0, 25, 0, 10}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"NIBBLE", {127, 0, 19, 40, 0, 0, 10, 45}, {0, 25, 0, 10}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"CHIP", {125, 0, 0, 40, 0, 0, 10, 45}, {0, 25, 0, 73}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"MOSAIC", {104, 0, 0, 40, 0, 0, 37, 18}, {12, 60, 110, 36}, 0, 0, FX(0, 0, 35, 40), PAT(5)},  /* de SCAN */
+    {"GRID", {68, 0, 98, 60, 0, 0, 10, 45}, {3, 70, 100, 45}, 0, 0, FX(0, 0, 40, 40), PAT(5)},  /* de VELVET */
+    {"PRISM", {90, 0, 0, 40, 0, 0, 50, 37}, {12, 60, 110, 55}, 0, 0, FX(0, 0, 35, 40), PAT(5)},  /* de SCAN */
+    {"CRYSTAL", {120, 0, 0, 40, 0, 0, 34, 12}, {20, 80, 110, 71}, 0, 0, FX(0, 0, 40, 50), PAT(5)},  /* de DRIFT */
+    {"GLASS", {60, 0, 90, 60, 0, 0, 14, 10}, {4, 70, 100, 54}, 0, 0, FX(0, 0, 40, 40), PAT(5)},  /* de VELVET */
+    {"FROST", {80, 0, 0, 40, 0, 0, 50, 29}, {21, 60, 100, 14}, 0, 0, FX(0, 0, 35, 40), PAT(5)},  /* de BITS */
+    {"ICE", {89, 0, 90, 60, 0, 0, 10, 45}, {4, 70, 100, 35}, 0, 0, FX(0, 0, 40, 40), PAT(5)},  /* de VELVET */
+    {"MIST", {68, 0, 90, 60, 0, 0, 10, 45}, {4, 70, 100, 31}, 0, 0, FX(0, 0, 40, 40), PAT(5)},  /* de VELVET */
+    {"HAZE", {68, 0, 38, 60, 0, 0, 26, 15}, {5, 70, 100, 45}, 0, 0, FX(0, 0, 40, 40), PAT(5)},  /* de VELVET */
+    {"HALO", {122, 0, 0, 40, 0, 0, 61, 33}, {39, 60, 110, 55}, 0, 0, FX(0, 0, 35, 40), PAT(5)},  /* de SCAN */
+    {"AURA", {68, 0, 0, 40, 0, 0, 10, 45}, {10, 25, 0, 42}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"DREAM", {90, 0, 0, 40, 0, 0, 10, 45}, {32, 25, 0, 10}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"CLOUD", {61, 0, 90, 60, 0, 0, 10, 45}, {5, 70, 100, 28}, 0, 0, FX(0, 0, 40, 40), PAT(5)},  /* de VELVET */
+    {"SILK", {93, 0, 85, 40, 0, 0, 35, 14}, {30, 80, 110, 60}, 0, 0, FX(0, 0, 40, 50), PAT(5)},  /* de DRIFT */
+    {"SATIN", {110, 0, 33, 40, 0, 0, 61, 14}, {7, 60, 110, 55}, 0, 0, FX(0, 0, 35, 40), PAT(5)},  /* de SCAN */
+    {"FLUTE", {112, 0, 0, 40, 0, 0, 13, 45}, {8, 25, 0, 31}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"ORGAN", {76, 0, 0, 40, 0, 0, 62, 45}, {9, 25, 0, 10}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"REED", {110, 0, 0, 40, 0, 0, 63, 19}, {6, 60, 110, 55}, 0, 0, FX(0, 0, 35, 40), PAT(5)},  /* de SCAN */
+    {"OBOE", {65, 0, 84, 40, 0, 0, 34, 14}, {31, 80, 110, 34}, 0, 0, FX(0, 0, 40, 50), PAT(5)},  /* de DRIFT */
+    {"CELESTE", {120, 0, 0, 40, 0, 0, 10, 45}, {31, 25, 0, 79}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    {"TEMPLE", {91, 0, 32, 40, 0, 0, 46, 45}, {0, 25, 0, 62}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
+    /* ---- presets générés : fin ---- */
 };
 
 /*                  wave       PITCH FINE RATIO IDX  MOD            SHAPE OSC NOISE RING FILT    ACCNT ALGO       DRIVE TAG */
@@ -1099,6 +1268,175 @@ static const sfx_patch_t SFX_PATCHES[] = {
     SFX_PATCH(SFX_MASK, 32, 64, 18, 0, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 0, SFX_ACID, 6, SFX_TAG_FX),       /* DRIFT */
     SFX_PATCH(SFX_MASK, 32, 64, 19, 40, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX),       /* VELVET */
     SFX_PATCH(SFX_MASK, 88, 64, 15, 0, SFX_MOD_OFF, 64, 127, 0, 50, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL),  /* SHARDS */
+    /* ---- presets générés (proto/sfx_gen.c) puis triés à l'écoute le 2026-12-21 : début ---- */
+    /* générés : A. FM / métal */
+    SFX_PATCH_DL(SFX_FM, 96, 64, 3, 78, SFX_MOD_OFF, 64, 127, 0, 32, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL, 0),  /* GONG */
+    SFX_PATCH_DL(SFX_FM, 52, 64, 11, 110, SFX_MOD_OFF, 64, 127, 0, 57, SFX_LP, 30, SFX_ACID, 60, SFX_TAG_METAL, 0),  /* ANVIL */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 15, 78, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 15, SFX_TAG_METAL, 0),  /* CLANG */
+    SFX_PATCH_DL(SFX_FM, 96, 64, 12, 110, SFX_MOD_OFF, 64, 127, 0, 43, SFX_LP, 30, SFX_ACID, 60, SFX_TAG_METAL, 0),  /* TINK */
+    SFX_PATCH_DL(SFX_FM, 96, 64, 6, 68, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 0, SFX_TAG_METAL, 0),  /* CHIME */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 13, 78, SFX_MOD_OFF, 64, 127, 0, 20, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL, 0),  /* RIVET */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 6, 73, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL, 0),  /* BOLT */
+    SFX_PATCH_DL(SFX_FM, 96, 64, 11, 87, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL, 0),  /* STEEL */
+    SFX_PATCH_DL(SFX_FM, 52, 64, 5, 110, SFX_MOD_OFF, 64, 127, 0, 70, SFX_LP, 30, SFX_ACID, 60, SFX_TAG_METAL, 0),  /* CHROME */
+    SFX_PATCH_DL(SFX_FM, 83, 64, 0, 89, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 55, SFX_TAG_METAL, 0),  /* IRON */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 2, 57, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL, 0),  /* BRASS */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 6, 59, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL, 0),  /* ZINC */
+    SFX_PATCH_DL(SFX_FM, 32, 64, 10, 90, SFX_MOD_OFF, 64, 127, 0, 40, SFX_LP, 60, SFX_ACID, 30, SFX_TAG_METAL, 0),  /* COBALT */
+    SFX_PATCH_DL(SFX_FM, 45, 64, 7, 80, SFX_MOD_OFF, 64, 127, 0, 30, SFX_LP, 60, SFX_ACID, 90, SFX_TAG_METAL, 0),  /* TITAN */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 0, 78, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 6, SFX_TAG_METAL, 0),  /* NICKEL */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 15, 66, SFX_MOD_OFF, 64, 127, 0, 61, SFX_LP, 30, SFX_ACID, 60, SFX_TAG_METAL, 0),  /* FORGE */
+    SFX_PATCH_DL(SFX_FM, 83, 64, 1, 113, SFX_MOD_OFF, 64, 127, 0, 70, SFX_LP, 30, SFX_ACID, 60, SFX_TAG_METAL, 0),  /* HAMMER */
+    SFX_PATCH_DL(SFX_FM, 52, 64, 0, 110, SFX_MOD_OFF, 64, 127, 0, 70, SFX_LP, 30, SFX_ACID, 60, SFX_TAG_METAL, 0),  /* SPRING */
+    SFX_PATCH_DL(SFX_FM, 64, 64, 13, 78, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 24, SFX_TAG_METAL, 0),  /* PIPE */
+    SFX_PATCH_DL(SFX_FM, 83, 64, 14, 83, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 60, SFX_ACID, 8, SFX_TAG_METAL, 0),  /* TUBE */
+    SFX_PATCH_DL(SFX_FM, 127, 64, 15, 127, SFX_MOD_OFF, 64, 127, 50, 90, SFX_HP, 60, SFX_ACID, 30, SFX_TAG_METAL, 0),  /* CYMBAL */
+    SFX_PATCH_DL(SFX_FM, 52, 64, 9, 110, SFX_MOD_OFF, 64, 127, 0, 51, SFX_LP, 30, SFX_ACID, 54, SFX_TAG_METAL, 0),  /* BLADE */
+    /* générés : B. Cris */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI, 0),  /* HOWL */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI, 0),  /* YELP */
+    SFX_PATCH_DL(SFX_SAW, 76, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 40, SFX_BP, 64, SFX_ACID, 65, SFX_TAG_CRI, 0),  /* SQUEAL */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 110, SFX_TAG_CRI, 0),  /* SCREECH */
+    SFX_PATCH_DL(SFX_SAW, 76, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 40, SFX_BP, 64, SFX_ACID, 120, SFX_TAG_CRI, 0),  /* CROW */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 44, SFX_BP, 64, SFX_ACID, 72, SFX_TAG_CRI, 0),  /* HAWK */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 49, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI, 0),  /* GULL */
+    SFX_PATCH_DL(SFX_SAW, 83, 64, 1, 64, SFX_MOD_DROP, 40, 127, 0, 50, SFX_BP, 64, SFX_ACID, 118, SFX_TAG_CRI, 0),  /* RAZOR */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI, 0),  /* SHRILL */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 68, SFX_TAG_CRI, 0),  /* KEEN */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 110, SFX_TAG_CRI, 0),  /* PIERCE */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 72, SFX_TAG_CRI, 0),  /* NEEDLE */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI, 0),  /* SPIKE */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 109, SFX_TAG_CRI, 0),  /* FANG */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 110, SFX_TAG_CRI, 0),  /* CLAW */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 39, SFX_BP, 64, SFX_ACID, 102, SFX_TAG_CRI, 0),  /* HARPY */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 101, SFX_TAG_CRI, 0),  /* GHOUL */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI, 0),  /* GARGLE */
+    SFX_PATCH_DL(SFX_SAW, 78, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 15, SFX_BP, 64, SFX_ACID, 90, SFX_TAG_CRI, 0),  /* THROAT */
+    SFX_PATCH_DL(SFX_SAW, 83, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 80, SFX_TAG_CRI, 0),  /* LUNGS */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 89, SFX_TAG_CRI, 0),  /* SHOUT */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 10, SFX_BP, 64, SFX_ACID, 110, SFX_TAG_CRI, 0),  /* VOX */
+    /* générés : C. Acid */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 5, 0, SFX_LP, 63, SFX_ACID, 68, SFX_TAG_ACID, 0),  /* SQUELCH */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 68, SFX_ACID, 90, SFX_TAG_ACID, 0),  /* BUBBLE */
+    SFX_PATCH_DL(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 7, 0, SFX_LP, 80, SFX_ACID, 90, SFX_TAG_ACID, 0),  /* SLIME */
+    SFX_PATCH_DL(SFX_SQR, 50, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 110, SFX_ACID, 90, SFX_TAG_ACID, 0),  /* TOXIN */
+    SFX_PATCH_DL(SFX_SAW, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 9, 0, SFX_LP, 80, SFX_ACID, 72, SFX_TAG_ACID, 0),  /* VENOM */
+    SFX_PATCH_DL(SFX_SQR, 83, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 80, SFX_ACID, 75, SFX_TAG_ACID, 0),  /* BILE */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 14, SFX_LP, 35, SFX_ACID, 91, SFX_TAG_ACID, 0),  /* CAUSTIC */
+    SFX_PATCH_DL(SFX_SQR, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 15, 0, SFX_LP, 95, SFX_ACID, 110, SFX_TAG_ACID, 0),  /* CORRODE */
+    SFX_PATCH_DL(SFX_SQR, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 61, SFX_ACID, 57, SFX_TAG_ACID, 0),  /* ETCH */
+    SFX_PATCH_DL(SFX_SAW, 50, 64, 1, 64, SFX_MOD_OFF, 64, 127, 7, 4, SFX_LP, 85, SFX_ACID, 37, SFX_TAG_ACID, 0),  /* LEMON */
+    SFX_PATCH_DL(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 80, SFX_ACID, 41, SFX_TAG_ACID, 0),  /* VINEGAR */
+    SFX_PATCH_DL(SFX_SAW, 78, 64, 1, 64, SFX_MOD_OFF, 64, 127, 10, 0, SFX_LP, 80, SFX_ACID, 75, SFX_TAG_ACID, 0),  /* BLEACH */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 3, 0, SFX_LP, 84, SFX_ACID, 60, SFX_TAG_ACID, 0),  /* HYDRA */
+    SFX_PATCH_DL(SFX_SAW, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_ACID, 88, SFX_TAG_ACID, 0),  /* LIQUID */
+    SFX_PATCH_DL(SFX_SAW, 83, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 80, SFX_ACID, 57, SFX_TAG_ACID, 0),  /* GOO */
+    SFX_PATCH_DL(SFX_SQR, 83, 64, 1, 64, SFX_MOD_OFF, 64, 127, 2, 16, SFX_LP, 84, SFX_ACID, 90, SFX_TAG_ACID, 0),  /* OOZE */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RAND, 127, 127, 40, 0, SFX_LP, 80, SFX_ACID, 90, SFX_TAG_ACID, 0),  /* FIZZ */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 12, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_ACID, 0),  /* NEON */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 80, SFX_ACID, 60, SFX_TAG_ACID, 0),  /* LYSERG */
+    /* générés : D. Variantes d'ACID */
+    SFX_PATCH_DL(SFX_SQR, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 110, SFX_TAG_ACID, 0),  /* QUACK */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 103, SFX_TAG_ACID, 0),  /* WOBBLE */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_ACID, 0),  /* YAWN */
+    SFX_PATCH_DL(SFX_SQR, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_WAH, 65, SFX_TAG_ACID, 0),  /* MOUTH */
+    SFX_PATCH_DL(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 100, SFX_SING, 111, SFX_TAG_ACID, 0),  /* TALK */
+    SFX_PATCH_DL(SFX_SQR, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 10, 0, SFX_LP, 90, SFX_GROWL, 100, SFX_TAG_ACID, 0),  /* GRIND */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 110, SFX_TAG_ACID, 0),  /* CHEW */
+    SFX_PATCH_DL(SFX_SQR, 45, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 100, SFX_VOWEL, 75, SFX_TAG_ACID, 0),  /* PLINK */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 100, SFX_VOWEL, 91, SFX_TAG_ACID, 0),  /* TING */
+    SFX_PATCH_DL(SFX_SAW, 45, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 60, SFX_TAG_ACID, 0),  /* PLUCK */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_SING, 110, SFX_TAG_ACID, 0),  /* HARP */
+    SFX_PATCH_DL(SFX_SQR, 83, 64, 1, 64, SFX_MOD_OFF, 64, 127, 30, 0, SFX_LP, 90, SFX_CRUSH, 127, SFX_TAG_ACID, 0),  /* STRING */
+    SFX_PATCH_DL(SFX_SQR, 83, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 60, SFX_TAG_ACID, 0),  /* CHOIR */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 100, SFX_VOWEL, 80, SFX_TAG_ACID, 0),  /* CHANT */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 70, SFX_TAG_ACID, 0),  /* DUCK */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_GROWL, 116, SFX_TAG_ACID, 0),  /* FROG */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_PING, 78, SFX_TAG_ACID, 0),  /* BURP */
+    SFX_PATCH_DL(SFX_SQR, 83, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_WAH, 54, SFX_TAG_ACID, 0),  /* GULP */
+    SFX_PATCH_DL(SFX_SQR, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_WAH, 59, SFX_TAG_ACID, 0),  /* MUNCH */
+    SFX_PATCH_DL(SFX_SAW, 32, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 90, SFX_COMB, 60, SFX_TAG_ACID, 0),  /* SPIT */
+    /* générés : E. FX de hauteur */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_RAND, 113, 127, 10, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_FX, 0),  /* ZAP */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_SIREN, 3, 127, 0, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_FX, 0),  /* PEW */
+    SFX_PATCH_DL(SFX_SQR, 64, 64, 1, 64, SFX_MOD_DROP, 65, 127, 21, 0, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_FX, 0),  /* PIOU */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 47, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* BLASTER */
+    SFX_PATCH_DL(SFX_SQR, 64, 64, 1, 64, SFX_MOD_RAND, 0, 127, 0, 0, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_FX, 0),  /* PHASER */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RAND, 117, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* UFO */
+    SFX_PATCH_DL(SFX_FM, 127, 64, 1, 64, SFX_MOD_RISE, 127, 127, 3, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* SONAR */
+    SFX_PATCH_DL(SFX_SAW, 64, 64, 1, 64, SFX_MOD_SIREN, 0, 127, 0, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_FX, 0),  /* ALARM */
+    SFX_PATCH_DL(SFX_FM, 114, 64, 1, 64, SFX_MOD_DROP, 20, 127, 32, 0, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_FX, 0),  /* BEEP */
+    SFX_PATCH_DL(SFX_SQR, 64, 64, 1, 64, SFX_MOD_SIREN, 52, 127, 0, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_FX, 0),  /* BLEEP */
+    SFX_PATCH_DL(SFX_SQR, 114, 64, 1, 64, SFX_MOD_DROP, 16, 127, 0, 0, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_FX, 0),  /* CHIRP */
+    SFX_PATCH_DL(SFX_SQR, 83, 64, 1, 64, SFX_MOD_RAND, 127, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* TWEET */
+    SFX_PATCH_DL(SFX_SAW, 127, 64, 1, 64, SFX_MOD_SIREN, 112, 127, 17, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_FX, 0),  /* DROID */
+    SFX_PATCH_DL(SFX_SQR, 127, 64, 1, 64, SFX_MOD_DROP, 127, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* ROBOT */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_SIREN, 127, 127, 15, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* WARP */
+    SFX_PATCH_DL(SFX_SQR, 127, 64, 1, 64, SFX_MOD_DROP, 19, 127, 38, 0, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_FX, 0),  /* BOING */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RAND, 127, 127, 19, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* ZIP */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_DROP, 127, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* ZOOM */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RAND, 92, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* ROCKET */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RAND, 127, 127, 0, 0, SFX_HP, 64, SFX_ACID, 20, SFX_TAG_FX, 0),  /* METEOR */
+    /* générés : F. Bruit */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 64, SFX_ACID, 50, SFX_TAG_NOISE, 0),  /* STEAM */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OPEN, 64, 127, 0, 0, SFX_LP, 64, SFX_ACID, 30, SFX_TAG_NOISE, 0),  /* WIND */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 50, SFX_TAG_NOISE, 0),  /* STORM */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 64, SFX_ACID, 50, SFX_TAG_NOISE, 0),  /* RAIN */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 50, SFX_TAG_NOISE, 0),  /* SURF */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_BP, 64, SFX_ACID, 70, SFX_TAG_NOISE, 0),  /* SPRAY */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 64, SFX_TAG_NOISE, 0),  /* SAND */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 61, SFX_TAG_NOISE, 0),  /* DUST */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 46, SFX_TAG_NOISE, 0),  /* ASH */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 64, SFX_ACID, 90, SFX_TAG_NOISE, 0),  /* STATIC */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 50, SFX_TAG_NOISE, 0),  /* RADIO */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 64, SFX_ACID, 67, SFX_TAG_NOISE, 0),  /* VINYL */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 64, SFX_ACID, 50, SFX_TAG_NOISE, 0),  /* BREATH */
+    SFX_PATCH_DL(SFX_NOISE, 64, 64, 1, 64, SFX_MOD_OFF, 64, 127, 0, 0, SFX_HP, 64, SFX_ACID, 60, SFX_TAG_NOISE, 0),  /* SHAKER */
+    /* générés : G. Sweeps */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 88, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 127),  /* LIFT */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 127),  /* CLIMB */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_FX, 76),  /* SOAR */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OPEN, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 127),  /* SURGE */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_FX, 127),  /* RUSH */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 101, 127, 0, 0, SFX_LP, 90, SFX_WAH, 103, SFX_TAG_FX, 63),  /* FLARE */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_WAH, 101, SFX_TAG_FX, 76),  /* BURST */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 104, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 56),  /* LAUNCH */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_FX, 127),  /* UPLIFT */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 85, 127, 0, 0, SFX_LP, 90, SFX_ACID, 111, SFX_TAG_FX, 127),  /* ASCEND */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 61, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_FX, 127),  /* TAKEOFF */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_OPEN, 66, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 82),  /* SPRINT */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_ACID, 100, SFX_TAG_FX, 82),  /* ESCAPE */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 100, 127, 0, 0, SFX_LP, 90, SFX_ACID, 117, SFX_TAG_FX, 76),  /* FLEE */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 110, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 71),  /* JUMP */
+    SFX_PATCH_DL(SFX_SQR, 96, 64, 1, 64, SFX_MOD_RISE, 91, 127, 0, 0, SFX_LP, 90, SFX_WAH, 110, SFX_TAG_FX, 127),  /* LEAP */
+    SFX_PATCH_DL(SFX_SAW, 96, 64, 1, 64, SFX_MOD_RISE, 83, 127, 0, 0, SFX_LP, 90, SFX_ACID, 110, SFX_TAG_FX, 98),  /* VAULT */
+    /* générés : H. Bitmask */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 11, 0, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* PIXEL */
+    SFX_PATCH_DL(SFX_MASK, 96, 64, 18, 0, SFX_MOD_OFF, 64, 127, 0, 50, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* BYTE */
+    SFX_PATCH_DL(SFX_MASK, 88, 64, 15, 0, SFX_MOD_OFF, 64, 127, 7, 28, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* NIBBLE */
+    SFX_PATCH_DL(SFX_MASK, 88, 64, 15, 56, SFX_MOD_OFF, 64, 127, 0, 45, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* CHIP */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 6, 48, SFX_MOD_MORPH, 0, 127, 8, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* MOSAIC */
+    SFX_PATCH_DL(SFX_MASK, 45, 64, 10, 40, SFX_MOD_OFF, 64, 127, 0, 58, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* GRID */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 0, 0, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* PRISM */
+    SFX_PATCH_DL(SFX_MASK, 32, 64, 21, 0, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 0, SFX_ACID, 6, SFX_TAG_FX, 0),  /* CRYSTAL */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 0, 77, SFX_MOD_OFF, 64, 127, 0, 2, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* GLASS */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 12, 0, SFX_MOD_MORPH, 0, 120, 10, 13, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* FROST */
+    SFX_PATCH_DL(SFX_MASK, 32, 64, 6, 55, SFX_MOD_MORPH, 64, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* ICE */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 26, 40, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* MIST */
+    SFX_PATCH_DL(SFX_MASK, 83, 64, 19, 24, SFX_MOD_MORPH, 64, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* HAZE */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 0, 18, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* HALO */
+    SFX_PATCH_DL(SFX_MASK, 50, 64, 15, 19, SFX_MOD_MORPH, 64, 127, 0, 55, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* AURA */
+    SFX_PATCH_DL(SFX_MASK, 88, 64, 27, 17, SFX_MOD_OFF, 64, 127, 0, 57, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* DREAM */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 13, 40, SFX_MOD_OFF, 64, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* CLOUD */
+    SFX_PATCH_DL(SFX_MASK, 32, 64, 18, 14, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 0, SFX_ACID, 6, SFX_TAG_FX, 0),  /* SILK */
+    SFX_PATCH_DL(SFX_MASK, 32, 64, 0, 0, SFX_MOD_MORPH, 0, 127, 0, 0, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* SATIN */
+    SFX_PATCH_DL(SFX_MASK, 88, 64, 15, 0, SFX_MOD_OFF, 64, 127, 0, 51, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* FLUTE */
+    SFX_PATCH_DL(SFX_MASK, 50, 64, 15, 0, SFX_MOD_OFF, 64, 127, 0, 39, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* ORGAN */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 8, 0, SFX_MOD_OFF, 0, 127, 0, 4, SFX_LP, 30, SFX_ACID, 6, SFX_TAG_FX, 0),  /* REED */
+    SFX_PATCH_DL(SFX_MASK, 64, 64, 5, 0, SFX_MOD_MORPH, 0, 127, 19, 0, SFX_LP, 0, SFX_ACID, 6, SFX_TAG_FX, 0),  /* OBOE */
+    SFX_PATCH_DL(SFX_MASK, 88, 64, 15, 0, SFX_MOD_OFF, 64, 127, 0, 23, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* CELESTE */
+    SFX_PATCH_DL(SFX_MASK, 96, 64, 15, 57, SFX_MOD_OFF, 64, 127, 0, 38, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* TEMPLE */
+    /* ---- presets générés : fin ---- */
 };
 _Static_assert(NELEM(SFX_PATCHES) == NELEM(SFX_PRESETS), "un patch par preset");
 

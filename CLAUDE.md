@@ -28,23 +28,23 @@ Direction retenue (2026-12-18), sur le modèle de **FMini-1** (fork de Felucca, 
 - **une seule piste joue** (la piste 1), comme dans FMini ;
 - **une interface complète à moi** (`sfx_app.c`, branchée dans `main.c` par `UI_INPUT`, `UI_LEDS`,
   `UI_DRAW`, comme `fmini_app.c`), qui remplace celle de Felucca : accueil, 8 pages de réglages du
-  son, 2 pages de séquenceur. Charte : `docs/charte-graphique.md` ; pages et boutons :
+  son (plus SLICE, 2e appui sur FX), 2 pages de séquenceur, une page ARP. Charte : `docs/charte-graphique.md` ; pages et boutons :
   `docs/interface/README.md` ; maquette : https://claude.ai/artifact/QwyzjcEMejYhMW2vEQ7QrF ;
-- **beaucoup de presets** (une banque d'environ 200, comme FMini) ; **première version validée :
-  29 presets** (2026-12-21) ;
+- **beaucoup de presets** : **banque validée de 193 presets** (2026-12-21 : 34 réglés à l'écoute, 159
+  générés par `proto/sfx_gen.c` puis triés à l'écoute) ;
 - le **séquenceur de Felucca** (une boucle de 8 à 64 pas, enregistrée en direct ou pas à pas),
   avec mes écrans.
 
 La liste des sons et des presets peut évoluer : c'est moi qui décide.
 
 Plan :
-1. ~~Moteur TOXIC et presets~~ : fait (première version, réglée à l'écoute avec `proto/`).
+1. ~~Moteur TOXIC, presets et décisions d'interface~~ : fait (réglé à l'écoute avec `proto/`, interface
+   décidée le 2026-12-21).
 2. Installer l'environnement de build (Docker Desktop, puis `./setup_mac.sh`).
 3. Brancher TOXIC dans le firmware (registre `ENGINES[]`, noms, `ENG_VCOST`, `tests/target_budget.py`…),
    mesurer le CPU (pire cas) et la place en flash.
-4. Coder l'interface (`sfx_app.c`) d'après la maquette, retirer ce qui ne sert plus (interface de
-   Felucca, et si on part du code de FMini, son interface Minimoog et son moteur FMINI) pour gagner
-   de la place.
+4. Coder l'interface (`sfx_app.c`) d'après la maquette, retirer ce qui ne sert plus (l'interface de
+   Felucca, et peut-être des moteurs de Felucca, selon la place mesurée au build) pour gagner de la place.
 5. Tester dans l'émulateur navigateur, puis sur le FM-1.
 
 Points d'attention :
@@ -53,8 +53,8 @@ Points d'attention :
   (à éviter pour un son propre, parfois voulu pour un bruitage agressif).
 - **Gauche / droite** : chaque voix est mono ; le placement vient du PAN et du SPREAD de la piste,
   et du **LFO sur le PAN** (page LFO, DEST = PAN, déjà dans Felucca).
-- **Notes répétées vite** : elles viennent du SLICER de la piste, pas du moteur. Son réglage n'est pas
-  encore dans un preset ni dans l'interface : à décider.
+- **Notes répétées vite** : elles viennent du SLICER de la piste, pas du moteur. Il se règle sur la page
+  SLICE (FX, 2e appui), pas dans le preset (décidé le 2026-12-21).
 
 Prototype sur le Mac (sans toolchain ni Docker) : `proto/sfx_run.sh` compile
 `proto/sfx_wav.c` avec le moteur `firmware/src/eng_sfx.c` et écrit `build/proto/sfx/*.wav` ;
