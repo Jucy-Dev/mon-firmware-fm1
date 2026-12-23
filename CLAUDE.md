@@ -21,48 +21,46 @@ Un FM-1 qui gère **l'ambiance de mes lives**, à côté de ma boîte à rythmes
 **tekno**, surtout de la **mental** : beaucoup de petits bruits stridents et aigus, placés à
 gauche et à droite, des FX, des sons métalliques.
 
-Direction retenue (2026-12-18), sur le modèle de **FMini-1** (fork de Felucca, GPL-3.0) :
-- **un seul instrument, le moteur TOXIC** (fichier `firmware/src/eng_sfx.c`, noms internes `sfx_`) :
-  un synthé à **structure fixe** (OSC → MIX → FILTRE → DRIVE → RING → ROUGH, plus MOD, enveloppes,
-  LFO, effets). Spécification : `docs/sfx-structure.md` ;
-- **une seule piste joue** (la piste 1), comme dans FMini ;
-- **une interface complète à moi** (`sfx_app.c`, branchée dans `main.c` par `UI_INPUT`, `UI_LEDS`,
-  `UI_DRAW`, comme `fmini_app.c`), qui remplace celle de Felucca : accueil, 8 pages de réglages du
-  son (plus SLICE, 2e appui sur FX), 2 pages de séquenceur, une page ARP. Charte : `docs/charte-graphique.md` ; pages et boutons :
-  `docs/interface/README.md` ; maquette : https://claude.ai/artifact/QwyzjcEMejYhMW2vEQ7QrF ;
-- **beaucoup de presets** : **banque validée de 193 presets** (2026-12-21 : 34 réglés à l'écoute, 159
-  générés par `proto/sfx_gen.c` puis triés à l'écoute) ;
-- le **séquenceur de Felucca** (une boucle de 8 à 64 pas, enregistrée en direct ou pas à pas),
-  avec mes écrans.
+Direction retenue (2026-12-23) : **plusieurs algos, choisis avec le potard ALGORITHM**, qui défilent comme des presets.
+- **34 algos** (`docs/algos.md`) : 27 de **timbre** (ils fabriquent un son) et 7 de **composition** (ils choisissent les notes, et jouent
+  avec le timbre en cours). Ordre logique : timbres d'abord, compositions ensuite ;
+- **un fichier par algo**, dans `firmware/src/algos/` : `alg_*.c` et `cmp_*.c`. En tête de chacun : l'idée, le calcul, l'auteur, **3 sources
+  au plus**, les potards, le coût. Registres : `algos.c` et `compos.c` (**ajout en fin seulement**) ;
+- **une chaîne commune** à tous les timbres, le moteur TOXIC (`firmware/src/eng_sfx.c`, noms internes `sfx_`) : ALGO → MIX → FILTRE → DRIVE →
+  RING → ROUGH. Spécification : `docs/moteur.md` ;
+- **des presets par algo**, plus 8 **presets communs** à tous quand c'est possible. Les 193 presets TOXIC validés sont rangés sous ACID, FM,
+  BITMASK et NOISE ;
+- **une interface complète à moi**, qui remplace celle de Felucca : un accueil qui **explique l'algo** (animation propre à chacun, texte court,
+  presets en tout petit en bas), des pages de réglages sans l'animation. Pages et boutons : `docs/interface/README.md` ; charte :
+  `docs/charte-graphique.md` ;
+- **une seule piste joue** (la piste 1), avec le **séquenceur de Felucca** (une boucle de 8 à 64 pas), l'arpégiateur ou une composition.
 
-La liste des sons et des presets peut évoluer : c'est moi qui décide.
+La liste des algos et des presets peut évoluer : c'est moi qui décide.
 
 Plan :
-1. ~~Moteur TOXIC, presets et décisions d'interface~~ : fait (réglé à l'écoute avec `proto/`, interface
-   décidée le 2026-12-21).
+1. ~~Algos, moteur, presets et interface, essayés dans la maquette jouable~~ : écrits, **maquette à valider**.
 2. Installer l'environnement de build (Docker Desktop, puis `./setup_mac.sh`).
-3. Brancher TOXIC dans le firmware (registre `ENGINES[]`, noms, `ENG_VCOST`, `tests/target_budget.py`…),
-   mesurer le CPU (pire cas) et la place en flash.
-4. Coder l'interface (`sfx_app.c`) d'après la maquette, retirer ce qui ne sert plus (l'interface de
-   Felucca, et peut-être des moteurs de Felucca, selon la place mesurée au build) pour gagner de la place.
+3. Brancher le moteur dans le firmware (registre `ENGINES[]`, noms, `ENG_VCOST`, `tests/target_budget.py`…), mesurer le CPU et la place en
+   flash. En premier : MESH, CROISEE, ADDITIF, SUBHARM et BITMASK, puis une limite de voix par algo.
+4. Coder l'interface d'après la maquette, retirer ce qui ne sert plus (l'interface de Felucca, et peut-être ses moteurs) pour gagner de la place.
 5. Tester dans l'émulateur navigateur, puis sur le FM-1.
 
 Points d'attention :
-- **Live** : surveiller le coût CPU de chaque preset (un réglage trop gourmand fait couper des voix).
+- **Live** : surveiller le coût CPU de chaque algo (trop gourmand, il fait couper des voix).
 - **Sons très aigus** : le repliement (aliasing) au-delà de 22 050 Hz est à décider son par son
   (à éviter pour un son propre, parfois voulu pour un bruitage agressif).
-- **Gauche / droite** : chaque voix est mono ; le placement vient du PAN et du SPREAD de la piste,
-  et du **LFO sur le PAN** (page LFO, DEST = PAN, déjà dans Felucca).
-- **Notes répétées vite** : elles viennent du SLICER de la piste, pas du moteur. Il se règle sur la page
-  SLICE (FX, 2e appui), pas dans le preset (décidé le 2026-12-21).
+- **Gauche / droite** : chaque voix est mono ; le placement vient du PAN et du SPREAD de la piste, du **LFO sur le PAN**, ou d'une composition
+  (NUEE place chaque note).
+- **Notes répétées vite** : elles viennent du SLICER de la piste (page SLICE), pas du preset.
 
-Prototype sur le Mac (sans toolchain ni Docker) : `proto/sfx_run.sh` compile
-`proto/sfx_wav.c` avec le moteur `firmware/src/eng_sfx.c` et écrit `build/proto/sfx/*.wav` ;
-`proto/ecoute.py` fait la page d'écoute et de décision.
+**Maquette jouable** sur le Mac (sans toolchain ni Docker) : `proto/maquette/faire.sh` compile le vrai moteur et les vrais algos en WebAssembly et
+écrit `build/proto/maquette/maquette.html`, un FM-1 dont tous les boutons marchent. `faire.sh essais` essaie chaque preset et des réglages au
+hasard sous sanitizers : à lancer après tout changement du moteur, d'un algo ou d'un preset. `proto/sfx_run.sh` refait les WAV des 193 presets
+TOXIC, qui doivent rester **identiques au bit près**.
 
 ## Organisation du dépôt (héritée de Felucca)
 
-- `firmware/src/` : application (moteurs, UI, séquenceur, presets)
+- `firmware/src/` : application (moteurs, UI, séquenceur, presets) ; `eng_sfx.c` et `algos/` sont à nous
 - `firmware/bsp/` : couche matérielle (sous-module felucca-bsp, MPL-2.0) — **zone sensible**
   (`chip/` : SoC, flash, USB, 2e cœur, ISR ; `boards/fm1/` : audio, touches, ADC, LCD).
   `firmware/hal/` ne contient que `fm1_uart.h` (prioritaire sur le bsp au build).
@@ -71,6 +69,7 @@ Prototype sur le Mac (sans toolchain ni Docker) : `proto/sfx_run.sh` compile
 - `firmware/loader/` : loader de mise à jour (OTA) — **ne pas modifier**
 - `tools/` : script de build, générateurs, création du paquet, installeur
 - `web/` : installeur web et émulateur navigateur (`web/emu/`)
+- `proto/maquette/` : la maquette jouable (`machine.c` imite la machine, `liste.py` : textes, ordre et presets)
 - `tests/` : tests exécutés sur la machine de build (dont « golden hashes » audio)
 - `docs/produits/` : documentations produit (manuel officiel du FM-1), à consulter avant un dev
 - `assets/`, `docs/`, `LICENSES/`, `BUILDING.md`, `CONTRIBUTING.md`, `LICENSING.md`
@@ -198,8 +197,8 @@ Il existe deux puces flash selon le lot de fabrication :
 - C (comme Felucca), C99/C11. Suivre le style existant du fichier modifié.
 - Noms explicites, fonctions courtes, commentaires qui expliquent le *pourquoi*
   (surtout pour le DSP : formule, unité, plage de valeurs).
-- Un nouveau moteur = son propre fichier dans `firmware/src/`, sur le modèle
-  d'un moteur existant simple.
+- **Un algo = un fichier** dans `firmware/src/algos/`, avec l'en-tête des autres (idée, calcul, auteur, 3 sources au plus, potards, coût). Marche à
+  suivre : `docs/algos.md`, « Ajouter un algo ».
 - Pas de nouvelle dépendance sans en parler. Vérifier la licence de tout code
   repris (GPL-3.0 compatible ; MIT/Apache OK). Le code Mutable Instruments
   (MIT) est une bonne référence, mais ne jamais utiliser le nom
@@ -219,6 +218,9 @@ demande.
 
 Exemple : `[MODIFIED] docs // Interface validée : violet secondaire, potards en dégradé, carrousel à accolades`
 
+**Longueur : 3 lignes au plus** (règle du 2026-12-22). Le message n'indique que les **gros changements** :
+pas la liste de chaque preset, réglage ou fichier touché (le détail va dans `JOURNAL.md`).
+
 ## Façon de travailler
 
 1. Avant de coder : lis les fichiers concernés et résume ton plan en quelques lignes.
@@ -229,14 +231,14 @@ Exemple : `[MODIFIED] docs // Interface validée : violet secondaire, potards en
 2. Petits changements, un sujet à la fois. À la fin d'une étape, liste les fichiers modifiés et
    propose un message de commit (format ci-dessous).
 3. Après chaque changement : `./build.sh` puis `tests/run_tests.sh`.
-4. Tester d'abord dans l'émulateur / la version web quand c'est possible,
-   ensuite seulement sur le FM-1.
+4. Tester d'abord dans la maquette jouable, puis dans l'émulateur / la version web quand c'est
+   possible, ensuite seulement sur le FM-1.
 5. Si un build échoue, lis l'erreur en entier avant de modifier quoi que ce soit.
 6. Signale toute augmentation notable de l'usage CPU ou mémoire.
 
 ## Skills de décision (`.claude/skills/`)
 
-Pour toute décision de conception du moteur, d'un étage de TOXIC (et plus largement du firmware),
+Pour toute décision de conception du moteur, d'un algo, d'un étage de la chaîne (et plus largement du firmware),
 **utilise ces skills** pour structurer le raisonnement, **en les adaptant au FM-1** : ils sont
 écrits pour du DSP générique (plugins desktop, JUCE, float, latence hôte). Ce qui est déjà fixé
 par le matériel et Felucca n'est pas à re-décider ; dis-le simplement dans la réponse.
@@ -244,9 +246,9 @@ par le matériel et Felucca n'est pas à re-décider ; dis-le simplement dans la
 | Skill | Quand | Adaptation au FM-1 |
 |---|---|---|
 | `choose-audio-dsp-architecture` | choix d'algorithme pour un moteur ou un étage | **Déjà fixé** : embarqué bare-metal, sortie I2S par DMA ; 44,1 kHz ; blocs de `CTL`=32 dans un double buffer de 2 × 128 trames (~2,9 ms) ; **entiers uniquement** (Q15/Q24, pas de float, donc pas de dénormaux) ; « framework » = l'interface `engine_t` de Felucca ; pas de plugin, pas d'hôte, pas de PDC. **Reste à décider** : domaine temporel (presque toujours : IIR, oscillateurs, délais) ; la FFT est à éviter par voix (coût) ; contre le repliement, préférer polyBLEP / ondes limitées en bande / tables plutôt que le suréchantillonnage, trop cher ici, et décider son par son si le repliement est voulu (bruitages). |
-| `design-signal-processing-chain` | ordre des étages, paramètres | La chaîne **autour** du moteur est fixe : voix (mono) → partie (`track_dist`, insert, slicer, PAN/SPREAD, envois) → bus d'effets → `master_out` (limiteur, softclip). Concevoir la chaîne **dans** `render()` : 8 réglages EDIT plus le patch de 16 octets par piste (`docs/sfx-structure.md` § 1), plages et unités, lissage (calcul par bloc + rampe sur le bloc, comme `sfx_render`), crête d'une voix ≤ `VOICE_FS` (24 000). Fréquence fixée au build (`FS`) : pas de changement à chaud, mais ne pas coder 44 100 en dur. Pas de fichier `templates/` : écrire la spec en commentaire en tête du fichier du moteur. |
-| `implement-and-optimize-realtime-audio` | écrire ou optimiser le `render()` ou un étage, le mesurer | Pas de `prepareToPlay` : la mémoire est statique ou dans `engine_t.mem` (zéro au changement de moteur). Pas de dénormaux (entiers) : l'étape « flush-to-zero » est sans objet, mais vérifier les débordements (bornes, `clamp`, sanitizers du prototype). Paramètres : l'UI écrit `t->p[]`, le moteur lit une fois par bloc et fait une rampe sur le bloc (pas d'atomics ni de FIFO). Pas de SIMD (pi32v2, ni NEON ni CMSIS-DSP) : optimiser par tables, calcul par bloc plutôt que par échantillon, pas de division par échantillon, pas de 64 bits. **Null test** = les golden hashes de `tests/regress.c` (firmware) et la comparaison des WAV du prototype avant / après ; mesures (spectre, crête, brillance) sur les WAV de `proto/` avec Python. |
-| `verify-real-time` | coût CPU, risque de coupure en live | Chemin critique : l'interruption audio `fm1_alnk0_irq()` (`audio.c`), échéance = un demi-buffer (128 trames, ~2,9 ms), préemptée par TIMER5 (priorité 4). Pire cas : **8 voix du preset le plus cher** (une seule piste joue). Au-delà de 85 % deux fois de suite, des voix sont coupées (`shed_voice`). Mesures : `tests/regress.c` (`cpu_baseline.txt`), `tests/target_budget.py` (boucles du binaire), `ENG_VCOST[]` (`fx.c`) ; sur la machine, compteur de cycles `bsp/chip/fm1_perf.h` (non vérifié sur matériel). Règles : section « TEMPS RÉEL » ci-dessus (pas d'allocation, pas d'attente, coût borné, pas de 64 bits). |
+| `design-signal-processing-chain` | ordre des étages, paramètres | La chaîne **autour** du moteur est fixe : voix (mono) → partie (`track_dist`, insert, slicer, PAN/SPREAD, envois) → bus d'effets → `master_out` (limiteur, softclip). Concevoir la chaîne **dans** `render()` : 8 réglages EDIT plus le patch de 24 octets par piste (`docs/moteur.md` § 1), plages et unités, lissage (calcul par bloc + rampe sur le bloc, comme `sfx_render`), crête d'une voix ≤ `VOICE_FS` (24 000). Fréquence fixée au build (`FS`) : pas de changement à chaud, mais ne pas coder 44 100 en dur. Pas de fichier `templates/` : écrire la spec en commentaire en tête du fichier de l'algo. |
+| `implement-and-optimize-realtime-audio` | écrire ou optimiser le `render()` ou un étage, le mesurer | Pas de `prepareToPlay` : la mémoire est statique ou dans `engine_t.mem` (zéro au changement de moteur). Pas de dénormaux (entiers) : l'étape « flush-to-zero » est sans objet, mais vérifier les débordements (bornes, `clamp`, sanitizers du prototype). Paramètres : l'UI écrit `t->p[]`, le moteur lit une fois par bloc et fait une rampe sur le bloc (pas d'atomics ni de FIFO). Pas de SIMD (pi32v2, ni NEON ni CMSIS-DSP) : optimiser par tables, calcul par bloc plutôt que par échantillon, pas de division par échantillon, pas de 64 bits. **Null test** = les golden hashes de `tests/regress.c` (firmware) et la comparaison des WAV de `proto/sfx_run.sh` avant / après ; `proto/maquette/faire.sh essais` pour les niveaux, les crêtes et les débordements. |
+| `verify-real-time` | coût CPU, risque de coupure en live | Chemin critique : l'interruption audio `fm1_alnk0_irq()` (`audio.c`), échéance = un demi-buffer (128 trames, ~2,9 ms), préemptée par TIMER5 (priorité 4). Pire cas : **toutes les voix de l'algo le plus cher** (une seule piste joue ; coûts estimés : `docs/algos.md`). Au-delà de 85 % deux fois de suite, des voix sont coupées (`shed_voice`). Mesures : `tests/regress.c` (`cpu_baseline.txt`), `tests/target_budget.py` (boucles du binaire), `ENG_VCOST[]` (`fx.c`) ; sur la machine, compteur de cycles `bsp/chip/fm1_perf.h` (non vérifié sur matériel). Règles : section « TEMPS RÉEL » ci-dessus (pas d'allocation, pas d'attente, coût borné, pas de 64 bits). |
 | `budget-memory` | nouvel étage, tables, mémoire d'état, interface | Limites (`firmware/app.ld`) : code en flash `XIP` 0x8DFBC (~568 Kio, vérifié par `tools/build.py` : « image exceeds the app slot ») ; `RAM` 72 Kio ; `POOL` 360 Kio (gros buffers, dont la mémoire d'état des moteurs : `ENG_MEM_PART` par partie, `engine_t.mem`) ; `RAMTEXT` 24 Kio. Pas de tas (`malloc`) dans le firmware. Les données sauvegardées occupent la flash à partir de 0x97000 (`storage.c`) : **ne pas y toucher**. Mesurer sur `build/felucca.bin` et la sortie de `build.sh` ; signaler la marge restante après chaque ajout. |
 
 Les fichiers de référence des skills sont dans `.claude/` (repris de RavenClaude, MIT, voir

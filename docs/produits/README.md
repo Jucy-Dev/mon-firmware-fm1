@@ -15,7 +15,7 @@ repérer les écarts. Les numéros de page sont ceux imprimés en bas des pages 
 ### Matériel (p. 12-14)
 - **27 touches** de piano, avec une LED chacune. Note MIDI = position + 53 + octave × 12 + transposition.
   Sans octave ni transposition, le clavier va d'environ **F3 à G5**.
-  → Pour nos sons aigus et stridents, il faudra souvent monter d'octave (ou régler la hauteur dans le preset).
+  → Pour nos sons aigus et stridents, il faudra souvent monter d'octave (ou régler PITCH dans le preset).
 - Écran **TFT 1,54"**. 1 potard de volume (300°) et 7 encodeurs sans fin : SELECT, PRESETS,
   ALGORITHM, KNOB 1 à 4.
 - 12 boutons : FX, **SEL**, ENV, LFO, EDIT, GLO / HOME, SAVE, ARP, SEQ, PLAY/STOP, REC.
@@ -26,7 +26,8 @@ repérer les écarts. Les numéros de page sont ceux imprimés en bas des pages 
 
 ### Gestes d'usine à connaître (p. 1-2, 8, 11)
 - **PRESETS** : le son change tout de suite, et une liste apparaît environ 1 s. Les presets bouclent
-  (128 → 001). Notre carrousel et notre pop-up suivent le même principe.
+  (128 → 001). Nos pop-ups suivent le même principe.
+- **ALGORITHM** seul choisit l'un des 32 algorithmes FM, et l'écran montre son schéma environ 1 s.
 - **ALGORITHM + OCT− / OCT+ tenu** = transposition (−12 à +12 demi-tons). OCT− et OCT+ ensemble
   remettent l'octave et la transposition à 0.
 - LEDs d'octave : éteintes à 0, clignotement lent à ±1, rapide à ±2, allumées à ±3.
@@ -56,10 +57,12 @@ repérer les écarts. Les numéros de page sont ceux imprimés en bas des pages 
   **SEQ et ARP ne marchent pas en même temps** (message « Disable SEQ to enter »).
 
 ### Écarts avec nos décisions (à garder en tête)
-- Le potard **ALGORITHM** : d'usine il choisit l'algorithme FM. Chez nous, il change le réglage
-  souligné. Le geste **OCT tenu + ALGORITHM = transposition** est **gardé** (décidé le 2026-12-21).
-- Les touches OP1…OP6, MONO et POLY (décidé le 2026-12-21) : OP1 à OP6 = raccourcis vers les pages OSC, MOD,
-  MIX, FILT, ENV, LFO ; MONO et POLY = mode de voix du preset. GLO ouvre la page PRST.
+- Le potard **ALGORITHM** choisit l'algo, **comme d'usine**, mais sur l'accueil seulement ; sur une page, il change le réglage choisi par SELECT
+  (décidé le 2026-12-23). L'accueil montre l'algo en permanence, avec son animation, au lieu d'un schéma d'une seconde. Le geste **OCT tenu +
+  ALGORITHM = transposition** est gardé.
+- Les touches **OP1 à OP6, PIT, GLO, MONO et POLY** : comme d'usine, elles n'ont leur 2e rôle qu'avec **EDIT** (ici, maintenu). OP1 à OP6 = pages
+  ALGO, MOD, MIX, FILT, ENV, LFO ; PIT = la hauteur ; GLO = PRST ; MONO et POLY = mode de voix. Le bouton GLO ouvre PRST sans EDIT.
+- **ARP** : le bouton ouvre la page de l'arpégiateur, puis COMPO (les algos de composition, qui n'existent pas d'usine). Pas de LATCH.
 - **Séquenceur** (`docs/interface/README.md`, « Séquenceur ») : on garde celui de Felucca, sur une
   seule piste. Écarts avec l'usine :
   - jusqu'à **64 pas** (LEN 8, 16, 32 ou 64), au lieu de 16 ;

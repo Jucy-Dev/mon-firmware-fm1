@@ -1,66 +1,33 @@
-# Structure du moteur TOXIC (ex-SFX)
+# Le moteur TOXIC
 
-> Le moteur s'appelle **TOXIC** depuis le 2026-12-18 (nom affiché). Le fichier `eng_sfx.c`, le prototype
-> `proto/sfx_*` et les noms internes `sfx_` gardent l'ancien nom.
-
-> **État au 2026-12-22, en bref** : moteur codé dans `firmware/src/eng_sfx.c`, **banque validée de 193
-> presets** (34 réglés à l'écoute + 159 générés puis triés), 5 formes d'onde (SAW, SQR, FM, NOISE, MASK),
-> 7 types de MOD (OFF, DROP, RISE, SIREN, RAND, OPEN, MORPH). Interface décidée (`docs/interface/README.md`).
-> **Pas encore branché dans le firmware** ni compilé pour le FM-1 : CPU et place en flash mesurés sur le Mac
-> seulement (§ 7). Les paragraphes suivants retracent les étapes.
-
-> **Structure validée, et codée le 2026-12-18** dans `firmware/src/eng_sfx.c` (la spécification est reprise
-> en tête du fichier). Prototype : `proto/sfx_run.sh`. Pas encore branché dans le firmware.
-> CRI, ACID HI et tous les anciens presets sonnent à l'octet près comme avant, sauf BELL et METAL (FM sans
-> feedback, voulu). Ordre des réglages EDIT retenu : E0..E3 = CUT RESO ENV DECAY (les potards HOME de
-> Felucca), E4..E7 = SCOOP ROUGH AMNT SPEED. `docs/interface/README.md` reprend ces réglages (mis à jour le 2026-12-21).
+> Un **algo de timbre** au choix ([`algos.md`](algos.md)), puis une **chaîne commune** à tous. Code : `firmware/src/eng_sfx.c` pour la chaîne,
+> `firmware/src/algos/` pour les algos. Les noms internes gardent le préfixe `sfx_`.
 >
-> **Tri des sons du 2026-12-21** (7 tours d'écoute, `proto/ecoute.py`) : **29 presets, première version
-> validée**, tous gardés. Retirés : SALE, SCREAM, BANSHEE. Retouchés puis gardés : METAL, SEC, VOWEL, CRUSH,
-> PING, WAH. Ajoutés : WAH UP, WAH OPEN, REL UP, REL CRI, REL ZAP, REL OPEN, avec deux réglages de MOD (DELAY,
-> OPEN). Le détail par type de son est au § 2.
->
-> **Synthèse bitmask du 2026-12-21** (4 tours d'écoute) : une 5e forme d'onde, **MASK**, et un 6e type de MOD,
-> **MORPH**. 5 presets gardés : BITS, SCAN, DRIFT, VELVET, SHARDS (**34 presets** en tout) ; essayés puis
-> retirés : BIT ACID, BIT CRI, GLITCH, BITS HAUT. Les 29 presets d'avant sonnent à l'octet près comme avant.
-> Détail au § 2, H ; coût CPU au § 7.
->
-> **Banque complétée à 200 presets le 2026-12-21, puis triée** : 166 presets **générés** (`proto/sfx_gen.c`), des variations
-> « aléatoires guidées » des 34 validés, famille par famille (A 22, B 25, C 20, D 20, E 22, F 15, G 17, H 25).
-> Chacun a passé des contrôles automatiques : il sonne, ne sature pas, garde un niveau et une brillance dans ceux
-> des presets validés, ne coûte pas plus de CPU que le preset validé le plus cher, et reste assez différent des
-> autres (empreinte spectrale). Ils sont rangés après les validés, entre les repères « presets générés » de
-> `eng_sfx.c` (`proto/sfx_gen_insert.py` les y recopie, et refuse maintenant d'écraser un bloc trié).
-> **Tri du 2026-12-21** : 146 gardés tels quels, 7 retirés (WAIL, STRIX, CALL, SOUR, RADAR, KLAXON, FUZZ),
-> 13 retouchés à la main d'après les remarques (COBALT, TITAN, CYMBAL, RAZOR, CORRODE, FIZZ, GRIND, PLINK, TING,
-> BOING, WIND, SPRAY, SHAKER), réécoutés et tous gardés. **Banque validée : 193 presets.** Taille estimée : ~50 o par preset, ~10 Kio
-> de flash (non mesurée).
+> **État au 2026-12-23** : écrit et essayé sur le Mac (448 presets et 500 000 blocs de réglages au hasard, sans débordement). **Pas encore
+> branché dans le firmware** ni compilé pour le FM-1 : la place en flash et le vrai coût CPU restent à mesurer.
 
-Objectif : remplacer les 13 « modes » de SFX par **un synthé à structure fixe**, qui correspond
-aux 8 pages de l'interface (OSC, MOD, MIX, FILT, ENV, LFO, FX, PRST ; plus SLICE et ARP, réglages de la
-piste de Felucca, décidés le 2026-12-21). Chaque page a 4 potards
-(KNOB 1 à 4) et parfois des **réglages ALGO** : on les choisit avec SELECT et on les change avec
-ALGO (formes d'onde, type de filtre…).
-
-## 1. Comment on range plus de 8 réglages (repris de FMini)
-
-FMini (`eng_fmini.c`) fait la même chose. Nous en reprenons le principe, avec notre propre code :
+## 1. Où sont rangés les réglages
 
 | Où | Quoi | Exemple |
 |---|---|---|
-| **EDIT P_E0..P_E7** (8 valeurs) | les réglages les plus joués, reliés aussi au MIDI et à la matrice de modulation | CUTOFF, RESO, ENV… |
-| **Patch SFX** (~24 octets par piste) | tout le reste du son | WAVE, PITCH, type de filtre, MOD… |
-| **Réglages de Felucca** déjà existants | enveloppe de volume, LFO, effets, volume, pan | P_ATK..P_REL, P_LRATE, P_DLY… |
+| **EDIT P_E0..P_E7** (8 valeurs) | les réglages les plus joués, reliés aussi au MIDI et à la matrice de modulation | CUTOFF, RESO, ENV, DECAY, SCOOP, ROUGH, AMOUNT, SPEED |
+| **Patch** (`sfx_patch_t`, 24 octets par piste) | tout le reste du son | l'algo et ses potards A B C, PITCH, type de filtre, MOD... |
+| **Réglages de Felucca** déjà existants | enveloppe de volume, LFO, effets, volume, pan | P_ATK..P_REL, P_LRATE, P_DLY... |
+
+Le patch est passé de 16 à 24 octets le 2026-12-23 : `alg`, `a`, `b`, `c` (l'algo et ses potards), `mv`, `mv_to` (le balayage lent d'un potard) et
+2 octets libres. Rien n'est encore sauvegardé, donc rien n'est cassé.
 
 **Comment le patch passe de l'interface au son** (temps réel) :
 - la boucle principale écrit le patch, puis augmente un compteur ;
-- au début de chaque bloc de 32 échantillons, l'interruption audio voit que le compteur a changé et
-  recopie le patch ;
-- il n'y a ni verrou ni attente, et le rendu lit toujours un patch complet.
+- au début de chaque bloc de 32 échantillons, l'interruption audio voit que le compteur a changé et recopie le patch ;
+- il n'y a ni verrou ni attente, et le rendu lit toujours un patch complet ;
+- si l'algo a changé pendant que des notes sonnent, l'état des voix est remis à zéro une fois : un algo ne lit jamais la mémoire d'un autre.
 
 <img src="img/sfx/04-patch-ui-audio.svg" width="720" alt="La boucle principale écrit le patch et augmente un compteur ; l'interruption audio copie le patch quand le compteur a changé, puis calcule le son">
 
 ## 2. La chaîne d'une voix (dans cet ordre)
+
+**ALGO → MIX → FILTRE → DRIVE → RING → ROUGH → AMPLI.** Les schémas disent encore « OSC » pour le premier étage : c'est l'algo de timbre choisi.
 
 Une **voix** = une note jouée : le FM-1 peut jouer jusqu'à 8 notes en même temps, et chacune passe
 par sa propre copie de cette chaîne.
@@ -94,31 +61,19 @@ Pourquoi cet ordre :
 - **ROUGH vient après DRIVE.** Le tremblement d'amplitude doit rester audible et ne pas être écrasé
   par la saturation. C'est l'ordre de SCRCH, nécessaire pour que **CRI ne change pas**.
 
-### Ordre fixe, et rôle du potard ALGO
+**L'ordre est fixe** : pour un instrument de live, le même réglage donne toujours le même effet.
 
-- **L'ordre est fixe dans cette première version.** Pour un instrument de live, c'est plus simple :
-  le même réglage donne toujours le même effet.
-- **Le potard ALGO n'est pas lié à l'ordre.** Son nom vient de l'usine (les « algorithmes » FM du
-  firmware d'origine). Dans notre interface (charte, § 3), il **modifie le réglage choisi par
-  SELECT** : forme d'onde, type de filtre, ACCNT…
-- **Un ordre réglable reste possible plus tard**, sans toucher CRI ni ACID HI. Il suffirait d'un
-  réglage ROUTE (un octet du patch : l'octet libre sert maintenant à DELAY, il faudrait agrandir le patch),
-  avec quelques ordres prédéfinis, par exemple « DRIVE avant le
-  filtre » (son plus rond) ou « RING avant le filtre » (le filtre adoucit le métal). Le coût CPU est
-  quasi nul : l'ordre se choisit une fois par bloc, pas à chaque échantillon. L'ordre actuel serait
-  l'ordre par défaut.
+### Les 4 timbres classiques, type de son par type de son
 
-### La chaîne, type de son par type de son
-
-**Il n'y a qu'un moteur, TOXIC, et une seule chaîne.** Ce qui distingue les sons, c'est :
-- **quatre choix** qui orientent la chaîne : la forme d'onde (WAVE), le type de filtre (TYPE), la
+ACID, FM, BITMASK et NOISE sont les ondes d'origine du moteur, avec 193 presets validés à l'écoute (2026-12-21). Ce qui les distingue :
+- **quatre choix** qui orientent la chaîne : l'onde, le type de filtre (TYPE), la
   variante d'ACID (ALGO, en LP seulement) et le mouvement (MOD) ;
 - **les réglages** de chaque étage.
 
 Le tableau suivant résume ce que chaque type de son fait de la chaîne. Les sections A à H détaillent
 ensuite chaque famille : **un schéma de son chemin dans la chaîne** (les étages entre parenthèses ne servent
 qu'à certains presets), puis les réglages de ses presets validés à l'écoute, dans l'ordre de la chaîne.
-Les 159 presets générés (`proto/sfx_gen.c`, triés le 2026-12-21) sont des variations de ces presets, rangées
+Les 159 presets générés puis triés (2026-12-21) sont des variations de ces presets, rangées
 dans la même famille : ils suivent le même chemin, avec d'autres réglages (leurs valeurs : `eng_sfx.c`).
 
 | Type de son | OSC | FILTRE | Étages en plus, ou changés | Commande principale |
@@ -328,7 +283,7 @@ tranches suivent un **masque** de 16 lettres :
 - **K** garde la sinusoïde, **F** l'inverse, **M** coupe la tranche (silence) ;
 - **R** répète la tranche précédente, **D** joue deux tranches de sinusoïde en accéléré.
 
-Il y a **32 masques, en deux banques** (tableau `SFX_MASKS[]` de `eng_sfx.c`) :
+Il y a **32 masques, en deux banques** (tableau `SFX_MASKS[]` de `algos/alg_bitmask.c`) :
 - **HACHÉE** (0 à 15) : du sinus pur au plus haché, pour les bruitages. Plusieurs masques n'ont pas de
   fondamentale (1, 3, 6, 7, 9, 12) : ils sonnent une octave plus haut. Quand le masque bouge dans cette
   banque, la hauteur perçue peut donc sauter. C'est ce qui gênait le premier DRIFT.
@@ -372,46 +327,35 @@ même rang. Le prototype en fait un WAV par preset : `proto/sfx_run.sh` → `bui
 
 ## 3. Les réglages, page par page
 
-Plage des potards : 0..127, sauf mention contraire. « E » = un des 8 réglages EDIT ; « patch » =
-un octet du patch ; « Felucca » = un réglage existant de la piste.
+Plage des potards : 0..127, sauf mention contraire. « E » = un des 8 réglages EDIT ; « patch » = un octet du patch ; « Felucca » = un réglage
+existant de la piste. Les écrans sont dans [`interface/README.md`](interface/README.md).
 
-### OSC (SEL, 1er appui)
+### ALGO (SEL, 1er appui)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
-| K1 | **WAVE** | SAW, SQR, FM, NOISE, MASK | patch |
-| K2 | **PITCH** | ±24 demi-tons (64 = 0) | patch |
-| K3 | **FINE** | ±50 centièmes (64 = 0) | patch |
-| K4 | **SCOOP** | la note part jusqu'à une octave plus bas et remonte en ~25 ms (celui de SCRCH) | E |
-| ALGO | **RATIO** / **MASK** | FM : rapport du modulateur (0.5 … 13, les 16 valeurs de METAL) ; MASK : n° du masque, 0 à 31 (§ 2, H) | patch |
-| ALGO | **INDEX** / **SCAN** | FM : brillance de la FM ; MASK : jusqu'où l'enveloppe du filtre fait monter le masque | patch |
+| K1 à K3 | **A, B, C** | les 3 potards de l'algo : leur nom change avec lui ([`algos.md`](algos.md)) | patch (ACID et NOISE : CUTOFF, RESO, DRIVE ; FM : RATIO, INDEX, RING ; BITMASK : MASK, SCAN, NOISE) |
+| K4 | **PITCH** | ±24 demi-tons | patch |
+| SELECT | **FINE** | ±50 centièmes | patch |
+| SELECT | **SCOOP** | la note part jusqu'à une octave plus bas et remonte en ~25 ms | E |
 
-Avec WAVE = FM (l'ancien METAL), **l'enveloppe du filtre (ENV, DECAY) fait aussi descendre
-l'indice FM**. C'est la même idée qu'un filtre qui se referme : un son brillant au départ, qui
-s'éteint. Le feedback FM (FDBK) est retiré. Le preset METAL (FDBK 20) changera donc un peu.
+**Balayage** : un preset peut faire aller et venir un des potards A B C (`mv`, `mv_to`), un aller-retour en 13,7 s. Toucher ce potard l'arrête.
 
 ### MOD (SEL, 2e appui) : mouvement de la hauteur (ou du filtre avec OPEN, ou du masque avec MORPH)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
-| K1 | **TYPE** | OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard en rythme, « blips »), OPEN (comme RISE, mais c'est le filtre qui s'ouvre : AMOUNT 127 = ~3,5 octaves), MORPH (onde MASK seulement : le masque va et vient, AMOUNT 127 = 15 masques ; ajouté le 2026-12-21) | patch |
+| K1 | **TYPE** | OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard en rythme), OPEN (le filtre s'ouvre, ~3,5 octaves à fond), MORPH (BITMASK seulement : le masque va et vient) | patch |
 | K2 | **AMOUNT** | écart de hauteur, 0 .. 48 demi-tons | E |
 | K3 | **SPEED** | durée de la chute ou de la montée, vitesse de la sirène ou du hasard | E |
-| K4 | **SHAPE** | courbe : douce (exponentielle) → droite → brusque | patch |
-| ALGO | **DELAY** | attente avant le mouvement, à chaque note : 0 (tout de suite) .. ~3,8 s (64 ≈ 1 s) ; **à fond = REL** : le mouvement part quand on **lâche** la touche (la note tient pendant l'appui). Ajouté le 2026-12-21 (WAH UP, WAH OPEN ; REL UP, REL CRI, REL ZAP, REL OPEN) | patch (l'ancien octet libre) |
-
-Ce sont des modes de l'ancienne liste de `CLAUDE.md` (LASER, SIREN, BLIPS, RISER), qui deviennent
-un simple mouvement de hauteur.
-
-**Notes répétées vite** (WAH UP, WAH OPEN ; voir § 2, G) : ce n'est pas MOD, c'est le **SLICER** de la piste de Felucca
-(GATE, motif 1 `x.x.x…`, 1/32), synchronisé sur le tempo, donc sur la boîte à rythmes par l'horloge MIDI.
-C'est un réglage de la piste, pas du preset : il aura sa page, **SLICE** (FX, 2e appui), décidée le 2026-12-21.
+| K4 | **SHAPE** | courbe : douce, droite, brusque | patch |
+| SELECT | **DELAY** | attente avant le mouvement : 0 à ~3,8 s ; à fond = **REL**, au lâcher de la touche | patch |
 
 ### MIX (EDIT, 1er appui)
 | | Réglage | Sens | Rangé dans |
 |---|---|---|---|
-| K1 | **OSC** | niveau de l'oscillateur | patch |
+| K1 | **OSC** | niveau de l'algo | patch |
 | K2 | **NOISE** | niveau du bruit blanc | patch |
-| K3 | **RING** | part du signal multiplié par une sinusoïde à 1,5 × la note (0 = éteint) | patch |
-| K4 | **ROUGH** | rugosité à ~70 Hz : tremblement + vibrato, un peu aléatoire (celle de SCRCH) | E |
+| K3 | **RING** | part du signal multiplié par une sinusoïde à 1,5 x la note | patch |
+| K4 | **ROUGH** | rugosité à ~70 Hz : tremblement et vibrato | E |
 
 ### FILT (EDIT, 2e appui)
 | | Réglage | Sens | Rangé dans |
@@ -420,209 +364,58 @@ C'est un réglage de la piste, pas du preset : il aura sa page, **SLICE** (FX, 2
 | K2 | **RESO** | résonance | E |
 | K3 | **ENV** | combien l'enveloppe fait bouger le filtre à chaque note | E |
 | K4 | **DECAY** | vitesse de refermeture (~1,5 ms .. ~0,75 s) | E |
-| ALGO | **TYPE** | **LP** : passe-bas 24 dB, celui d'ACID. **BP** : passe-bande + ¼ passe-bas, celui de SCRCH (le cri). **HP** : passe-haut, nouveau, pour les sons fins et stridents | patch |
-| ALGO | **ACCNT** | part de ENV qui dépend de la vélocité (les accents) | patch |
-| ALGO | **ALGO** | la variante d’ACID : aucune, WOW, GROWL, VOWEL, CRUSH, SING, PING, WAH, COMB (voir § 5) | patch |
+| SELECT | **TYPE** | **LP** passe-bas 24 dB (acid), **BP** passe-bande (cri), **HP** passe-haut, **OFF** : ni filtre ni variante, l'algo nu | patch |
+| SELECT | **ACCNT** | part de ENV qui dépend de la vélocité (les accents) | patch |
+| SELECT | **ALGO** | la variante d'ACID, en LP seulement (§ 2, D) | patch |
 
-En **BP** (le cri), le filtre ne part pas de CUTOFF : il **monte jusqu'à** CUTOFF en ~6 ms puis
-redescend. ENV dit de combien il redescend. C'est le comportement de SCRCH, qu'il faut garder pour
-CRI. En **LP** (acid), il part de CUTOFF et s'ouvre au-dessus. Dans les deux cas, ENV règle
-« combien le filtre bouge à chaque note ».
+En **BP**, le filtre **monte jusqu'à** CUTOFF en ~6 ms puis redescend de ENV. En **LP**, il part de CUTOFF et s'ouvre au-dessus. La variante COMB a
+besoin de la ligne à retard de la voix : avec FBAM, ADDITIF, CROISEE, BANDES, KARPLUS et MESH, qui s'en servent déjà, elle se comporte comme ACID.
 
-### ENV (bouton ENV) : enveloppe du volume
-ATTACK, DECAY, SUSTAIN, RELEASE = **Felucca** (P_ATK..P_REL), sans changement.
-
-### LFO (bouton LFO)
-| | Réglage | Rangé dans |
-|---|---|---|
-| K1 | **RATE** | Felucca P_LRATE |
-| K2 | **DEPTH** | Felucca : la profondeur vers la destination choisie (P_LD_PIT ou P_LD_FLT) |
-| K3 | **DEST** | PITCH, FILT ou **PAN** (le PAN passe par la matrice de modulation : LFO → PAN, déjà dans Felucca) |
-| K4 | **WAVE** | Felucca P_LWAVE : SIN, TRI, SAW, SQR, S&H |
-
-Le **LFO sur le PAN** répond au point « gauche / droite » de `CLAUDE.md` : il existe déjà, sans
-nouveau code audio.
-
-### FX (bouton FX)
-| | Réglage | Rangé dans |
-|---|---|---|
-| K1 | **DRIVE** | saturation **dans la voix**, juste après le filtre (celle d'ACID et de SCRCH) : E |
-| K2 | **CRUSH** | insert CRUSH de Felucca (bits), 0 = insert éteint |
-| K3 | **DELAY** | Felucca P_DLY |
-| K4 | **REVERB** | Felucca P_REV |
-
-### SLICE (FX, 2e appui) et ARP (bouton ARP) : réglages de la piste (décidés le 2026-12-21)
-SLICE = le SLICER de Felucca (P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH) ; ARP = l'arpégiateur de Felucca (P_AMODE,
-P_ARATE, P_AOCT, P_AGATE). Ni l'un ni l'autre n'est dans le patch ni dans le preset. Détail :
-`docs/interface/README.md` (7b, 11).
-
-### PRST (bouton GLO)
-VOLUME = P_LEVEL ; MODE = P_VOICE (MONO / POLY, aussi par les touches MONO et POLY) ; SPREAD = P_SPRD ; TAG = octet du patch.
-
-**Les 8 réglages EDIT :** SCOOP, AMOUNT, SPEED, ROUGH, CUTOFF, RESO, ENV, DECAY. Ce sont ceux qu'on
-tourne en jouant, ou qu'on veut piloter en MIDI. DRIVE, l'insert et les effets sont des réglages
-de la piste de Felucca, ou du patch.
+### Les autres pages : réglages de Felucca
+| Page | Réglages |
+|---|---|
+| ENV | P_ATK .. P_REL |
+| LFO | RATE P_LRATE ; DEPTH vers PITCH (P_LD_PIT), FILT (P_LD_FLT) ou PAN (matrice) ; WAVE P_LWAVE |
+| FX | DRIVE (patch, dans la voix), CRUSH (insert), DELAY P_DLY, REVERB P_REV |
+| SLICE | P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH : réglage de la piste, pas du preset |
+| ARP | P_AMODE, P_ARATE, P_AOCT, P_AGATE : réglage de la piste |
+| PRST | P_LEVEL, P_VOICE, P_SPRD, TAG (patch) |
 
 ## 4. Ce qui ne doit pas changer
 
-- **CRI** et **ACID HI** : même son **à l'octet près**. Pour le vérifier, je compare les WAV du
-  prototype avant et après.
-  - En BP et en LP, le calcul reprend exactement l'arithmétique actuelle de SCRCH et d'ACID.
-  - Avec MOD sur OFF, NOISE 0, RING 0 et ALGO sur ACID (aucune variante), les étages ajoutés ne touchent pas le signal.
-- Les autres presets sont **réécrits** dans la nouvelle structure. Ils peuvent changer un peu
-  (METAL sans feedback, par exemple) : tu les écoutes avant validation.
+Les **193 presets classiques** doivent sonner **au bit près** comme à leur validation, CRI et ACID HI en premier. Contrôle : `proto/sfx_run.sh`
+refait leurs WAV, à comparer avec ceux d'avant la modification. Vérifié le 2026-12-23 après le découpage en un fichier par algo : les 193 sont
+identiques, et les 23 nouveaux algos aussi.
 
-## 5. Les variantes d'ACID
+## 5. Choix techniques
 
-Ce sont des façons de calculer le son, ajoutées au calcul d'ACID ; ce que chacune change dans la chaîne
-est au § 2, D. Chacune a un preset du même nom. Écoute du 2026-12-18 :
-- **gardées** : WOW, GROWL, VOWEL, RING, CRUSH, SING, PING, WAH, COMB ;
-- **retirée** : RATCH (le filtre redéclenché 3 fois par note).
+- **Latence** : aucune en plus de celle de Felucca (~2,9 ms).
+- **Repliement** : ondes classiques limitées en bande (polyBLEP). La saturation, le bruit, la FM et la plupart des nouveaux algos replient dans
+  l'aigu : accepté, c'est leur caractère. Pas de suréchantillonnage, trop cher ici.
+- **Niveaux (Q15)** : une onde à ±32 767 ; entrée du filtre / 8 en LP, / 2 en BP et HP ; états bornés à ±150 000 ; crête d'une voix ≤ `VOICE_FS`
+  (24 000).
+- **Lissage** : les potards A B C sont lissés sur ~12 ms ; le reste est recalculé une fois par bloc (0,7 ms).
+- **Règles temps réel** : entiers 32 bits, pas de produit 64 bits, pas d'allocation, coût borné. Le chemin est choisi une fois par bloc ; un étage
+  réglé à 0 est sauté.
+- **Sauvegarde** : rien pour l'instant. Accord de principe (2026-12-21) pour ranger le patch comme FMini, dans la place du patch FM6. Le détail
+  sera montré et validé avant d'écrire ce code (règles FLASH de `CLAUDE.md`).
 
-Tri du 2026-12-21 : au départ, tous ces presets avaient les réglages d'ACID HI, et seul ALGO changeait.
-CRUSH, PING et WAH « ressemblaient à tous les autres ». VOWEL, CRUSH, PING et WAH ont donc reçu leurs
-propres réglages (§ 2, D), choisis pour faire entendre la variante. WOW, GROWL, SING et COMB gardent
-ceux d'ACID HI.
+## 6. Coût et mémoire
 
-Où elles vont :
-- **RING** devient le potard RING du MIX ;
-- les 8 autres sont les valeurs du réglage **ALGO** de la page FILT (nom choisi le 2026-12-18), plus
-  ACID (aucune variante). Ne pas confondre avec le **potard** ALGO, qui change le réglage souligné.
+**CPU** (instructions par échantillon et par voix, comptées sur le Mac, `proto/maquette/faire.sh cout`) :
+- la chaîne avec une onde classique : 90 à 156, et jusqu'à 235 avec BITMASK en fondu ;
+- un algo s'ajoute à la chaîne, à la place de la scie : son coût est dans [`algos.md`](algos.md) ;
+- pour comparer, le moteur le plus cher de Felucca : 309 (`ENG_VCOST`).
 
-Les variantes ont été mises au point sur le filtre LP (acid). **Avec BP ou HP, ALGO est sans effet** : c'est
-ainsi que le moteur est codé (`sfx_render` ne lit la variante qu'en LP).
+**Risques à mesurer en premier sur la cible** : MESH (une seule voix), CROISEE, ADDITIF, SUBHARM ; et les **divisions** de `blep()` (`dsp.c`), que le
+Mac sous-estime : BITMASK dans l'aigu, SUBHARM et LORENZ. Piste si c'est trop cher : un inverse calculé une fois par bloc.
 
-Afficher l'algo du preset à côté de son nom : **non pour la v1** (décidé le 2026-12-21, l'écran est déjà
-chargé).
+| Mémoire | Taille | Limite |
+|---|---|---|
+| `sfx_part_t`, par piste (POOL) | 9 624 octets | 12 888 (`ENG_MEM_PART`) |
+| dont une ligne par voix (COMB, ou l'état de l'algo) | 1 120 octets | — |
+| grille de LENIA, une seule | 2 352 octets | — |
+| compositions (statique) | ~1,4 Kio | RAM : 72 Kio |
+| code des algos | ~12 Kio (estimé pour un autre processeur 32 bits) | flash : ~568 Kio, **place libre non mesurée** |
 
-## 6. Vérification technique (skill « design-signal-processing-chain », adapté au FM-1)
-
-- **Latence** : aucune en plus. Que des filtres IIR et des oscillateurs, sans « lookahead ». La
-  latence reste celle du buffer de Felucca (~2,9 ms). Pas d'hôte, donc pas de PDC.
-- **Repliement** : oscillateurs limités en bande (polyBLEP). La saturation replie un peu au-dessus
-  de 22 kHz, **sans suréchantillonnage** : c'est trop cher ici, et le repliement a déjà été accepté
-  pour ces sons agressifs (`CLAUDE.md`). Le bruit et la FM ne sont pas limités en bande : c'est voulu.
-- **Niveaux (Q15)** : on garde les marges actuelles. Entrée du filtre / 8 en LP, / 2 en BP. États
-  bornés à ±150 000. Sortie de `softclip` ≤ 32 767, crête de la voix ≤ `VOICE_FS`. Le bruit et le
-  RING sont mélangés avant la saturation (bruit) ou bornés (RING : moitié sec, moitié multiplié).
-- **Lissage** : les coefficients du filtre et les hauteurs sont recalculés une fois par bloc (32
-  échantillons, 0,7 ms), comme aujourd'hui. Un potard qu'on tourne vite fait donc des marches de
-  0,7 ms. On les lisse comme FMini (`fmini_sm` : une rampe sur les valeurs CUTOFF, RESO, ENV) si on
-  entend du « zipper ».
-- **Coût CPU et mémoire** : mesurés et calculés au § 7.
-- **Sauvegarde** : rien pour l'instant. Presets en ROM. Le patch sera rangé plus tard comme chez
-  FMini (dans la place du patch FM6 des projets et des presets, **sans changer le format**). **Accord de
-  principe donné le 2026-12-21** ; le détail (où exactement, ce que devient une ancienne sauvegarde, la
-  checklist des deux flashs) sera montré et validé avant d'écrire ce code (règles FLASH de `CLAUDE.md`).
-
-## 7. Contrôle de cohérence (2026-12-18)
-
-La proposition a été relue avec les 4 skills de décision (`choose-audio-dsp-architecture`,
-`design-signal-processing-chain`, `implement-and-optimize-realtime-audio`, `budget-memory`),
-adaptés au FM-1 comme le dit `CLAUDE.md`.
-
-### Architecture : rien ne change
-- Déjà fixé par le matériel et Felucca : sortie I2S par DMA, 44,1 kHz, blocs de 32 échantillons,
-  entiers seulement (pas de dénormaux), interface `engine_t`.
-- La structure ajoute un patch et des étages, mais pas de nouveau mécanisme. On reste dans le
-  domaine temporel (oscillateurs, filtres IIR, une ligne à retard pour COMB), sans FFT dans le son.
-- La seule FFT du projet est celle du **spectre de l'accueil**. Elle est calculée dans la boucle
-  principale, sur le tampon `scope_buf` qui existe déjà, et non dans le rendu audio.
-
-### Chaîne : trois précisions
-- **OSC + BRUIT doit rester borné.** La somme pondérée par les niveaux du MIX est bornée avant le
-  filtre, pour que l'entrée du filtre garde la marge actuelle (±32 768 avant le / 8 ou le / 2).
-- **MOD et LFO ne font pas double emploi.**
-  - MOD repart **à chaque note** et peut être très rapide : chute de « laser », sirène, blips.
-  - Le LFO est **celui de la piste**, lent, et il continue d'une note à l'autre.
-- **Bruit commun à la piste** (option, comme FMini `fmini_nbuf`) : un seul générateur de bruit
-  par bloc pour toutes les voix, au lieu d'un par voix. C'est moins cher, et les voix font le même
-  bruit, ce qui ne s'entend pas sur des bruitages. Le hasard propre à ROUGH (CRI) reste par voix,
-  pour ne pas changer CRI.
-
-### Temps réel : mesuré sur le Mac
-Mesure : 8 notes tenues, instructions par échantillon comptées par le noyau macOS. C'est la même
-unité que `tests/cpu_baseline.txt` et `ENG_VCOST`, mais seul le `render()` du moteur est compté.
-Le banc d'essai est dans le dossier temporaire de la session.
-
-| Mode actuel | Instructions / échantillon / voix |
-|---|---|
-| METAL (FM) | 37 |
-| SCRCH (CRI) | 79 |
-| ACID HI | 80 |
-| WOW, CRUSH | 113 |
-| GROWL, RING | 124 – 128 |
-| SING, WAH, VOWEL | 139 – 145 |
-| PING | 167 |
-| COMB | 179 |
-| *Pour comparer : le moteur le plus cher de Felucca (`ENG_VCOST`)* | *309* |
-
-**Ce que la mesure apprend :**
-- **Une boucle « à options » coûte cher même quand l'option est éteinte.** WOW n'ajoute presque
-  rien par échantillon, mais coûte 113 contre 80 pour ACID. La raison : la boucle commune des
-  variantes teste le mode **à chaque échantillon**.
-- **Règle pour le nouveau moteur :**
-  - le chemin est choisi **une fois par bloc** (type de filtre, ALGO, étages éteints) ;
-  - chaque combinaison fréquente a sa propre boucle, sans test à l'intérieur ;
-  - un étage réglé à 0 (NOISE, RING, ROUGH, MOD) est sauté, pas calculé « à zéro ».
-- **Pire cas estimé** (FM + bruit + LP + DRIVE + RING + ROUGH + COMB, tout à fond) : environ 200
-  à 230 instructions par voix. C'est sous le moteur le plus cher de Felucca (309). Il faudra le
-  mesurer sur le vrai moteur avec `tests/regress.c`, puis mettre `ENG_VCOST` à jour.
-- **Les cases d'état de la voix ne suffisent pas.** `voice_t` n'a que 3 phases et 8 cases, alors
-  que tout allumé il faut environ 5 phases (onde, modulateur FM, RING, ROUGH, MOD) et une quinzaine
-  de cases. Le reste va dans la mémoire de la piste (`sfx_part_t`, un tableau par voix), comme le
-  filtre doux aujourd'hui.
-- **Règles respectées** : pas d'allocation, pas d'attente, pas de produit 64 bits, pas de division
-  par échantillon (seulement par bloc), sorties bornées.
-- **Preuve du « même son »** : les WAV de CRI et d'ACID HI sont comparés octet par octet avant et
-  après. Les sanitizers du prototype (débordements, accès hors tableau) doivent rester muets.
-
-### Temps réel : l'onde MASK (2026-12-21)
-
-Même banc que plus haut (8 notes tenues, instructions par échantillon et par voix comptées par macOS, seul
-le `render()` compté), mais sur le moteur actuel, tous les presets, au do 4 et au do 7 :
-
-| Presets | Instructions / échantillon / voix |
-|---|---|
-| ACID, ACID HI, CRI, REL CRI… (le plus simple) | 90 – 95 |
-| BELL, LASER, RING, SIREN, BLIPS, HISS | 97 – 113 |
-| METAL, VOWEL, CRUSH, WAH et ses dérivés, COMB, PING (les plus chers avant MASK) | 131 – 156 |
-| **VELVET** | **146 – 175** |
-| **SHARDS** | **148 – 167** |
-| **SCAN, BITS** | **191 – 217** |
-| **DRIFT** (le pire : fondu entre deux masques en continu, notes aiguës) | **183 – 235** |
-| *Pour comparer : le moteur le plus cher de Felucca (`ENG_VCOST`)* | *309* |
-
-**Ce que la mesure apprend :**
-- MASK est l'onde la plus chère de TOXIC : jusqu'à **2,5 fois ACID HI**, et un peu au-dessus de
-  l'estimation du « pire cas » de 2026-12-18 (200 à 230). Ça reste sous le moteur le plus cher de Felucca.
-- Ce qui coûte : une lecture de sinus par échantillon et par masque, deux masques pendant un fondu
-  (MORPH ou SCAN entre deux positions), et la correction polyBLEP aux bords des tranches.
-- **Le risque sur le FM-1, ce sont les divisions.** `blep()` (dsp.c) divise près de chaque saut. La scie en
-  fait 2 par période ; MASK en fait jusqu'à 32 par période et par masque, 64 pendant un fondu. Au do 6
-  (1 047 Hz), c'est ~1,5 division par échantillon et par voix. Sur le Mac une division coûte peu ; sur le
-  pi32v2, c'est une division matérielle de plusieurs cycles (`tests/target_budget.py` la compte pour 9
-  instructions). La mesure du Mac sous-estime donc MASK.
-- **À faire au branchement** : mesurer le pire cas sur la cible (8 voix de DRIFT dans l'aigu, avec
-  `tests/regress.c` et `tests/target_budget.py`), puis régler `ENG_VCOST`. Si c'est trop cher, la piste la
-  plus simple est de remplacer la division de `blep()` par une multiplication par un inverse calculé une
-  fois par bloc (sans produit 64 bits) ; ensuite seulement, réduire le fondu.
-
-### Mémoire
-
-| Quoi | Où | Taille | Marge |
-|---|---|---|---|
-| État des variantes (`sfx_part_t` : WOW, filtre doux, lignes COMB) | `eng_mem`, POOL | 8 260 o mesurés | sur 12 888 par piste |
-| `sfx_part_t` complet aujourd'hui (MASK compris : +32 o pour l'anti-DC) | `eng_mem`, POOL | 8 828 o mesurés (2026-12-21) | **reste ~4 Kio** par piste |
-| Masques MASK (`SFX_MASKS[]`, `SFX_MASK_DC[]`) | flash (XIP) | 608 o | négligeable |
-| + état des voix qui ne tient pas dans `voice_t` | `eng_mem`, POOL | ~400 o (estimé) | total ~8,7 Kio : **reste ~4,2 Kio** |
-| Patch (copie UI + copie audio) | RAM | ~24 o × 2 × 4 pistes ≈ 200 o | négligeable sur 72 Kio |
-| Spectre de l'accueil (FFT 256 points) | POOL | ~2,5 Kio | à vérifier au build |
-| Banque de presets en ROM | flash (XIP) | ~200 × ~60 o ≈ 12 Kio | **non mesurée** |
-| Police Tiny5 : une image 8 px, agrandie ×2 et ×3 au dessin | flash | < 1 Kio | — |
-
-**Ce qui n'est pas vérifiable aujourd'hui : la place en flash.** La zone du programme fait
-~568 Kio, mais ce Mac n'a ni Docker ni la toolchain JieLi : le firmware ne se construit pas ici.
-Avant de coder l'interface (gros morceau de code), il faut installer l'environnement
-(`./setup_mac.sh`, qui demande Docker Desktop), puis mesurer la marge au build. Retirer
-l'interface de Felucca devrait libérer de la place, mais ce n'est pas mesuré.
+**À prévoir pour les algos à moins de 8 voix** : une limite de voix par algo, comme `engine_t.poly` dans Felucca. Pas encore codée.

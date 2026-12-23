@@ -8,16 +8,22 @@ Felucca is open-source custom synthesizer firmware for the **M-VAVE FM-1**.
 
 The FM-1 is the only supported hardware target. This project does not provide, maintain, or accept requests for ports to other devices or software platforms.
 
-## Ce fork : firmware SFX (Psychollapse)
+## Ce fork : 34 algos pour la tekno
 
-Fork personnel de Felucca, en cours de développement : un firmware centré sur un seul moteur,
-**TOXIC** (bruitages pour le live : cris, acid, métal, FX, bitmask), avec sa propre interface et une banque
-de 193 presets. Le moteur est écrit et réglé à l'écoute ; il n'est pas encore branché dans le firmware.
+Fork personnel de Felucca, en cours de développement : un firmware pour l'ambiance de mes lives, qui met **34 algos** dans le FM-1. 27 fabriquent
+un timbre (Xenakis, bytebeat, Lorenz, Trautonium, vocodeur...), 7 composent (Markov, L-systèmes, nuées, rythmes euclidiens...). On les choisit avec
+le potard ALGORITHM, et l'accueil explique celui qui joue. Le moteur et les algos sont écrits et réglés à l'écoute ; ils ne sont **pas encore
+branchés dans le firmware**.
 
-- [Interface : boutons et pages, avec les captures d'écran](docs/interface/README.md)
+<img src="docs/interface/img/machine.png" width="680" alt="La maquette jouable du firmware">
+
+- [Les algos : liste, compositions, presets](docs/algos.md)
+- [Le moteur : la chaîne du son et ses réglages](docs/moteur.md)
+- [L'interface : boutons et pages, avec les captures d'écran](docs/interface/README.md)
 - [Charte graphique](docs/charte-graphique.md)
-- [Structure du moteur TOXIC : chaîne du son par famille de sons, réglages, schémas](docs/sfx-structure.md)
 - [Journal des sessions](JOURNAL.md)
+
+**L'essayer sur un Mac**, sans FM-1 : `proto/maquette/faire.sh`, puis ouvrir `build/proto/maquette/maquette.html`.
 
 Le reste de ce README est celui de Felucca, d'origine.
 

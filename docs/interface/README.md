@@ -1,351 +1,226 @@
-# Interface SFX — boutons et pages
+# L'interface : boutons, potards et pages
 
-Interface du firmware **SFX** (Psychollapse) pour le M-VAVE FM-1 : un seul instrument, le moteur
-**TOXIC** (fichier `eng_sfx.c`), une banque de presets, 8 pages de réglages du son (plus SLICE), 2 pages de
-séquenceur et une page ARP.
+Interface du firmware pour le M-VAVE FM-1 : **34 algos** ([liste](../algos.md)) choisis avec le potard **ALGORITHM**, un accueil qui explique
+l'algo en cours, et des pages de réglages communes à tous. Couleurs, police et tailles : [charte graphique](../charte-graphique.md).
 
-> **État : maquette, décisions prises le 2026-12-21.** Ces écrans sont des captures de la maquette de
-> conception, pas encore du firmware. Les réglages de chaque page sont **validés en l'état** (2026-12-21) et
-> seront ajustés après les essais dans l'émulateur. Les valeurs affichées sont des exemples (preset
-> `042 ACID HI` ; numéros d'avant le rangement par famille sur la plupart des captures). Les couleurs et la police sont décrites dans la
-> [charte graphique](../charte-graphique.md).
+> **État au 2026-12-23 : maquette jouable, à valider.** Ce ne sont pas encore des écrans du firmware. Les captures sont faites depuis la maquette
+> (`proto/maquette/faire.sh`, puis ouvrir `build/proto/maquette/maquette.html`). Elles sont à l'échelle x2 : l'écran réel fait 240 x 240 pixels.
 
-Les captures sont à l'échelle ×2 : l'écran réel du FM-1 fait 240 × 240 pixels.
+<img src="img/machine.png" width="680" alt="La maquette : le FM-1 dessiné, avec ses 8 potards, ses 14 boutons, ses 27 touches et son écran">
 
 ## Les commandes en bref
 
-### Boutons → pages
+### Boutons
 
-| Bouton | Page ouverte | Appui suivant |
+| Bouton | 1er appui | 2e appui |
 |---|---|---|
-| **HOME** | [Accueil](#accueil) : choix du preset | — |
-| **SEL** | [OSC](#1-osc--loscillateur) | [MOD](#2-mod--le-mouvement-de-la-hauteur) |
-| **EDIT** | [MIX](#3-mix--le-mélange) | [FILT](#4-filt--le-filtre) |
-| **ENV** | [ENV](#5-env--lenveloppe-du-volume) | — |
-| **LFO** | [LFO](#6-lfo--le-mouvement-lent) | — |
-| **FX** | [FX](#7-fx--les-effets) | [SLICE](#7b-slice--le-découpage) |
-| **GLO** | [PRST](#8-prst--les-réglages-du-preset) | — |
-| **SAVE** | enregistre le preset en cours | — |
-| **SEQ** | [STEP](#9-step--les-notes-de-la-boucle) : les notes de la boucle | [SEQ](#10-seq--les-réglages-de-la-boucle) : réglages de la boucle |
-| **ARP** | [ARP](#11-arp--larpégiateur) : l'arpégiateur | — |
-| **PLAY/STOP** | lance ou arrête la boucle (sans changer de page) | — |
-| **REC** | arme ou désarme l'enregistrement (sans changer de page) | — |
-
-### Autres touches et gestes (décidés le 2026-12-21)
-
-| Touche ou geste | Effet |
-|---|---|
-| **OP1 à OP6** | raccourcis vers les pages : OP1 OSC, OP2 MOD, OP3 MIX, OP4 FILT, OP5 ENV, OP6 LFO |
-| **MONO** / **POLY** | passent le preset en mono (une note à la fois) ou en poly, tout de suite, avec un pop-up d'1 s (`{ MONO }`). C'est le même réglage que MODE sur la page PRST, qui le montre aussi |
-| **OCT tenu + ALGO** | transposition (±12 demi-tons), le geste d'usine du FM-1 (manuel p. 1-2, 8, 11 : ALGORITHM + OCT− / OCT+ tenu), avec un pop-up d'1 s (`{ TRANSPOSE +5 }`) |
-| **REC + PLAY/STOP maintenus 1 s** | efface la boucle : un pop-up `{ CLEAR ? }` avec une barre qui se remplit en 1 s ; lâcher avant = rien n'est effacé |
-
-<img src="img/18-popup-mono.png" width="270" alt="Pop-up MONO sur la page PRST assombrie"> <img src="img/19-popup-transpose.png" width="270" alt="Pop-up TRANSPOSE +5 sur la page OSC assombrie">
-
-Les pop-ups de la v1 ont un fond **assombri seul**, sans flou (décidé le 2026-12-21) ; la capture du pop-up de
-preset plus bas montre encore la variante floutée.
-
-Le FM-1 n'a pas de bouton « PRESET » : la page PRST passe par **GLO**.
+| **HOME** | [accueil](#accueil) | — |
+| **SEL** | [ALGO](#algo--les-réglages-de-lalgo) | [MOD](#mod--le-mouvement-de-la-hauteur) |
+| **EDIT** | [MIX](#mix--le-mélange) | [FILT](#filt--le-filtre) |
+| **ENV** / **LFO** | [ENV](#env--lenveloppe-du-volume) / [LFO](#lfo--le-mouvement-lent) | — |
+| **FX** | [FX](#fx--les-effets) | [SLICE](#slice--le-découpage) |
+| **GLO** | [PRST](#prst--les-réglages-du-preset) | — |
+| **ARP** | [ARP](#arp--larpégiateur) | [COMPO](#compo--la-composition) |
+| **SEQ** | [STEP](#step--les-notes-de-la-boucle) | [SEQ](#seq--les-réglages-de-la-boucle) |
+| **PLAY/STOP** | lance ou arrête la boucle, ou la composition (sans changer de page) | |
+| **REC** | arme ou désarme l'enregistrement (sans changer de page) | |
+| **SAVE** | enregistre le preset (pas encore fait : la sauvegarde reste à décider) | |
 
 ### Potards
 
-| Potard | Rôle |
-|---|---|
-| **KNOB 1 à 4** | les 4 réglages de la page affichée, de gauche à droite |
-| **PRESETS** | change de preset (sur l'accueil : fait défiler la liste ; ailleurs : pop-up d'1 s) |
-| **SELECT** | passe d'un réglage à l'autre (souligné en rose), puis à la page suivante |
-| **ALGO** | modifie le réglage choisi par SELECT (interrupteurs, formes d'onde…) |
+| Potard | Sur l'accueil | Sur une page |
+|---|---|---|
+| **ALGORITHM** | choisit l'algo ([pop-up](#choisir-un-algo)) | change le réglage choisi par SELECT |
+| **PRESETS** | change de preset : la ligne du bas défile | change de preset ([pop-up](#changer-de-preset) d'1 s) |
+| **SELECT** | ouvre la page ALGO | passe d'un réglage à l'autre (souligné en rose), puis à la page suivante |
+| **KNOB 1 à 4** | ouvrent la page ALGO | les 4 réglages de la page, de gauche à droite |
+| **MASTER** | volume général | volume général |
 
-Les onglets en haut de chaque page montrent les 8 pages ; l'onglet actif est en grand, souligné
-en rose. En bas : le preset en cours et le numéro de la page (`4/8`). Les pages du séquenceur ont
-leurs 2 onglets à elles (STEP, SEQ) et leur numéro (`1/2`, `2/2`).
+### Gestes à deux mains
+
+| Geste | Effet |
+|---|---|
+| **EDIT maintenu + une touche** | OP1 ALGO, OP2 MOD, OP3 MIX, OP4 FILT, OP5 ENV, OP6 LFO, PIT la hauteur (PITCH), GLO PRST ; **MONO** et **POLY** : le mode de voix, avec un pop-up. Comme d'usine, ces touches n'ont leur 2e rôle qu'avec EDIT (manuel p. 13) : sans lui, elles jouent leur note |
+| **OCT maintenu + ALGORITHM** | transposition, ±12 demi-tons (le geste d'usine), avec un pop-up |
+| **REC maintenu + PLAY/STOP 1 s** | efface la boucle : pop-up `{ CLEAR ? }`, une barre se remplit ; lâcher avant = rien |
+
+OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1, vite à ±2, reste allumée à ±3, comme d'usine.
 
 ---
 
 ## Accueil
 
-**Bouton HOME.**
+**Bouton HOME.** Il sert à **comprendre l'algo en cours d'un coup d'œil**.
 
-<img src="img/00-accueil.png" width="360" alt="Accueil : en haut #CRI - 26 PRESETS et 140 BPM, spectre, carrousel 034 TEMPLE à 038 CRI, 036 STRIDENT au centre">
+<img src="img/00-accueil.png" width="300" alt="Accueil de LOGIC : nom, TIMBRE - NUMERIQUE, 05/34, l'onde en bits, trois lignes d'explication, et en bas le preset 01 4 OPS et le suivant"> <img src="img/01-accueil-nappe.png" width="300" alt="Accueil de LORENZ : le papillon chaotique et son explication"> <img src="img/02-accueil-compo.png" width="300" alt="Accueil d'EUCLIDE, joué avec LOGIC : trois cercles de longueurs différentes">
 
-- En haut : **la famille du preset en cours et son nombre de presets**, par exemple `#CRI - 25 PRESETS`
-  (famille en violet, nombre en blanc ; décidé le 2026-12-21, à la place de « Psychollapse »), et le tempo.
-- Le **spectre** du son en cours.
-- Le **carrousel des presets** : tourner **PRESETS** fait défiler les noms de haut en bas. Le
-  preset en cours est au centre, en grand, entre accolades violettes, son numéro devant son
-  nom. Deux presets au-dessus et deux en dessous, de plus en plus petits et effacés, chacun
-  avec son numéro. Le tag n'est plus affiché sur l'accueil (il reste dans la barre du bas des
-  pages). Pas de flèches : c'est le potard PRESETS qui fait défiler.
-- **Ordre des presets** (décidé le 2026-12-21) : un seul carrousel, rangé **par famille** (métal, cris, acid,
-  variantes d'acid, FX, bruit, sweeps, bitmask). Dans chaque famille, presets validés et générés sont mélangés ;
-  les numéros suivent ce nouvel ordre.
-- **Noms** : 8 caractères au plus (règle du 2026-12-21, respectée par les 193 presets).
+De haut en bas :
+- le **nom** de l'algo et le tempo ;
+- son **type** : TIMBRE ou COMPO, et sa famille ; à droite, son numéro. Si une composition joue, l'autre nom s'affiche là : `+ LOGIC` ou `+ MARKOV` ;
+- une **animation propre à l'algo**, faite avec le vrai signal ou le vrai état : les bits de LOGIC, le papillon de LORENZ, les créatures de LENIA, les
+  cercles d'EUCLIDE... Les algos sans image parlante montrent leur onde ;
+- une **explication** en une ou deux phrases ;
+- tout en bas, **en tout petit**, le preset choisi entre accolades et le suivant. Un point rose = preset commun à tous les algos.
 
-### Changer de preset depuis une autre page
+L'animation n'est **que** sur l'accueil : les pages de réglages gardent leurs propres dessins.
 
-<img src="img/09-popup-preset.png" width="360" alt="Page LFO assombrie et floutée, pop-up : 042 ACID HI, { 043 SHRIEK }, 044 STRIDENT">
+### Choisir un algo
 
-Tourner **PRESETS** sur une page change le son tout de suite, et la page reste affichée. Un
-pop-up montre le preset choisi entre accolades, avec le précédent et le suivant, pendant 1 s ;
-derrière, la page est assombrie et floutée.
+<img src="img/03-popup-algo.png" width="300" alt="Pop-up d'algo : NOISE, { 05 LOGIC }, WALSH, puis TIMBRE - NUMERIQUE et la phrase Deux ondes mélangées bit à bit">
 
-## 1. OSC — l'oscillateur
+Tourner **ALGORITHM** sur l'accueil change le son tout de suite. Le pop-up montre l'algo choisi, ses voisins, son type et **une phrase**. Il reste
+2,2 s, le temps de lire.
+- Un **preset commun** suit d'un algo à l'autre : on compare. Sinon, l'algo prend son premier preset.
+- Une **composition** garde le timbre qu'on avait **avant le geste** ; son preset s'appelle alors `LIBRE`.
 
-**Bouton SEL** (1er appui).
+### Changer de preset
 
-<img src="img/01-osc.png" width="360" alt="Page OSC : forme d'onde en dent de scie, choix SAW SQR FM NOISE, potards WAVE PITCH FINE SCOOP">
+<img src="img/04-popup-preset.png" width="300" alt="Pop-up de preset sur la page FILT assombrie : 01 4 OPS, { 02 TOLE }, 03 CONSOLE">
 
-| Potard | Réglage |
+Sur l'accueil, la ligne du bas défile. Sur une page, un pop-up montre le preset, le précédent et le suivant pendant 1 s ; la page est assombrie
+derrière.
+
+---
+
+## Les pages de réglages
+
+En haut, les onglets : la page ouverte est en blanc, soulignée en rose. En bas : le preset, l'algo et le numéro de la page. Les réglages en une
+ligne au-dessus des potards (FINE, TYPE, DELAY...) se choisissent avec SELECT et se changent avec ALGORITHM.
+
+### ALGO : les réglages de l'algo
+
+**SEL**, 1er appui. La seule page qui **change avec l'algo** : ses trois premiers potards portent les noms de ses réglages.
+
+<img src="img/05-algo.png" width="300" alt="Page ALGO de LOGIC : RAPPORT, OPERAT., BITS, PITCH, et FINE, SCOOP au-dessus">
+
+| Réglage | Sens |
 |---|---|
-| KNOB 1 | **WAVE** : forme d'onde (SAW, SQR, FM, NOISE, MASK) |
-| KNOB 2 | **PITCH** : hauteur, en demi-tons |
-| KNOB 3 | **FINE** : accord fin |
-| KNOB 4 | **SCOOP** : la note part plus bas et remonte |
+| KNOB 1 à 3 | les 3 réglages de l'algo ([liste](../algos.md)) ; pour une composition, les siens |
+| KNOB 4 | **PITCH** : hauteur, ±24 demi-tons |
+| SELECT | **FINE** : accord fin, ±50 centièmes ; **SCOOP** : la note part plus bas et remonte |
 
-Avec SELECT + ALGO, deux réglages dont le nom et le sens suivent la forme d'onde :
+### MOD : le mouvement de la hauteur
 
-| Forme d'onde | 1er réglage ALGO | 2e réglage ALGO |
-|---|---|---|
-| FM | **RATIO** : rapport du modulateur (0.5 … 13) | **INDEX** : brillance |
-| MASK (synthèse bitmask, ajoutée le 2026-12-21) | **MASK** : n° du masque, 0 à 31 (0 à 15 : banque HACHÉE ; 16 à 31 : banque DOUCE) | **SCAN** : jusqu'où l'enveloppe du filtre fait monter le masque à l'attaque (0 à 15 masques) |
-| SAW, SQR, NOISE | — | — |
+**SEL**, 2e appui.
 
-Ce sont les mêmes octets du patch (RATIO et INDEX) : seuls le nom affiché et la plage changent. Avec MASK,
-**le dessin de l'onde est la forme du masque en cours**, tranche par tranche ; il bouge avec SCAN et MORPH
-(décidé le 2026-12-21). La capture ci-dessus montre SAW ; avec MASK :
+<img src="img/06-mod.png" width="300" alt="Page MOD : une chute de hauteur, TYPE DROP">
 
-<img src="img/14-osc-mask.png" width="360" alt="Page OSC avec l'onde MASK : le masque 24 dessiné, MASK choisi parmi 5 ondes, MASK 24 SCAN 40, preset 115 VELVET">
+**TYPE** (OFF, DROP, RISE, SIREN, RAND, OPEN, MORPH), **AMOUNT** l'écart, **SPEED** la vitesse, **SHAPE** la courbe ; SELECT : **DELAY**, l'attente avant
+le mouvement (à fond, REL : au lâcher de la touche).
 
-## 2. MOD — le mouvement de la hauteur
+### MIX : le mélange
 
-**Bouton SEL** (2e appui).
+**EDIT**, 1er appui.
 
-<img src="img/02-mod.png" width="360" alt="Page MOD : courbe de hauteur qui chute, choix DROP RISE SIREN RAND, potards TYPE AMOUNT SPEED SHAPE">
+<img src="img/07-mix.png" width="300" alt="Page MIX : quatre jauges OSC NOISE RING ROUGH">
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **TYPE** : OFF, DROP (chute, « laser »), RISE (montée), SIREN (oscillation), RAND (hasard), OPEN (le filtre s'ouvre au lieu de la hauteur), MORPH (onde MASK seulement : le masque va et vient, la note ne bouge pas) |
-| KNOB 2 | **AMOUNT** : écart de hauteur, en demi-tons (avec MORPH : écart en masques, 127 = 15) |
-| KNOB 3 | **SPEED** : vitesse du mouvement |
-| KNOB 4 | **SHAPE** : forme de la courbe |
+**OSC** le niveau de l'algo, **NOISE** du bruit, **RING** la modulation en anneau (métallique), **ROUGH** la rugosité (tremblement rapide).
 
-Avec SELECT + ALGO : **DELAY**, l'attente avant le mouvement (0 à ~3,8 s). À fond, **REL** : le
-mouvement part quand on lâche la touche.
+### FILT : le filtre
 
-## 3. MIX — le mélange
+**EDIT**, 2e appui.
 
-**Bouton EDIT** (1er appui).
+<img src="img/08-filt.png" width="300" alt="Page FILT : courbe d'un passe-bas résonant, TYPE LP, ACCNT, ALGO">
 
-<img src="img/03-mix.png" width="360" alt="Page MIX : jauges OSC NOISE RING ROUGH">
+**CUTOFF**, **RESO**, **ENV** l'ouverture à chaque note, **DECAY** la refermeture ; SELECT : **TYPE** (LP acid, BP cri, HP, **OFF** : l'algo nu),
+**ACCNT** la part due à la force de frappe, **ALGO** la variante d'acid (WOW, GROWL, VOWEL, CRUSH, SING, PING, WAH, COMB).
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **OSC** : niveau de l'oscillateur |
-| KNOB 2 | **NOISE** : niveau du bruit |
-| KNOB 3 | **RING** : modulation en anneau (son métallique, robotique) |
-| KNOB 4 | **ROUGH** : rugosité (tremblement rapide, « qui vibre ») |
+### ENV : l'enveloppe du volume
 
-## 4. FILT — le filtre
+<img src="img/09-env.png" width="300" alt="Page ENV : courbe ADSR">
 
-**Bouton EDIT** (2e appui).
+**ATTACK**, **DECAY**, **SUSTAIN**, **RELEASE**.
 
-<img src="img/04-filt.png" width="360" alt="Page FILT : courbe d'un filtre passe-bas résonant, choix LP BP HP, potards CUTOFF RESO ENV DECAY">
+### LFO : le mouvement lent
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **CUTOFF** : fréquence du filtre |
-| KNOB 2 | **RESO** : résonance (le sifflement, le « squelch » acid) |
-| KNOB 3 | **ENV** : ouverture du filtre à chaque note |
-| KNOB 4 | **DECAY** : vitesse de refermeture |
+<img src="img/10-lfo.png" width="300" alt="Page LFO : une onde lente entre gauche et droite">
 
-Avec SELECT + ALGO :
-- **TYPE** : **LP** passe-bas (acid), **BP** passe-bande (cri), **HP** passe-haut ;
-- **ACCNT** : part de ENV qui dépend de la force de frappe (les accents) ;
-- **ALGO** : la variante d'ACID (aucune, WOW, GROWL, VOWEL, CRUSH, SING, PING, WAH, COMB).
+**RATE**, **DEPTH**, **DEST** (PITCH, FILT, PAN pour gauche ↔ droite), **WAVE** (SIN, TRI, SAW, SQR, S&H).
 
-Le détail de chaque réglage est dans [`docs/sfx-structure.md`](../sfx-structure.md) § 3.
+### FX : les effets
 
-## 5. ENV — l'enveloppe du volume
+**FX**, 1er appui.
 
-**Bouton ENV.**
+<img src="img/11-fx.png" width="300" alt="Page FX : la chaîne DRIVE CRUSH DELAY REVERB">
 
-<img src="img/05-env.png" width="360" alt="Page ENV : courbe ADSR, potards ATTACK DECAY SUSTAIN RELEASE">
+**DRIVE** la saturation, **CRUSH** le son numérique abîmé, **DELAY** l'écho, **REVERB** la réverbération.
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **ATTACK** : montée du son |
-| KNOB 2 | **DECAY** : descente vers le niveau tenu |
-| KNOB 3 | **SUSTAIN** : niveau tenu tant que la touche est enfoncée |
-| KNOB 4 | **RELEASE** : extinction après le relâchement |
+### SLICE : le découpage
 
-## 6. LFO — le mouvement lent
+**FX**, 2e appui.
 
-**Bouton LFO.**
+<img src="img/12-slice.png" width="300" alt="Page SLICE : le motif de 16 pas ouverts et fermés">
 
-<img src="img/06-lfo.png" width="360" alt="Page LFO : onde lente entre gauche et droite, choix PITCH FILT PAN, potards RATE DEPTH DEST WAVE">
+Découpe le son en rythme (le SLICER de Felucca). **MODE** (OFF, GATE, STUT), **PAT** le motif 1 à 16, **RATE**, **DEPTH**. C'est un réglage de la
+**piste**, pas du preset.
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **RATE** : vitesse |
-| KNOB 2 | **DEPTH** : intensité |
-| KNOB 3 | **DEST** : ce qui bouge : PITCH (hauteur), FILT (filtre), PAN (gauche ↔ droite) |
-| KNOB 4 | **WAVE** : forme du mouvement |
+### PRST : les réglages du preset
 
-## 7. FX — les effets
+**GLO**.
 
-**Bouton FX.**
+<img src="img/13-prst.png" width="300" alt="Page PRST : le nom du preset et la place des voix entre L et R">
 
-<img src="img/07-fx.png" width="360" alt="Page FX : chaîne DRIVE CRUSH DELAY REVERB">
+**VOLUME**, **MODE** (MONO ou POLY), **SPREAD** la largeur stéréo, **TAG** la famille du preset.
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **DRIVE** : saturation |
-| KNOB 2 | **CRUSH** : son numérique abîmé (bitcrush) ; 0 = éteint |
-| KNOB 3 | **DELAY** : écho |
-| KNOB 4 | **REVERB** : réverbération |
+---
 
-Les effets s'enchaînent dans l'ordre affiché, de gauche à droite.
+## ARP : l'arpégiateur
 
-## 7b. SLICE — le découpage
+**ARP**, 1er appui.
 
-**Bouton FX** (2e appui). Décidé le 2026-12-21.
+<img src="img/14-arp.png" width="300" alt="Page ARP : un arpège montant et descendant sur deux octaves">
 
-<img src="img/15-slice.png" width="360" alt="Page SLICE : motif d'un pas ouvert et un pas fermé sur 16 pas, potards MODE PAT RATE DEPTH, preset 131 WAH UP">
+L'arpégiateur de Felucca : les notes tenues sont jouées l'une après l'autre, calées sur le tempo. **MODE** (OFF, UP, DN, UPDN, RND, ORD, REPEAT, DNUP,
+UP+8, CONV, DIVG, PINKY, THUMB, WALK, CHORD), **RATE**, **OCT** 1 à 4, **GATE** la durée de chaque note.
 
-Le **SLICER** de Felucca découpe le son en rythme, calé sur le tempo : c'est lui qui fait les « notes
-répétées vite » (WAH UP, REL OPEN). C'est un réglage de la **piste**, pas du preset : il est sauvegardé avec le
-projet, et le format des presets ne change pas. En haut, le motif du découpage (pas ouverts / fermés).
+## COMPO : la composition
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **MODE** : OFF ou le type de découpage (GATE…) |
-| KNOB 2 | **PAT** : le motif (1 à 16) |
-| KNOB 3 | **RATE** : la vitesse (1/16, 1/32…) |
-| KNOB 4 | **DEPTH** : la profondeur (100 % = silence sur les pas fermés) |
+**ARP**, 2e appui.
 
-Les noms des valeurs sont ceux de Felucca (`params.c` : SLCR, PAT, RATE, DEPTH).
+<img src="img/15-compo.png" width="300" alt="Page COMPO : MARKOV joué avec LOGIC, potards COMPO MODELE LIBERTE SILENCES">
 
-## 8. PRST — les réglages du preset
-
-**Bouton GLO.**
-
-<img src="img/08-prst.png" width="360" alt="Page PRST : nom du preset, placement des 8 voix entre L et R, choix MONO POLY, potards VOLUME MODE SPREAD TAG">
-
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **VOLUME** : volume du preset |
-| KNOB 2 | **MODE** : MONO (une note à la fois) ou POLY (plusieurs) |
-| KNOB 3 | **SPREAD** : largeur stéréo, les voix réparties de gauche à droite |
-| KNOB 4 | **TAG** : famille du preset (`#ACID`, `#CRI`, `#METAL`…) |
-
-Le mode MONO / POLY se change aussi avec les touches **MONO** et **POLY** (voir « Autres touches et gestes »).
-
-**SAVE** enregistre le preset.
-
+**COMPO** choisit la composition ou la coupe (OFF), **sans toucher au timbre** ; KNOB 2 à 4 sont ses trois réglages. Une composition remplace la
+boucle du séquenceur tant qu'elle joue.
 
 ---
 
 ## Séquenceur
 
-Une boucle de notes sur **une seule piste** (celle de TOXIC), enregistrée au clavier puis rejouée
-en boucle. Le moteur est celui de Felucca (`firmware/src/seq.c`) : rien à réécrire, seulement les
-écrans et les boutons. Validé le 2026-12-21.
+Une boucle de notes sur une seule piste, enregistrée au clavier puis rejouée. Le moteur est celui de Felucca (`firmware/src/seq.c`).
 
 | Bouton | Effet |
 |---|---|
-| **SEQ** | 1er appui : page STEP ; 2e appui : page SEQ |
-| **PLAY/STOP** | lance ou arrête la boucle |
-| **REC** | **boucle lancée** : enregistrement en direct (REC LIVE) : on joue, chaque note est calée sur le pas le plus proche, une note tenue dure plusieurs pas, on peut rejouer par-dessus. **Boucle arrêtée** : enregistrement pas à pas (REC STEP) : chaque note va dans le pas marqué, puis le marqueur avance. **Pas de pop-up** : seul l'état en haut à droite change, et **REC clignote** en violet tant qu'on enregistre (décidé le 2026-12-21) |
-| **REC + PLAY/STOP** (1 s) | efface la boucle, avec un pop-up `{ CLEAR ? }` et une barre qui se remplit ; lâcher avant = rien |
+| **PLAY/STOP** | lance ou arrête |
+| **REC** | **boucle lancée** : enregistrement en direct, chaque note est calée sur le pas le plus proche, une note tenue dure plusieurs pas. **Boucle arrêtée** : pas à pas, chaque note va dans le pas marqué, puis le marqueur avance. L'état REC, en haut à droite, clignote en violet |
 
-Les **LEDs des touches** servent de témoins, comme d'usine : allumée = une note sur ce pas,
-clignotante = le pas joué.
+Les LED des touches s'allument quand leur note sonne.
 
-En haut des deux pages, à droite : l'état de la boucle (**PLAY**, **STOP** ou **REC**) ; sur la
-page STEP, 4 petits repères pour la page de 16 pas affichée parmi les 64.
+### STEP : les notes de la boucle
 
-### 9. STEP — les notes de la boucle
+**SEQ**, 1er appui.
 
-**Bouton SEQ** (1er appui).
+<img src="img/16-step.png" width="300" alt="Page STEP en lecture : une barre par note, le pas joué en clair, un tiret sous le pas 3"> <img src="img/17-step-rec.png" width="300" alt="Page STEP à l'arrêt : le tiret sous le pas 8">
 
-<img src="img/10-seq-step.png" width="360" alt="Page STEP en lecture : grille de 16 pas, une barre par note, colonne claire sur le pas joué, tiret violet sous le pas 3, potards STEP NOTE LONG FLAG">
+Une grille de 16 pas (64 au plus, sur 4 pages). Barre longue = note tenue ; barre épaisse = accent ; pointillé = slide ; colonne claire = le pas
+qui joue ; tiret violet = le pas qu'on règle ou qu'on enregistre. **STEP** le pas, **NOTE**, **LONG** la durée en pas, **FLAG** (NONE, ACC, SLD, A+S).
 
-Une grille de **16 pas** (64 au plus, sur 4 pages), comme un « piano roll » :
-- de gauche à droite, le temps ; de bas en haut, la hauteur de la note ;
-- une barre longue = une note tenue sur plusieurs pas ; une barre plus épaisse = un accent ; un
-  pointillé = un slide (glissé vers la note suivante) ;
-- **colonne claire** = le pas qui joue (sa note passe en blanc) ;
-- **tiret violet** sous un pas = le pas qu'on règle ou qu'on enregistre.
+### SEQ : les réglages de la boucle
 
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **STEP** : le pas à régler (déplace le tiret) |
-| KNOB 2 | **NOTE** : sa note |
-| KNOB 3 | **LONG** : sa durée, en pas |
-| KNOB 4 | **FLAG** : NONE (aucun), ACC (accent), SLD (slide), A+S (les deux) ; gardés tous les deux (2026-12-21) |
+**SEQ**, 2e appui.
 
-Sert à **corriger une note** sans tout réenregistrer.
+<img src="img/18-seq.png" width="300" alt="Page SEQ : les 64 pas en 4 rangées">
 
-<img src="img/11-seq-step-rec.png" width="360" alt="Page STEP en enregistrement pas à pas : 7 pas remplis, tiret violet sous le pas 8, état REC en violet (il clignote à l'écran)">
+Les 64 pas en 4 rangées de 16. **BPM** 40 à 240, **LEN** 8, 16, 32 ou 64 pas, **SWING**, **GATE** la durée de chaque note dans son pas. Un pas vaut
+toujours une double croche.
 
-En **REC STEP** (boucle arrêtée), on joue une note : elle s'écrit sur le pas marqué par le tiret,
-puis le tiret passe au pas suivant.
+### Effacer la boucle, transposer
 
-### 10. SEQ — les réglages de la boucle
-
-**Bouton SEQ** (2e appui).
-
-<img src="img/12-seq-reglages.png" width="360" alt="Page SEQ : vue des 64 pas en 4 rangées de 16, les 32 premiers dans la boucle, potards BPM LEN SWING GATE">
-
-En haut, **les 64 pas** en 4 rangées de 16 : case pleine = une note (violet vif) ou la suite d'une
-note tenue (violet secondaire), case sombre = pas vide dans la boucle, case vide = hors de la
-boucle.
-
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **BPM** : tempo (40 à 240) |
-| KNOB 2 | **LEN** : longueur de la boucle : **8, 16, 32 ou 64 pas** seulement (½, 1, 2 ou 4 mesures) |
-| KNOB 3 | **SWING** : retarde un pas sur deux (rythme chaloupé) ; 0 % = droit |
-| KNOB 4 | **GATE** : durée de chaque note dans son pas (court = notes sèches, long = notes liées) |
-
-Un pas vaut toujours **une double croche (1/16)** : la division de Felucca (DIV) n'est pas proposée.
-64 pas est le maximum de Felucca ; aller plus loin changerait le format des sauvegardes.
-
-### Effacer la boucle : pop-up CLEAR
-
-<img src="img/17-popup-clear.png" width="360" alt="Pop-up CLEAR ? avec une barre de progression, sur la page STEP assombrie">
-
-REC + PLAY/STOP maintenus ensemble : la barre se remplit en 1 s, puis la boucle est effacée. Lâcher avant =
-rien n'est effacé.
-
-### Pop-up REC : abandonné (2026-12-21)
-
-Le pop-up proposé (`13-popup-rec.png` : REC LIVE / REC STEP / REC OFF pendant 1 s) n'est **pas retenu**. REC
-LIVE ou REC STEP dépend déjà de la boucle (lancée ou arrêtée) ; l'enregistrement se voit à l'état **REC qui
-clignote en violet** en haut à droite. La capture est gardée pour mémoire.
-
-## 11. ARP — l'arpégiateur
-
-**Bouton ARP.** Décidé le 2026-12-21 (dès la v1).
-
-<img src="img/16-arp.png" width="360" alt="Page ARP : arpège montant sur deux octaves, pas joué en blanc, potards MODE RATE OCT GATE">
-
-Les notes tenues sont jouées l'une après l'autre, calées sur le tempo. On reprend l'arpégiateur de Felucca
-tel quel (`params.c`, groupe ARP) : seulement l'écran est à faire. En haut, les notes de l'arpège, comme des
-pas.
-
-| Potard | Réglage |
-|---|---|
-| KNOB 1 | **MODE** : OFF, UP, DN, UPDN, RND, ORD, REPEAT, DNUP, UP+8, CONV, DIVG, PINKY, THUMB, WALK, CHORD |
-| KNOB 2 | **RATE** : vitesse (1/4 … 1/32, triolets) |
-| KNOB 3 | **OCT** : nombre d'octaves (1 à 4) |
-| KNOB 4 | **GATE** : durée de chaque note |
-
-Écart avec l'usine (manuel p. 5, 9-11) : d'usine, SEQ et ARP ne marchent pas en même temps et l'arpégiateur a
-un LATCH. Chez nous, ce sont les réglages de Felucca ; ce qui se passe quand SEQ et ARP sont actifs ensemble se
-vérifiera dans l'émulateur.
+<img src="img/19-popup-clear.png" width="300" alt="Pop-up CLEAR avec sa barre de progression"> <img src="img/20-popup-transpose.png" width="300" alt="Pop-up TRANSPOSE +5">
 
 ---
 
-*Captures générées depuis la maquette de conception (police Tiny5, couleurs de la
-[charte graphique](../charte-graphique.md)).*
+## Ce qui reste à décider
+
+- **SAVE** : ce qu'on enregistre et où (règles FLASH de `CLAUDE.md`).
+- **ARP et SEQ ensemble** : d'usine, ils s'excluent. Dans la maquette, ils jouent tous les deux.
+- **Algos à moins de 8 voix** (MESH, CROISEE, ADDITIF...) : limiter les voix, à régler après la mesure sur la machine.

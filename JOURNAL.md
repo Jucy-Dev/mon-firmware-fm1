@@ -4,7 +4,57 @@ Compte rendu de chaque session de travail, la plus récente en premier.
 Règles d'écriture et de lecture : voir « Suivi entre les sessions » dans `CLAUDE.md`.
 Une seule entrée porte le titre « Derniers changements » : la plus récente.
 
-## Derniers changements — 2026-12-22
+## Derniers changements — 2026-12-23
+
+Douzième session : **le projet change de direction**. Au lieu d'un seul moteur à structure fixe, le firmware propose **34 algos** choisis avec le potard
+ALGORITHM. Ils ont été choisis à l'écoute, écrits en C, et une **maquette jouable** au visuel du FM-1 permet de tout essayer.
+
+### Fait
+- **Écoute de nouveaux algos**, en 4 pages : 25 synthèses, puis 4 algos qui composent, puis 6 (rythmes, mélodies sombres, nappes), puis 5 timbres.
+  Tous calculés en direct dans le navigateur par le C entier écrit pour le FM-1.
+- **Tri** : choix de l'utilisateur, puis doublons retirés (mesure de ressemblance sur 220 réglages par algo). Restent **27 timbres et 7
+  compositions**. Liste, raisons et règles : `docs/algos.md`.
+- **Un fichier par algo** dans `firmware/src/algos/` (27 `alg_*.c`, 7 `cmp_*.c`), avec en-tête : idée, calcul, auteur, 3 sources au plus, potards,
+  coût. Registres `algos.c` et `compos.c` ; tables par `tools/gen_alg_tables.py`.
+- **`firmware/src/eng_sfx.c`** : les algos y sont intégrés comme une onde de plus (`SFX_ALGO`), suivis de la chaîne commune. Filtre OFF ajouté ; patch de
+  16 à 24 octets (algo, potards A B C, balayage lent d'un potard).
+- **Bug corrigé** : changer d'algo (ou activer COMB) pendant qu'une note sonne faisait lire l'état d'un autre algo.
+- **Maquette jouable** (`proto/maquette/faire.sh`) : le FM-1 dessiné, boutons et potards actifs, toutes les pages, séquenceur, ARP, LFO, SLICER et effets
+  imités. Police Tiny5 en table de pixels : plus besoin de connexion.
+- **Écrans** : accueil refait (nom, type, animation propre à l'algo, texte en 16 px, presets en tout petit), pop-up d'algo, page ALGO à la place
+  d'OSC, page COMPO (ARP, 2e appui).
+- **Docs** : `docs/algos.md` (nouveau), `docs/moteur.md` (ex `sfx-structure.md`), `docs/interface/README.md` et ses 22 images, charte, notes du manuel,
+  `README.md`, `CLAUDE.md`, licences (Tiny5).
+- **Retirés** : anciennes captures, `proto/sfx_gen*`, `proto/ecoute.py`. Le banc d'essai (jamais versionné) est dans
+  `build/proto/banc-essai-retire/`, à supprimer quand on veut.
+
+### Décisions
+- ALGORITHM choisit l'algo **sur l'accueil seulement** ; sur une page, il change le réglage choisi par SELECT.
+- Une **composition joue avec le timbre en cours** (celui d'avant le geste) ; ses presets chargent leur propre timbre.
+- L'animation de l'algo **n'est que sur l'accueil**.
+- Violet secondaire : `#8A2BE2` reste l'officiel (PDF, documents) ; `#A65CF0` est une variante permise **sur l'écran seulement**, pour les petits textes.
+
+### Vérifié
+- Les 193 presets TOXIC et les 23 nouveaux timbres sortent **au bit près** comme avant le découpage en fichiers.
+- 448 presets et 504 000 blocs de réglages au hasard sous sanitizers : aucun débordement, crête d'une voix sous 24 000.
+- Mémoire par piste : 9 624 octets sur 12 888, plus 2 352 pour LENIA.
+
+### Pas fini / pas vérifié
+- **Toujours rien de branché ni de compilé pour le FM-1** : ni Docker ni toolchain, donc ni `build.sh` ni `tests/run_tests.sh` lancés. Coûts CPU et
+  nombres de voix = estimations faites sur le Mac.
+- **À valider dans la maquette** : la liste finale des 34 algos, les gestes, le remplacement du réglage de MARCHE (l'ancien bitmask du banc est
+  retiré : « RAMPE » joue BITMASK avec le preset RING), les sons proposés pour CELLULES et NUEE, et le timbre en cours à la place du métal dans EUCLIDE et MORSE.
+- **Pas encore codé** : SAVE (rien n'est décidé), la limite de voix des algos chers (MESH : une seule voix).
+- PHISEM se secoue à 140 BPM fixe, pas calé sur le tempo.
+- Une partie des sources citées dans les fichiers sont les références d'origine, pas relues (`docs/algos.md`, « Les sources »).
+
+### Prochaine étape
+1. Valider la maquette, corriger ce qui gêne.
+2. Installer Docker Desktop (par l'utilisateur), puis `./setup_mac.sh`.
+3. Brancher le moteur (skills de décision), mesurer la flash et le CPU sur la cible : MESH, CROISEE, ADDITIF, SUBHARM et BITMASK d'abord.
+4. Coder l'interface d'après la maquette.
+
+## Session du 2026-12-22
 
 Onzième session : **toutes les questions d'interface sont tranchées**. La maquette est mise à jour avec les
 nouveaux écrans, et les docs sont remises à jour, avec un schéma de chaîne pour chaque variante d'acid. Aucun
