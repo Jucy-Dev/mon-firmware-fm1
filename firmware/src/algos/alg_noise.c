@@ -6,8 +6,10 @@
  * Idée       Du bruit blanc sculpté par le filtre : vent, vapeur, pluie.
  * Calcul     xorshift 32 bits, un tirage par échantillon et par voix. La phase avance quand même : le RING et les
  *            variantes s'en servent.
- * Auteur     G. Marsaglia (le générateur xorshift).
- * Source 1   G. Marsaglia, « Xorshift RNGs », Journal of Statistical Software 8(14), 2003
+ * Année      2003
+ * Auteur     George Marsaglia, pour le générateur de hasard.
+ * Source 1   G. Marsaglia, « Xorshift RNGs », Journal of Statistical Software, 2003 :
+ *            https://www.jstatsoft.org/article/view/v008i14
  * Potards    A CUTOFF, B RESO, C DRIVE : ceux du moteur
  * Sur FM-1   97 à 113 instructions par échantillon et par voix, chaîne comprise. */
 

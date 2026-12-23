@@ -6,10 +6,11 @@
  * Idée       Comme une somme de sinus, mais avec des ondes carrées à deux valeurs. Creux, rêche, primitif.
  * Calcul     16 poids (une bosse autour de la fonction n° A) sont transformés en 16 marches par une transformée
  *            de Hadamard rapide, une fois par bloc ; chaque marche est étalée sur un échantillon.
- * Auteur     J. L. Walsh (les fonctions, 1923) ; B. Hutchins (leur usage en synthèse, Electronotes, années 70).
- * Source 1   J. L. Walsh, « A Closed Set of Normal Orthogonal Functions », American Journal of Mathematics 45,
- *            1923
- * Source 2   B. Hutchins, articles sur la synthèse de Walsh, Electronotes, années 70 (cité de mémoire, pas relu)
+ * Année      1923, en musique dès 1973
+ * Auteur     Joseph L. Walsh (les fonctions) ; Bernard Hutchins (la synthèse).
+ * Source 1   B. Hutchins, « Experimental Electronic Music Devices Employing Walsh Functions », JAES 21, 1973 :
+ *            https://www.aes.org/e-lib/browse.cfm?elib=1940
+ * Source 2   J. D. Tillman, Exploring Walsh Functions : https://till.com/articles/walsh/
  * Potard A   numéro de la fonction au centre de la bosse, 1 à 15
  * Potard B   largeur de la bosse
  * Potard C   danse : la bosse oscille toute seule

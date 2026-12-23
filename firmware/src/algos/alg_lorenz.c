@@ -6,8 +6,9 @@
  * Idée       Un papillon chaotique pilote toute la nappe : elle respire et ne boucle jamais.
  * Calcul     Équations de Lorenz intégrées LENTEMENT, une fois par bloc et par piste. X ouvre un filtre, Y
  *            déplace le poids entre 5 scies désaccordées, Z est offert à la réverbération.
- * Auteur     E. N. Lorenz, 1963.
- * Source 1   E. N. Lorenz, « Deterministic Nonperiodic Flow », Journal of the Atmospheric Sciences 20, 1963
+ * Année      1963
+ * Auteur     Edward Lorenz (météorologue, MIT).
+ * Source 1   E. Lorenz, « Deterministic Nonperiodic Flow », Journal of the Atmospheric Sciences 20, 1963
  * Source 2   Lorenz system : https://en.wikipedia.org/wiki/Lorenz_system
  * Potard A   vitesse : un tour en ~18 s à ~0,5 s
  * Potard B   profondeur de la modulation

@@ -51,6 +51,7 @@ function audio() {
   n.connect(ac.destination); ac.resume();
 }
 let level = 0;
+/* ---- fin du moteur (repris par ecoute.html) */
 const P = {}; D.params.forEach((n, i) => P[n] = i);
 const get = n => W.w_get(P[n]), set = (n, v) => W.w_set(P[n], clampN(v, W.w_lo(P[n]), W.w_hi(P[n])));
 /* ================================================================ l'état de l'interface */

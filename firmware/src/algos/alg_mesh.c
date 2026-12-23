@@ -6,8 +6,9 @@
  * Idée       Une vraie petite peau de 8 x 8 points : peaux et gongs impossibles.
  * Calcul     u' = 2 u - u(-1) + L (voisins - 4 u), stable si L <= 1/2 ; L est calculé pour que le premier mode
  *            soit la note. La tension monte avec l'énergie : la hauteur s'envole à la frappe.
- * Auteur     S. Van Duyne et J. O. Smith.
- * Source 1   S. Van Duyne, J. O. Smith, « Physical Modeling with the 2-D Digital Waveguide Mesh », ICMC 1993 :
+ * Année      1993
+ * Auteur     Scott Van Duyne et Julius O. Smith (Stanford).
+ * Source 1   S. Van Duyne, J. O. Smith, « Physical Modeling with the 2-D Digital Waveguide Mesh », 1993 (PDF) :
  *            https://ccrma.stanford.edu/~jos/pdf/mesh.pdf
  * Potard A   tenue (frottement)
  * Potard B   tension qui monte avec la force du coup

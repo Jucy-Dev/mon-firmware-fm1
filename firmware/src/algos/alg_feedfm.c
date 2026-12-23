@@ -7,11 +7,10 @@
  *            qui garde la note.
  * Calcul     y = sin(p + b (y1 + y2) / 2) : la moyenne des deux dernières valeurs calme la boucle ; y module
  *            ensuite le 2e opérateur. Une enveloppe interne (~50 ms) pousse b et l'indice à l'attaque.
- * Auteur     J. Chowning (la FM, 1973) ; N. Tomisawa, Yamaha (la rétroaction, brevet US 4 249 447).
- * Source 1   J. M. Chowning, « The Synthesis of Complex Audio Spectra by Means of Frequency Modulation », JAES
- *            21, 1973
- * Source 2   Brevet Yamaha qui décrit la rétroaction de Tomisawa : https://patents.google.com/patent/US5665929
- * Source 3   V. Lazzarini, J. Timoney, « Higher-Order Frequency Modulation Synthesis » :
+ * Année      1978, brevet en 1981
+ * Auteur     Norio Tomisawa (Yamaha).
+ * Source 1   N. Tomisawa, brevet US 4 249 447 : https://patents.google.com/patent/US4249447
+ * Source 2   V. Lazzarini, J. Timoney, « Higher-Order Frequency Modulation Synthesis » (PDF) :
  *            https://arxiv.org/pdf/2305.07909
  * Potard A   rétroaction, 0 à ~5 rad ; le chaos arrive vers 90
  * Potard B   rapport du modulateur, 0,5 à 8

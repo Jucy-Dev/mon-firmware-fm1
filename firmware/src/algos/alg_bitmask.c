@@ -7,11 +7,10 @@
  *            deux banques : hachée et douce.
  * Calcul     Le masque avance avec l'enveloppe du filtre (SCAN), le LFO ou MOD MORPH ; deux masques voisins se
  *            fondent ; les bords sont adoucis par polyBLEP ; un filtre anti-DC retire la moyenne.
- * Auteur     Idée : Kodamo (synthétiseur MASK1). Algorithme et masques : maison, rien de repris.
- * Source 1   Kodamo MASK1 : écoute de la démonstration du constructeur, mode Slurred
- * Source 2   J. O. Smith, Introduction to Digital Filters, « DC blocker » :
- *            https://ccrma.stanford.edu/~jos/filters/
- * Source 3   V. Välimäki, polyBLEP : blep() de engines/src/dsp.c (Felucca-Engines, MIT)
+ * Année      2022
+ * Auteur     Kodamo (synthétiseur MASK1) pour l'idée ; calcul et masques : maison.
+ * Source 1   Kodamo Mask 1, MusicRadar : https://www.musicradar.com/news/kodamo-mask-1-synth
+ * Source 2   J. O. Smith, Introduction to Digital Filters : https://ccrma.stanford.edu/~jos/filters/
  * Potard A   MASK, le masque de départ, 0 à 31
  * Potard B   SCAN, ampleur du balayage à l'attaque, 0 à 15 masques
  * Potard C   SOUFFLE, le bruit du MIX

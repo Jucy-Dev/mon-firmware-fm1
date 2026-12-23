@@ -56,7 +56,7 @@ Points d'attention :
 **Maquette jouable** sur le Mac (sans toolchain ni Docker) : `proto/maquette/faire.sh` compile le vrai moteur et les vrais algos en WebAssembly et
 écrit `build/proto/maquette/maquette.html`, un FM-1 dont tous les boutons marchent. `faire.sh essais` essaie chaque preset et des réglages au
 hasard sous sanitizers : à lancer après tout changement du moteur, d'un algo ou d'un preset. `proto/sfx_run.sh` refait les WAV des 193 presets
-TOXIC, qui doivent rester **identiques au bit près**.
+TOXIC, qui doivent rester **identiques au bit près** : `(cd build/proto/sfx && shasum -c ../../../proto/sfx_empreintes.sha)`.
 
 ## Organisation du dépôt (héritée de Felucca)
 
@@ -69,7 +69,7 @@ TOXIC, qui doivent rester **identiques au bit près**.
 - `firmware/loader/` : loader de mise à jour (OTA) — **ne pas modifier**
 - `tools/` : script de build, générateurs, création du paquet, installeur
 - `web/` : installeur web et émulateur navigateur (`web/emu/`)
-- `proto/maquette/` : la maquette jouable (`machine.c` imite la machine, `liste.py` : textes, ordre et presets)
+- `proto/maquette/` : la maquette jouable (`machine.c` imite la machine, `liste.py` : textes, ordre et presets ; `fiches.py` : année, auteur, explication et sources de chaque algo)
 - `tests/` : tests exécutés sur la machine de build (dont « golden hashes » audio)
 - `docs/produits/` : documentations produit (manuel officiel du FM-1), à consulter avant un dev
 - `assets/`, `docs/`, `LICENSES/`, `BUILDING.md`, `CONTRIBUTING.md`, `LICENSING.md`

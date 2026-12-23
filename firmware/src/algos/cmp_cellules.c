@@ -7,13 +7,11 @@
  * Calcul     Grille de 16 pas x 8 notes en boucle. Règles : jeu de la vie (B3 / S23), HighLife (B36 / S23), et
  *            deux automates à une ligne, 90 et 30, qui descendent dans la grille. Éteinte ou figée : on ressème.
  *            3 notes par pas au plus.
- * Auteur     J. H. Conway (jeu de la vie, 1970) ; N. Thompson (HighLife, 1994) ; S. Wolfram (règles 30 et 90,
- *            1983).
- * Source 1   M. Gardner, « The fantastic combinations of John Conway's new solitaire game "life" », Scientific
- *            American 223, 1970
- * Source 2   S. Wolfram, « Statistical Mechanics of Cellular Automata », Reviews of Modern Physics 55, 1983
- * Source 3   E. R. Miranda, Cellular Automata Synthesis of Acoustic Particles :
- *            https://researchportal.plymouth.ac.uk/en/publications/cellular-automata-synthesis-of-acoustic-particles/
+ * Année      1970
+ * Auteur     John Conway (jeu de la vie) ; Nathan Thompson (HighLife) ; Stephen Wolfram (règles 30 et 90).
+ * Source 1   Conway's Game of Life : https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life
+ * Source 2   Highlife : https://en.wikipedia.org/wiki/Highlife_(cellular_automaton)
+ * Source 3   Rule 90 : https://en.wikipedia.org/wiki/Rule_90
  * Potard A   REGLE : vie, HighLife, 90 (fractale), 30 (chaos)
  * Potard B   EVOLUTION : une génération toutes les 32 à 2 doubles croches
  * Potard C   GRAINES : densité des cellules semées

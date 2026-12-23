@@ -6,9 +6,10 @@
  * Idée       Des grains qui s'entrechoquent dans une coque : maracas, gravier, gouttes de verre.
  * Calcul     On ne simule pas les grains, on tire au sort les chocs : énergie qui s'épuise, probabilité de choc,
  *            petit bruit très court, deux résonances (SVF de Simper).
- * Auteur     P. R. Cook.
- * Source 1   P. R. Cook, « Physically Informed Sonic Modeling (PhISM): Synthesis of Percussive Sounds », CMJ
- *            21(3), 1997
+ * Année      1997
+ * Auteur     Perry Cook (Princeton).
+ * Source 1   P. Cook, Shakers et PhISEM, Princeton :
+ *            https://soundlab.cs.princeton.edu/research/controllers/shakers/
  * Source 2   G. Scavone, McGill, PhISEM : https://caml.music.mcgill.ca/~gary/618/week12/node12.html
  * Potard A   densité des chocs
  * Potard B   hauteur de la coque

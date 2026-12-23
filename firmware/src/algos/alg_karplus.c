@@ -7,9 +7,11 @@
  *            glitcher.
  * Calcul     Une ligne à retard relue avec la moyenne de deux voisins. Version percussion : le signe est tiré au
  *            sort. Mutation (maison) : la tête de lecture saute ailleurs dans la corde.
- * Auteur     K. Karplus et A. Strong.
- * Source 1   K. Karplus, A. Strong, « Digital Synthesis of Plucked-String and Drum Timbres », CMJ 7(2), 1983
- * Source 2   J. O. Smith, Physical Audio Signal Processing, « Karplus-Strong » :
+ * Année      1983
+ * Auteur     Kevin Karplus et Alex Strong.
+ * Source 1   Karplus-Strong string synthesis :
+ *            https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis
+ * Source 2   J. O. Smith, « The Karplus-Strong Algorithm » :
  *            https://ccrma.stanford.edu/~jos/pasp/Karplus_Strong_Algorithms.html
  * Potard A   casse : part d'inversions de signe
  * Potard B   tenue

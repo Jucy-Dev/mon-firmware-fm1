@@ -7,9 +7,12 @@
  *            presque.
  * Calcul     L'oscillateur 2 fait avancer un registre ; le bit qui entre = signe de l'oscillateur 1 XOR bit qui
  *            sort. Les 3 derniers bits font une tension à 8 niveaux qui pousse la hauteur des deux.
- * Auteur     R. Hordijk (Benjolin, Blippoo Box).
+ * Année      années 2000, décrit en 2009
+ * Auteur     Rob Hordijk (Benjolin, Blippoo Box).
  * Source 1   Rob Hordijk Rungler, sdiy.info : https://sdiy.info/wiki/Rob_Hordijk_Rungler
- * Source 2   R. Hordijk, « The Blippoo Box », Leonardo Music Journal 19, 2009
+ * Source 2   Rob Hordijk, Synth Anatomy :
+ *            https://synthanatomy.com/2022/09/rip-rob-hordijk-dutch-synth-designer-dies-at-64.html
+ * Source 3   R. Hordijk, « The Blippoo Box », Leonardo Music Journal 19, 2009
  * Potard A   horloge : l'oscillateur 2, de note / 40 à note x 4
  * Potard B   chaos : force de la tension sur les hauteurs
  * Potard C   sortie : du triangle à la comparaison des deux oscillateurs

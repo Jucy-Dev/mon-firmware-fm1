@@ -7,10 +7,11 @@
  *            rapports entiers.
  * Calcul     somme des a^k sin(t + k b) = (sin t - a sin(t - b)) / (1 + a^2 - 2 a cos b). Le dénominateur s'écrit
  *            (1 - a)^2 (1 + x^2) : une table de 1 / (1 + x^2) remplace la division.
- * Auteur     J. A. Moorer.
+ * Année      1976
+ * Auteur     James A. Moorer (Stanford).
  * Source 1   J. A. Moorer, « The Synthesis of Complex Audio Spectra by Means of Discrete Summation Formulae »,
- *            JAES 24, 1976
- * Source 2   G. Scavone, McGill, Discrete-Summation Formulae :
+ *            1976 : https://ccrma.stanford.edu/papers/view/2790
+ * Source 2   G. Scavone, McGill, Discrete Summation Formulae :
  *            https://caml.music.mcgill.ca/~gary/307/week8/node11.html
  * Potard A   écart b entre les harmoniques, x 0,25 à x 4,2
  * Potard B   brillance a, 0 à 0,935

@@ -6,9 +6,10 @@
  * Idée       Des petits trains d'ondes séparés par du silence : un rythme qui, accéléré, devient une note.
  * Calcul     La note règle l'intérieur du train (le formant), A la cadence. Enveloppe exponentielle sur chaque
  *            train, attaque courte sans clic. Des trains sautent au hasard (masquage).
- * Auteur     C. Roads.
+ * Année      2001
+ * Auteur     Curtis Roads.
  * Source 1   C. Roads, « Sound Composition with Pulsars », JAES 49, 2001 : https://muse.jhu.edu/article/37574
- * Source 2   C. Roads, Microsound, MIT Press, 2001, ch. 4
+ * Source 2   C. Roads, Microsound, MIT Press, 2001
  * Potard A   cadence des trains, ~4 Hz à ~1 kHz
  * Potard B   cycles par train, 1 à 16
  * Potard C   part de trains supprimés

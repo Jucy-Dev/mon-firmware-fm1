@@ -7,9 +7,11 @@
  * Calcul     k coups répartis le plus régulièrement possible sur n pas ; forme directe : un coup au pas i si (i x
  *            k) mod n < k. Les trois cercles se réalignent au plus petit multiple commun : 22 s, 1 min 48, 4 min
  *            05 ou 5 min 34 à 140 BPM.
- * Auteur     G. Toussaint (2004), d'après l'algorithme d'E. Bjorklund et celui d'Euclide.
- * Source 1   G. Toussaint, « The Euclidean Algorithm Generates Traditional Musical Rhythms », Bridges 2005 :
+ * Année      2004
+ * Auteur     Godfried Toussaint, d'après Euclide (vers 300 av. J.-C.).
+ * Source 1   G. Toussaint, « The Euclidean Algorithm Generates Traditional Musical Rhythms », 2005 (PDF) :
  *            https://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf
+ * Source 2   Euclidean rhythm : https://en.wikipedia.org/wiki/Euclidean_rhythm
  * Potard A   LONGUEUR : 13-8-16, 7-9-16, 13-11-16, 13-15-16
  * Potard B   DENSITE : nombre de coups, -2 à +2
  * Potard C   DECALAGE du 2e et du 3e cercle

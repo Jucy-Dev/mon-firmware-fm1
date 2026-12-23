@@ -6,9 +6,10 @@
  * Idée       Un point tourne en ellipse sur un relief ; l'altitude est le son.
  * Calcul     Relief maison z = sin(x + sin y), sans bord ni saut. L'orbite a un rayon et deux vitesses ; son
  *            centre dérive tout seul.
- * Auteur     Y. Mitsuhashi (la méthode, 1982) ; relief : maison.
+ * Année      1982
+ * Auteur     Yasuhiro Mitsuhashi ; relief maison.
  * Source 1   Y. Mitsuhashi, « Audio Signal Synthesis by Functions of Two Variables », JAES 30, 1982
- * Source 2   C. Roads, The Computer Music Tutorial, MIT Press, 1996, « Wave terrain synthesis »
+ * Source 2   C. Roads, The Computer Music Tutorial, MIT Press, 1996
  * Potard A   rayon de l'orbite : plus de collines, plus d'harmoniques
  * Potard B   forme de l'orbite : rapport et désaccord des deux axes
  * Potard C   dérive du centre

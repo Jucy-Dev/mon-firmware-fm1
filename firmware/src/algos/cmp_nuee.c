@@ -6,9 +6,10 @@
  * Idée       6 oiseaux volent ensemble : la hauteur dans le ciel donne la note, la position donne le panoramique.
  * Calcul     Trois règles par oiseau : cohésion, alignement, séparation ; les bords repoussent. Chacun chante à
  *            son propre rythme : tous les 3, 5, 4, 7, 6 ou 8 pas. Correspondance avec les notes : maison.
- * Auteur     C. Reynolds (1987) ; T. Blackwell et M. Young (l'usage musical, 2004).
- * Source 1   C. Reynolds, « Flocks, Herds, and Schools: A Distributed Behavioral Model », SIGGRAPH 1987
- * Source 2   T. Blackwell, M. Young, « Self-organised music », Organised Sound 9, 2004 : https://eprints-gro.gold.ac.uk/106/1/OSYoung04.pdf
+ * Année      1986
+ * Auteur     Craig Reynolds ; Tim Blackwell et Michael Young pour l'usage musical (2004).
+ * Source 1   Boids : https://en.wikipedia.org/wiki/Boids
+ * Source 2   T. Blackwell, M. Young, « Self-organised music », Organised Sound 9, 2004
  * Potard A   COHESION
  * Potard B   SEPARATION
  * Potard C   VITESSE

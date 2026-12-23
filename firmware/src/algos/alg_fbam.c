@@ -6,8 +6,9 @@
  * Idée       Un cosinus dont le volume est modulé par sa propre sortie : rond et chaud, puis ça déraille.
  * Calcul     y[n] = cos(w n) (1 + b y[n - D]). Stable jusqu'à b ~ 2 (éq. 24 de l'article) ; A va jusqu'à 2,6, une
  *            saturation retient la boucle.
- * Auteur     J. Kleimola, V. Lazzarini, V. Välimäki, J. Timoney.
- * Source 1   J. Kleimola et al., « Feedback Amplitude Modulation Synthesis », EURASIP JASP 2011 :
+ * Année      2011
+ * Auteur     Jari Kleimola, Victor Lazzarini, Vesa Välimäki, Joseph Timoney.
+ * Source 1   J. Kleimola et al., « Feedback Amplitude Modulation Synthesis », 2011 (PDF) :
  *            https://mural.maynoothuniversity.ie/4193/1/VL_feedback.pdf
  * Potard A   boucle b, 0 à 2,6
  * Potard B   retard D de la boucle, 1 à 64 échantillons (« nonunitary delays » de l'article)

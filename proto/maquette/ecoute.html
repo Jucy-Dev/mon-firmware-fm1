@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les 34 algos du FM-1</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:#080104;color:#fff;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 16px 64px}h1{font-size:28px;line-height:1.2;margin:0 0 6px}p{margin:0}.dim{color:#C1C0C0}a{color:#E9A6FF;text-underline-offset:3px}
+h2{font-size:23px;line-height:1.2;margin:52px 0 0}h2+p{margin-bottom:10px}
+article{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 28px;padding:26px 0;border-top:1px solid #421468}
+h3{font-size:21px;line-height:1.25;margin:0;color:#E040FB}.who{color:#fff;font-weight:600;margin:2px 0 10px}.who span{color:#C1C0C0;font-weight:400}
+.txt{max-width:66ch}.small{font-size:15px;color:#C1C0C0;margin-top:10px}ul{list-style:none;margin:2px 0 0;padding:0}li{margin-top:2px}
+button{font:inherit;font-weight:600;color:#fff;background:#14060f;border:1px solid #8A2BE2;border-radius:6px;min-height:52px;width:150px;padding:6px 10px;cursor:pointer;display:block}
+button small{display:block;font-weight:400;font-size:13px;line-height:1.3;color:#C1C0C0}button:hover{border-color:#E040FB}button.on{background:#CB00F5;border-color:#CB00F5}button.on small{color:#fff}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}#err{background:#7a1030;padding:10px 16px;display:none}
+@media(max-width:640px){article{grid-template-columns:minmax(0,1fr);gap:16px}article>div:first-child{order:2}button{width:100%}}
+</style></head><body><div id="err" role="alert"></div><main><h1>Les 34 algos du FM-1</h1><p class="dim">Un son par algo. Clique pour lancer, clique encore pour arrêter. L'algo suivant coupe le précédent.</p>
+<h2>27 timbres</h2><p class="dim">Ils fabriquent un son.</p><div id="t"></div><h2>7 compositions</h2><p class="dim">Elles choisissent les notes, et jouent ici avec un des timbres.</p><div id="k"></div>
+<p class="small">Une source sans lien est la publication d'origine : je la cite sans l'avoir relue.</p></main>
+<script>
+const D = /*DATA*/null, $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+/*MOTEUR*/
+const P = {}; D.params.forEach((n, i) => P[n] = i); let on = null;
+function stop() { if (on) { on.classList.remove("on"); on.setAttribute("aria-pressed", "false"); on.firstChild.textContent = "Écouter"; on = null; } W.w_set(P.PLAY, 0); }
+function start(b, x) { audio(); const same = on === b; stop(); if (same) return; W.w_load(x.row); if (x.p) D.pn.C.forEach((n, k) => W.w_set(P[n], x.p[k])); W.w_set(P.COMPO, x.compo); W.w_set(P.PLAY, 1); on = b; b.classList.add("on"); b.setAttribute("aria-pressed", "true"); b.firstChild.textContent = "Arrêter"; }
+try {
+  engine();
+  for (const x of D.algos) {
+    const a = el("article"), l = el("div"), r = el("div"), b = el("button"), w = el("p", "who", x.auteur), u = el("ul", "small");
+    b.append(el("span", "", "Écouter"), el("small", "", x.avec ? x.son + ", avec " + x.avec : x.son)); b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", "Écouter " + x.name); b.onclick = () => start(b, x); l.append(b);
+    w.append(el("span", "", ", " + x.an)); u.append(el("li", "", x.sources.length > 1 ? "Sources :" : "Source :"));
+    for (const [t, h] of x.sources) { const i = el("li"); if (h) { const k = el("a", "", t); k.href = h; k.target = "_blank"; k.rel = "noopener"; i.append(k); } else i.textContent = t; u.append(i); }
+    r.append(el("h3", "", x.name), w, el("p", "txt", x.texte.replace(/« /g, "«\u00a0").replace(/ ([»:;?!])/g, "\u00a0$1")), el("p", "small", "Réglages : " + x.pots.join(", ")), u); a.append(l, r); $(x.compo ? "#k" : "#t").append(a);
+  }
+} catch (e) { $("#err").style.display = "block"; $("#err").textContent = "La page n'a pas pu démarrer : " + e.message; }
+</script></body></html>

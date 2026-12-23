@@ -6,10 +6,11 @@
  * Idée       Une scie ou un carré dans un filtre qui couine : l'acid, et les cris avec le filtre passe-bande.
  * Calcul     Ondes limitées en bande par polyBLEP. Tout le caractère vient après, dans eng_sfx.c : filtre 24 dB
  *            résonant poussé dans la saturation, et ses variantes (WOW, GROWL, VOWEL...).
- * Auteur     T. Kikumoto, Roland (la TB-303, 1981) ; V. Välimäki et al. (polyBLEP).
- * Source 1   V. Välimäki, A. Huovilainen, « Antialiasing Oscillators in Subtractive Synthesis », IEEE Signal
- *            Processing Magazine 24, 2007
- * Source 2   A. Simper, « Linear Trapezoidal Integrated SVF » (tsvf_* de engines/src/dsp.c)
+ * Année      1981
+ * Auteur     Tadao Kikumoto (Roland), pour la TB-303.
+ * Source 1   Roland TB-303 : https://en.wikipedia.org/wiki/Roland_TB-303
+ * Source 2   V. Välimäki, A. Huovilainen, « Antialiasing Oscillators in Subtractive Synthesis », IEEE Signal
+ *            Processing Magazine, 2007
  * Potards    A CUTOFF, B RESO, C DRIVE : ceux du moteur
  * Sur FM-1   90 à 156 instructions par échantillon et par voix, chaîne comprise. */
 

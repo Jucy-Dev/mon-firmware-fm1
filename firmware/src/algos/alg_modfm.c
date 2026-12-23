@@ -6,9 +6,10 @@
  * Idée       Une FM lisse : les harmoniques montent toutes ensemble, sans creux ni retournement.
  * Calcul     y = exp(k cos(wm) - k) cos(wc) : les bandes suivent des fonctions de Bessel modifiées, toujours
  *            positives. L'exponentielle est lue dans une table.
- * Auteur     V. Lazzarini et J. Timoney.
+ * Année      2010
+ * Auteur     Victor Lazzarini et Joseph Timoney.
  * Source 1   V. Lazzarini, J. Timoney, « Theory and Practice of Modified Frequency Modulation Synthesis », JAES
- *            58, 2010 : https://mural.maynoothuniversity.ie/4697/1/JAES_V58_6_PG459hirez.pdf
+ *            58, 2010 (PDF) : https://mural.maynoothuniversity.ie/4697/1/JAES_V58_6_PG459hirez.pdf
  * Potard A   rapport de la porteuse, 0,5 à 7,5
  * Potard B   indice k, 0 à 16
  * Potard C   désaccord de la porteuse : cloche

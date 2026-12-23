@@ -6,10 +6,10 @@
  * Idée       Verre, barre ou bol tibétain, frappé ou frotté.
  * Calcul     Une ligne à retard et un passe-bande par mode du matériau (4 modes, 512 échantillons en tout).
  *            L'archet est un frottement en 1 / (1 + x^2), forme simplifiée maison.
- * Auteur     G. Essl et P. R. Cook.
- * Source 1   G. Essl, P. R. Cook, « Banded Waveguides: Towards Physical Modeling of Bowed Bar Percussion
- *            Instruments », ICMC 1999
- * Source 2   Banded waveguide synthesis : https://en.wikipedia.org/wiki/Banded_waveguide_synthesis
+ * Année      1999
+ * Auteur     Georg Essl et Perry Cook.
+ * Source 1   Banded waveguide synthesis : https://en.wikipedia.org/wiki/Banded_waveguide_synthesis
+ * Source 2   G. Essl, thèse, Princeton, 2002 (PDF) : https://www.cs.princeton.edu/techreports/2002/659.pdf
  * Potard A   matière : barre, verre, bol, impossible
  * Potard B   tenue
  * Potard C   archet : 0 = frappé

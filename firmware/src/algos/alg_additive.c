@@ -6,11 +6,12 @@
  * Idée       16 sinus empilés dont les partiels s'écartent : orgue, puis cloche, puis gong.
  * Calcul     Partiel n à n f0 (1 + B n^2), approximation de la dérive des cordes raides n sqrt(1 + 2 B n^2).
  *            Chaque partiel a son extinction, plus rapide en montant ; muet au-delà de ~19 kHz.
- * Auteur     Synthèse additive : J.-C. Risset et M. Mathews (années 60). Loi d'inharmonicité : H. Fletcher
- *            (cordes de piano).
- * Source 1   H. Fletcher, « Normal Vibration Frequencies of a Stiff Piano String », JASA 36, 1964
- * Source 2   J. O. Smith, Spectral Audio Signal Processing, « Additive Synthesis » :
- *            https://ccrma.stanford.edu/~jos/sasp/
+ * Année      années 1960, loi de 1964
+ * Auteur     Jean-Claude Risset et Max Mathews (la synthèse) ; Harvey Fletcher (la dérive des partiels).
+ * Source 1   H. Fletcher, « Normal Vibration Frequencies of a Stiff Piano String », JASA 36, 1964 :
+ *            https://physics.byu.edu/docs/publication/1501
+ * Source 2   Inharmonicity : https://en.wikipedia.org/wiki/Inharmonicity
+ * Source 3   J. O. Smith, Spectral Audio Signal Processing : https://ccrma.stanford.edu/~jos/sasp/
  * Potard A   dérive B, 0 à 1/256 (le 16e partiel arrive à x 2)
  * Potard B   brillance : pente entre deux partiels
  * Potard C   extinction : 0 = bourdon sans fin

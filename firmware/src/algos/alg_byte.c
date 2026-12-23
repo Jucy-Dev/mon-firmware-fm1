@@ -7,9 +7,10 @@
  *            morceau.
  * Calcul     t avance avec la note jouée (do 4 = 8 kHz, la vitesse d'origine). 8 formules avec deux décalages
  *            réglables.
- * Auteur     V.-M. Heikkilä (viznut), 2011.
+ * Année      2011
+ * Auteur     Ville-Matias Heikkilä, dit viznut.
  * Source 1   V.-M. Heikkilä, « Discovering novel computer music techniques by exploring the space of short
- *            computer programs », 2011 : https://arxiv.org/abs/1112.1368
+ *            computer programs » : https://arxiv.org/abs/1112.1368
  * Potard A   formule, 1 à 8
  * Potard B   premier décalage, 3 à 12
  * Potard C   second décalage, 3 à 12

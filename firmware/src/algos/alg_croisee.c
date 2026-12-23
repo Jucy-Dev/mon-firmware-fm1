@@ -7,13 +7,13 @@
  * Calcul     8 filtres mesurent l'enveloppe d'une voix, 8 autres l'appliquent à une matière (vocodeur à canaux).
  *            La voix est calculée ici : deux formants par impulsion 1 / (1 + x^2) fois un cosinus (PAF de M.
  *            Puckette). Pas de FFT : trop chère sur le FM-1.
- * Auteur     H. Dudley (le vocodeur, 1939) ; M. Puckette (la voix PAF, 1995).
- * Source 1   J. O. Smith, Spectral Audio Signal Processing, « Dudley's Channel Vocoder » :
+ * Année      1928 à 1939
+ * Auteur     Homer Dudley (Bell Labs), le vocodeur ; Miller Puckette pour la voix intérieure (1995).
+ * Source 1   Homer Dudley : https://en.wikipedia.org/wiki/Homer_Dudley
+ * Source 2   J. O. Smith, « Dudley's Channel Vocoder » :
  *            https://ccrma.stanford.edu/~jos/sasp/Dudley_s_Channel_Vocoder.html
- * Source 2   M. Puckette, « Formant-Based Audio Synthesis Using Nonlinear Distortion », JAES 43, 1995 :
+ * Source 3   M. Puckette, « Formant-Based Audio Synthesis Using Nonlinear Distortion », 1995 (PDF) :
  *            https://musicallyembodiedml.github.io/assets/pdf/paf.pdf
- * Source 3   G. Peterson, H. Barney, « Control Methods Used in a Study of the Vowels », JASA 24, 1952 (les
- *            formants)
  * Potard A   voyelle : ou, o, a, é, i
  * Potard B   netteté des bandes
  * Potard C   matière : vent, métal qui grince (64), feu

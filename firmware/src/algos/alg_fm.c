@@ -7,11 +7,12 @@
  * Calcul     Deux opérateurs en modulation de phase : sin(2 pi f t + I sin(2 pi f RATIO t)). INDEX 0 .. 127 -> K
  *            = INDEX^2 x 10 (I max ~7,7 rad). L'enveloppe du filtre et la vélocité font descendre l'indice ;
  *            rampe sur le bloc, pas de clic.
- * Auteur     J. M. Chowning, 1973.
- * Source 1   J. M. Chowning, « The Synthesis of Complex Audio Spectra by Means of Frequency Modulation », JAES
- *            21, 1973
- * Source 2   J. O. Smith, Spectral Audio Signal Processing, « FM Synthesis » :
- *            https://ccrma.stanford.edu/~jos/sasp/
+ * Année      1967, publiée en 1973
+ * Auteur     John Chowning (Stanford).
+ * Source 1   Frequency modulation synthesis : https://en.wikipedia.org/wiki/Frequency_modulation_synthesis
+ * Source 2   J. O. Smith, Spectral Audio Signal Processing : https://ccrma.stanford.edu/~jos/sasp/
+ * Source 3   J. Chowning, « The Synthesis of Complex Audio Spectra by Means of Frequency Modulation », JAES 21,
+ *            1973
  * Potards    A RATIO (16 rapports, 0,5 à 13), B INDEX, C RING : ceux du moteur
  * Sur FM-1   97 à 131 instructions par échantillon et par voix, chaîne comprise. Pas de rétroaction ici : voir
  *            alg_feedfm.c. */

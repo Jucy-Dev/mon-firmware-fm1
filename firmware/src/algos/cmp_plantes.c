@@ -7,9 +7,11 @@
  * Calcul     Une règle remplace chaque symbole par plusieurs, génération après génération. Une tortue lit la
  *            chaîne : A, B, F = une note ; + et - = monter, descendre de B degrés ; [ et ] = garder, reprendre la
  *            hauteur (une branche). Chaîne coupée à 512 symboles.
- * Auteur     A. Lindenmayer (1968) ; P. Prusinkiewicz (leur lecture musicale, 1986).
- * Source 1   P. Prusinkiewicz, « Score generation with L-systems », ICMC 1986 :
- *            https://www.algorithmicbotany.org/papers/score.icmc86.pdf
+ * Année      1968, en musique en 1986
+ * Auteur     Aristid Lindenmayer (biologiste) ; Przemysław Prusinkiewicz.
+ * Source 1   P. Prusinkiewicz, « Score generation with L-systems », 1986 :
+ *            https://www.algorithmicbotany.org/papers/score.icmc86.html
+ * Source 2   L-system : https://en.wikipedia.org/wiki/L-system
  * Potard A   PLANTE : algue (suite de Fibonacci), flocon de Koch, courbe du dragon, buisson
  * Potard B   ANGLE : 1 à 5 degrés de la gamme
  * Potard C   POUSSE : 1 à 6 générations

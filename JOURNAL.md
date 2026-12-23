@@ -25,8 +25,14 @@ ALGORITHM. Ils ont été choisis à l'écoute, écrits en C, et une **maquette j
   d'OSC, page COMPO (ARP, 2e appui).
 - **Docs** : `docs/algos.md` (nouveau), `docs/moteur.md` (ex `sfx-structure.md`), `docs/interface/README.md` et ses 22 images, charte, notes du manuel,
   `README.md`, `CLAUDE.md`, licences (Tiny5).
-- **Retirés** : anciennes captures, `proto/sfx_gen*`, `proto/ecoute.py`. Le banc d'essai (jamais versionné) est dans
-  `build/proto/banc-essai-retire/`, à supprimer quand on veut.
+- **Retirés** : anciennes captures, `proto/sfx_gen*`, `proto/ecoute.py`. Les anciennes maquettes et les
+  pages d'écoute du banc d'essai sont effacées ; les sources des algos écartés (jamais versionnées) restent dans
+  `build/proto/banc-essai-retire/sources/`. Effacés aussi : les sons des anciennes écoutes ; les empreintes des 193 presets sont
+  gardées dans `proto/sfx_empreintes.sha`. Page d'écoute actuelle : les 34 algos, un son et une fiche chacun (année, auteur, explication,
+  sources : `proto/maquette/fiches.py`).
+
+- **Fiches des 34 algos** (`proto/maquette/fiches.py`) : année, auteur, explication sans jargon, 3 sources au plus. Recopiées dans l'en-tête des
+  fichiers C, et affichées avec un son par algo dans la page d'écoute. Plusieurs dates et références citées de mémoire ont été corrigées.
 
 ### Décisions
 - ALGORITHM choisit l'algo **sur l'accueil seulement** ; sur une page, il change le réglage choisi par SELECT.
@@ -46,7 +52,7 @@ ALGORITHM. Ils ont été choisis à l'écoute, écrits en C, et une **maquette j
   retiré : « RAMPE » joue BITMASK avec le preset RING), les sons proposés pour CELLULES et NUEE, et le timbre en cours à la place du métal dans EUCLIDE et MORSE.
 - **Pas encore codé** : SAVE (rien n'est décidé), la limite de voix des algos chers (MESH : une seule voix).
 - PHISEM se secoue à 140 BPM fixe, pas calé sur le tempo.
-- Une partie des sources citées dans les fichiers sont les références d'origine, pas relues (`docs/algos.md`, « Les sources »).
+- Les liens des sources sont vérifiés ; 9 publications d'origine, sans lien, sont citées sans avoir été relues.
 
 ### Prochaine étape
 1. Valider la maquette, corriger ce qui gêne.

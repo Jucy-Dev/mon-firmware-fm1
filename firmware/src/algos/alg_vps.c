@@ -7,10 +7,11 @@
  *            sans filtre.
  * Calcul     La phase est pliée au point (d, v) (éq. 5-6). d = 0,5 et v grand : formant à (2 v - 1) f0 (éq. 8). C
  *            fond deux v voisins (éq. 9-10) pour enlever les coupures.
- * Auteur     J. Kleimola, V. Lazzarini, J. Timoney, V. Välimäki ; d'après la distorsion de phase de Casio (M.
- *            Ishibashi).
- * Source 1   J. Kleimola et al., « Vector Phaseshaping Synthesis », DAFx-11 :
+ * Année      2011, d'après Casio en 1984
+ * Auteur     Jari Kleimola, Victor Lazzarini, Joseph Timoney, Vesa Välimäki.
+ * Source 1   J. Kleimola et al., « Vector Phaseshaping Synthesis », DAFx-11 (PDF) :
  *            https://mural.maynoothuniversity.ie/4096/1/vps_dafx11.pdf
+ * Source 2   Phase distortion synthesis : https://en.wikipedia.org/wiki/Phase_distortion_synthesis
  * Potard A   pli d, position horizontale, 0,03 à 0,97
  * Potard B   hauteur v du pli, 0,25 à 6,25
  * Potard C   net : 0 = coupures franches, 127 = fondu

@@ -87,15 +87,18 @@ Textes, réglages et presets sont dans `proto/maquette/liste.py`.
 | Wavesets | ne tient pas en mémoire (2 Ko par voix) | — |
 | RAVE, diffusion, Transformers | réseaux de neurones : des centaines de fois trop gros | — |
 
-## Les sources
+## Années, auteurs, sources
 
-Chaque fichier cite 3 sources au plus. **Lues pour écrire le code** : les articles FBAM et VPS, le code de GENDYN (SuperCollider), l'opcode VOSIM de
-Csound, les pages sur le rungler, PhISEM et les sommes discrètes. Les autres sont les **références d'origine** de chaque méthode, citées de mémoire ou
-d'après une recherche, **pas relues** : à vérifier avant de les recopier ailleurs. Les parties « maison » sont signalées comme telles.
+La **fiche** de chaque algo (année, auteur, explication sans jargon, 3 sources au plus) est dans `proto/maquette/fiches.py`. C'est la référence :
+`python3 proto/maquette/fiches.py` recopie année, auteur et sources dans l'en-tête des fichiers C. On les lit, avec un son par algo, dans la page
+d'écoute `build/proto/maquette/ecoute.html` (`proto/maquette/faire.sh`).
+
+Les liens ont été vérifiés le 2026-12-23. Une source **sans adresse** est la publication d'origine, citée sans avoir été relue. Les années
+d'invention sont parfois approchées : LOGIC et FOLD (la décennie), RUNGLER (décrit en 2009, créé avant).
 
 ## Ajouter un algo
 
 1. Un fichier `firmware/src/algos/alg_nom.c` (ou `cmp_nom.c`), avec l'en-tête : idée, calcul, auteur, **3 sources au plus**, potards, coût.
 2. Une ligne **à la fin** de `ALGS[]` (`algos.c`) ou de `CMPS[]` (`compos.c`) : l'indice est le numéro rangé dans les presets.
-3. Ses textes et ses presets dans `proto/maquette/liste.py`. L'ordre de cette liste est celui du potard : il peut changer sans rien casser.
+3. Sa fiche dans `proto/maquette/fiches.py`, ses textes d'écran et ses presets dans `proto/maquette/liste.py`. L'ordre de cette liste est celui du potard : il peut changer sans rien casser.
 4. `proto/maquette/faire.sh essais`, puis écouter dans la maquette.

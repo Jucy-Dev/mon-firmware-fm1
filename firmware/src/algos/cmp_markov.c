@@ -7,9 +7,10 @@
  * Calcul     Chaîne d'ordre variable : on cherche dans le modèle tous les endroits où les 3 dernières notes
  *            apparaissent, et on tire au sort une des suites. Rien trouvé : 2 notes, puis 1. Pas de table de
  *            probabilités : compter les occurrences revient au même.
- * Auteur     A. A. Markov (les chaînes, 1906) ; L. Hiller et L. Isaacson (leur usage en musique, Illiac Suite,
- *            1957).
- * Source 1   J. Fernández, F. Vico, « AI Methods in Algorithmic Composition: A Comprehensive Survey », 2013 :
+ * Année      1906, en musique en 1957
+ * Auteur     Andreï Markov ; Lejaren Hiller et Leonard Isaacson (Illiac Suite).
+ * Source 1   Illiac Suite : https://en.wikipedia.org/wiki/Illiac_Suite
+ * Source 2   J. Fernández, F. Vico, « AI Methods in Algorithmic Composition », 2013 (PDF) :
  *            https://arxiv.org/pdf/1402.0585
  * Potard A   MODELE : acid, mental, hypno, ou les notes jouées au clavier (cmp_learn)
  * Potard B   LIBERTE : 3 notes de mémoire (presque une copie) à aucune

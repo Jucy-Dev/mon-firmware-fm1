@@ -7,10 +7,12 @@
  * Calcul     Une période = 3 à 15 points reliés par des droites. À chaque passage, l'amplitude et la durée d'un
  *            point font un pas au hasard et rebondissent sur deux barrières. Ici les durées restent autour de la
  *            note jouée.
- * Auteur     I. Xenakis, 1991.
- * Source 1   I. Xenakis, Formalized Music, Pendragon, 1992, ch. 9, 13 et 14
- * Source 2   N. Collins, GendynUGens.cpp, SuperCollider :
+ * Année      1991
+ * Auteur     Iannis Xenakis.
+ * Source 1   Gendy3, IRCAM : https://brahms.ircam.fr/en/work/gendy3
+ * Source 2   N. Collins, code de Gendy pour SuperCollider :
  *            https://sources.debian.org/src/supercollider/1%3A3.13.0%2Brepack-3/server/plugins/GendynUGens.cpp
+ * Source 3   I. Xenakis, Formalized Music, Pendragon, 1992
  * Potard A   pas de l'amplitude
  * Potard B   dérive : liberté des durées, donc de la justesse
  * Potard C   nombre de points, 3 à 15

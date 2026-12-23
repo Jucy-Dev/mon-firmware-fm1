@@ -6,11 +6,11 @@
  * Idée       Une mélodie sombre qui rampe vers le grave.
  * Calcul     Marche aléatoire : on ne va qu'au degré voisin du mode, avec une force qui ramène vers la
  *            fondamentale. Une pédale tient la fondamentale dessous, toutes les 2 mesures.
- * Auteur     Procédé classique ; I. Xenakis et C. Ames en ont fait un outil de composition. Modes et règles :
- *            maison.
- * Source 1   I. Xenakis, Formalized Music, Pendragon, 1992, ch. 9
- * Source 2   J. Fernández, F. Vico, « AI Methods in Algorithmic Composition: A Comprehensive Survey », 2013 :
- *            https://arxiv.org/pdf/1402.0585
+ * Année      1905
+ * Auteur     Karl Pearson (la marche aléatoire) ; règles et modes : maison.
+ * Source 1   Random walk : https://en.wikipedia.org/wiki/Random_walk
+ * Source 2   C. Ames, « Automated Composition in Retrospect » (PDF) :
+ *            https://eamusic.dartmouth.edu/~larry/algoCompClass/readings/ames/ames_automated_composition.pdf
  * Potard A   MODE : phrygien dominant, locrien, mineur harmonique, phrygien
  * Potard B   ATTRACTION vers la fondamentale
  * Potard C   LENTEUR : notes de 1 à 12 doubles croches

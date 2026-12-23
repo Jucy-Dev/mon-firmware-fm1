@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# La maquette jouable -> build/proto/maquette/maquette.html (un seul fichier, à ouvrir dans un navigateur).
+# La maquette jouable -> build/proto/maquette/maquette.html, et une page d'écoute, un son et une fiche par algo -> ecoute.html (à ouvrir dans un navigateur).
 # Demande seulement python3 et le compilateur du Mac (Command Line Tools) : ni Docker, ni toolchain JieLi.
 #   proto/maquette/faire.sh          refait la page
 #   proto/maquette/faire.sh essais   essaie d'abord, sous sanitizers et en parallèle, chaque preset (et égalise les niveaux) puis des

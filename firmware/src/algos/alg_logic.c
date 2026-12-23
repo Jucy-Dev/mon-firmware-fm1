@@ -6,10 +6,10 @@
  * Idée       Deux sinus vus comme des nombres de 16 bits, combinés bit à bit. Du métal sale de console de jeu.
  * Calcul     XOR, AND, OR, puis une somme repliée XOR le mot décalé ; fondu entre deux opérations voisines ; un
  *            filtre anti-DC retire la composante continue.
- * Auteur     Procédé courant des synthés numériques des années 80, sans auteur unique. Assemblage et 4e opération
- *            : maison.
- * Source 1   J. O. Smith, Introduction to Digital Filters, « DC blocker » :
- *            https://ccrma.stanford.edu/~jos/filters/
+ * Année      années 1980
+ * Auteur     pas d'auteur unique ; assemblage maison.
+ * Source 1   V.-M. Heikkilä, musique et opérations bit à bit, 2011 : https://arxiv.org/abs/1112.1368
+ * Source 2   J. O. Smith, Introduction to Digital Filters : https://ccrma.stanford.edu/~jos/filters/
  * Potard A   rapport des deux notes, 0,5 à 8 (en demi-tons)
  * Potard B   opération : XOR, AND, OR, somme repliée, en fondu
  * Potard C   nombre de bits du 2e mot qui participent, 1 à 16

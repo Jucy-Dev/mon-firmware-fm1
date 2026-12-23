@@ -7,9 +7,10 @@
  * Calcul     t(n) = parité du nombre de 1 dans n écrit en binaire (0 1 1 0 1 0 0 1...), lue à trois échelles pour
  *            placer trois sons ; en base 3 : somme des chiffres modulo 3. Pas de lecture multiple de 3 : la suite
  *            y est déséquilibrée (D. Newman, 1969).
- * Auteur     E. Prouhet (1851), A. Thue (1906), M. Morse (1921).
- * Source 1   Suite de Thue-Morse : https://en.wikipedia.org/wiki/Thue%E2%80%93Morse_sequence
- * Source 2   D. J. Newman, « On the Number of Binary Digits in a Multiple of Three », Proc. AMS 21, 1969
+ * Année      1851, 1906 et 1921
+ * Auteur     Eugène Prouhet, Axel Thue et Marston Morse.
+ * Source 1   Thue-Morse sequence : https://en.wikipedia.org/wiki/Thue%E2%80%93Morse_sequence
+ * Source 2   J. Shallit, université de Waterloo (PDF) : https://cs.uwaterloo.ca/~shallit/Talks/piday2.pdf
  * Potard A   LECTURE : un pas sur 1, 5, 7 ou 11
  * Potard B   METAL : densité du 3e son
  * Potard C   BASE : binaire, puis ternaire au-delà de 64

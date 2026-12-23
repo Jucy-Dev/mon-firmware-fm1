@@ -7,9 +7,12 @@
  *            quand on pousse.
  * Calcul     Repli doux = sin(g x), repli dur = triangle(g x), g de 1 à 13 ; 1/4 du sinus d'origine est gardé
  *            pour le poids. Forme simplifiée, pas le modèle du circuit.
- * Auteur     D. Buchla (le module 259, années 70) ; F. Esqueda, H. Pöntynen, V. Välimäki, J. Parker (son modèle
- *            numérique).
- * Source 1   F. Esqueda et al., « Virtual Analog Buchla 259 Wavefolder », DAFx-17 : https://dafx.de/paper-archive/details/zmNQ8s5sZVhM_ObMB_D8tg
+ * Année      années 1970
+ * Auteur     Don Buchla (module 259).
+ * Source 1   F. Esqueda et al., modèles numériques de replieurs, 2017 (PDF) :
+ *            https://acris.aalto.fi/ws/portalfiles/portal/16820117/esqueda_et_al_applsci_07_01328_v2_1.pdf
+ * Source 2   The Buchla Archives, Timbre :
+ *            https://www.buchlaarchives.com/blog/timbre-digital-nonlinear-waveshaping
  * Potard A   nombre de plis (gain g, 1 à 13)
  * Potard B   symétrie : décale l'onde, ajoute les harmoniques pairs
  * Potard C   dureté : plis ronds (sinus) à pointus (triangle)

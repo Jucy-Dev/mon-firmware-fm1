@@ -6,8 +6,10 @@
  * Idée       La note divisée par 2, 3, 4, 5, 6 : un accord mineur lourd sous une seule touche.
  * Calcul     6 oscillateurs à note / d, du sinus à la scie (polyBLEP). Le mouvement éteint une voix, change son
  *            diviseur (2 à 12), puis la rallume : pas de clic.
- * Auteur     F. Trautwein (Trautonium, 1930) et O. Sala (Mixtur-Trautonium).
- * Source 1   The Trautonium Project, Doepfer : https://doepfer.de/traut/traut_e.htm
+ * Année      1930
+ * Auteur     Friedrich Trautwein, puis Oskar Sala (Trautonium).
+ * Source 1   Trautonium : https://en.wikipedia.org/wiki/Trautonium
+ * Source 2   The Trautonium Project, Doepfer : https://doepfer.de/traut/traut_e.htm
  * Potard A   nombre de voix, 1 à 6
  * Potard B   sinus à scie
  * Potard C   mouvement des diviseurs

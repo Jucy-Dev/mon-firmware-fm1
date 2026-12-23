@@ -7,8 +7,10 @@
  * Calcul     Chaque case regarde un anneau de voisins (rayon 4) ; une cloche de croissance (centre mu, largeur
  *            0,11 mu) la fait grandir ou s'effacer. 8 capteurs de 4 x 4 cases donnent le volume de 8 partiels.
  *            Largeur choisie par balayage : la grille y reste vivante.
- * Auteur     B. W.-C. Chan.
- * Source 1   B. W.-C. Chan, « Lenia: Biology of Artificial Life », 2019 : https://arxiv.org/pdf/1812.05433
+ * Année      2018
+ * Auteur     Bert Wang-Chak Chan.
+ * Source 1   B. W.-C. Chan, « Lenia, Biology of Artificial Life » (PDF) : https://arxiv.org/pdf/1812.05433
+ * Source 2   Lenia : https://en.wikipedia.org/wiki/Lenia
  * Potard A   espèce : mu, 0,17 à 0,26
  * Potard B   vitesse d'évolution
  * Potard C   étire les partiels : inharmonique

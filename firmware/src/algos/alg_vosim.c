@@ -6,8 +6,10 @@
  * Idée       Des petites bosses puis du silence : une voix de robot, nasale.
  * Calcul     À chaque période, N impulsions en sinus carré, de plus en plus faibles. La durée d'une impulsion
  *            fait le formant, fixe quand la note change.
- * Auteur     W. Kaegi et S. Tempelaars, Institut de sonologie d'Utrecht.
- * Source 1   W. Kaegi, S. Tempelaars, « VOSIM - A New Sound Synthesis System », JAES 26, 1978
+ * Année      1978
+ * Auteur     Werner Kaegi et Stan Tempelaars (Utrecht).
+ * Source 1   W. Kaegi, S. Tempelaars, « VOSIM, A New Sound Synthesis System », JAES 26, 1978 :
+ *            https://aes2.org/publications/elibrary-page/?id=3271
  * Source 2   Csound, opcode vosim : https://csound.com/manual/opcodes/vosim/
  * Potard A   formant, ~200 Hz à ~5 kHz
  * Potard B   nombre de bosses, 1 à 16

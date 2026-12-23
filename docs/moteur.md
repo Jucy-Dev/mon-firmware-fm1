@@ -384,7 +384,7 @@ besoin de la ligne à retard de la voix : avec FBAM, ADDITIF, CROISEE, BANDES, K
 ## 4. Ce qui ne doit pas changer
 
 Les **193 presets classiques** doivent sonner **au bit près** comme à leur validation, CRI et ACID HI en premier. Contrôle : `proto/sfx_run.sh`
-refait leurs WAV, à comparer avec ceux d'avant la modification. Vérifié le 2026-12-23 après le découpage en un fichier par algo : les 193 sont
+refait leurs WAV, à comparer aux empreintes de `proto/sfx_empreintes.sha`. Vérifié le 2026-12-23 après le découpage en un fichier par algo : les 193 sont
 identiques, et les 23 nouveaux algos aussi.
 
 ## 5. Choix techniques

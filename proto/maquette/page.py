@@ -14,6 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import fiches  # noqa: E402
 import liste  # noqa: E402
 
 TARGET_RMS = 5500
@@ -138,6 +139,19 @@ def page(d):
     out = os.path.join(d, "maquette.html")
     open(out, "w", encoding="utf-8").write(s.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
     print("-> %s (%d Ko, sans connexion ni serveur)" % (out, os.path.getsize(out) // 1024))
+    # la page d'écoute : le même moteur, un son et une fiche par algo
+    algos = []
+    for i, a in enumerate(liste.T + liste.K):
+        c = fiches.F[a["key"]]
+        r = next(x for x in a["list"] if x[0] == c["son"])
+        algos.append(dict(n=i + 1, name=a["name"], compo=a.get("kind", 0), fam=a["fam"].lower(), an=c["an"], auteur=c["auteur"], texte=c["texte"], pots=a["pots"],
+                          sources=c["sources"], son=r[0], row=r[2], p=r[3] if len(r) > 3 else None, avec=liste.T[r[4]]["name"] if len(r) > 4 else None))
+    mot = s[s.index("/* ================================================================ le moteur"):s.index("/* ---- fin du moteur")]
+    mini = dict(algos=algos, params=params, pn=data["pn"], heap=data["heap"], wasm=data["wasm"])
+    e = open(os.path.join(HERE, "ecoute.html"), encoding="utf-8").read().replace("/*MOTEUR*/", mot)
+    out = os.path.join(d, "ecoute.html")
+    open(out, "w", encoding="utf-8").write(e.replace("/*DATA*/null", json.dumps(mini, ensure_ascii=False).replace("</", "<\\/")))
+    print("-> %s" % out)
 
 
 if __name__ == "__main__":
