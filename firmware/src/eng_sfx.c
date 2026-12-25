@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Julien Salies */
 /* TOXIC (les noms internes gardent le préfixe sfx_) : le moteur du firmware. Un ALGO DE TIMBRE au choix (algos/, un fichier par algo), puis une
- * chaîne commune à tous. Spécification : docs/moteur.md. Pas encore branché dans le firmware : essais dans proto/maquette/ et proto/sfx_wav.c.
+ * chaîne commune à tous. Spécification : docs/moteur.md. Branché par engines.c (moteur 14) ; essais dans proto/maquette/ et proto/sfx_wav.c.
  *
  * ================================================================ la chaîne d'une voix (ordre fixe) ===
  *
@@ -39,8 +39,9 @@
  *   La boucle principale écrit sfx_patch_ui[piste] puis augmente sfx_patch_seq[piste] (sfx_patch_write,
  *   sfx_patch_poke). Au début de chaque bloc, le rendu audio (hook block) voit que le compteur a changé et recopie
  *   le patch dans sa propre copie (sfx_part_t.pa). Ni verrou ni attente ; le rendu lit toujours un patch complet.
- *   Un patch entier (chargement d'un preset) s'écrit sous SFX_CRIT_BEGIN / END (fm1_irq_off / on dans le firmware) ;
- *   un seul octet (un potard) n'en a pas besoin : l'écriture d'un octet est atomique.
+ *   Entre l'écriture et le compteur, SFX_PUBLISH (la barrière de Felucca, RING_PUBLISH) garantit l'ordre. Pas besoin de
+ *   couper les interruptions (même méthode que eng_fm6.c) : le rendu lit le compteur PUIS le patch, donc une copie prise
+ *   au milieu d'une écriture est refaite au bloc suivant, et chaque octet est borné à la copie.
  *
  * ================================================================ les filtres (FILT, TYPE) ===
  *
@@ -127,10 +128,14 @@ static const sfx_patch_t SFX_PATCH_DEFAULT =
 #define SFX_TAP(b, n, inc, v) ((void)0)
 #endif
 
-/* la section critique d'une écriture de plusieurs octets (le firmware la définit : fm1_irq_off / fm1_irq_on) */
-#ifndef SFX_CRIT_BEGIN
-#define SFX_CRIT_BEGIN() ((void)0)
-#define SFX_CRIT_END() ((void)0)
+/* la barrière entre l'écriture du patch et celle du compteur (le firmware la définit : RING_PUBLISH) */
+#ifndef SFX_PUBLISH
+#define SFX_PUBLISH() ((void)0)
+#endif
+
+/* l'état commun à toutes les voix (LENIA, LORENZ) avance une fois par bloc : l'hôte dit quelle piste s'en charge */
+#ifndef SFX_TICK_OWNER
+#define SFX_TICK_OWNER(t) 1
 #endif
 
 static sfx_patch_t sfx_patch_ui[NPART];        /* écrit par la boucle principale seulement */
@@ -140,10 +145,9 @@ static volatile uint32_t sfx_patch_seq[NPART]; /* +1 à chaque écriture ; 0 = j
 static inline void sfx_patch_write(uint32_t part, const sfx_patch_t *pa)
 {
     part %= NPART;
-    SFX_CRIT_BEGIN();
     sfx_patch_ui[part] = *pa;
+    SFX_PUBLISH();
     sfx_patch_seq[part]++;
-    SFX_CRIT_END();
 }
 
 /* (boucle principale) un seul octet, par exemple un potard : field = offsetof(sfx_patch_t, champ) */
@@ -152,6 +156,7 @@ static inline void sfx_patch_poke(uint32_t part, uint32_t field, uint8_t val)
     part %= NPART;
     if (field < sizeof(sfx_patch_t)) {
         ((uint8_t *)&sfx_patch_ui[part])[field] = val;
+        SFX_PUBLISH();
         sfx_patch_seq[part]++;
     }
 }
@@ -272,6 +277,14 @@ static sfx_part_t *sfx_sync(const track_t *t)
         pm->valid = 1;
     }
     return pm;
+}
+
+/* les voix que l'algo de la piste a le droit de jouer (0 = toutes). Lu dans le patch de l'interface : l'hôte s'en sert pour
+ * répartir les notes, avant que le rendu ait recopié le patch */
+static uint32_t sfx_poly(const track_t *t)
+{
+    const sfx_patch_t *pa = &sfx_patch_ui[(uint32_t)(t - trk) % NPART];
+    return pa->wave == SFX_ALGO ? ALGS[pa->alg % NELEM(ALGS)].poly : 0u;
 }
 
 static uint32_t sfx_vi(const track_t *t, const voice_t *v) { return (uint32_t)(v - t->v) % NVOICE; }
@@ -757,6 +770,9 @@ static void sfx_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const v
 
     if (n > CTL)
         n = CTL;
+    /* les notes de l'algo précédent qui s'éteignent encore : un algo limité en voix (MESH) ne les reprend pas, elles coûteraient trop cher */
+    if (pa->wave == SFX_ALGO && ALGS[pa->alg].poly && vi >= ALGS[pa->alg].poly)
+        return;
 
     /* --- une fois par bloc : les enveloppes --- */
     /* enveloppe du filtre : décroissance exponentielle, constante T = 2 + DECAY^2 / 16 blocs (~1,5 ms .. ~0,75 s) ;
@@ -893,7 +909,7 @@ static void sfx_block(track_t *t)
         pm->ap[k] = !pm->ap_ok || (x < 16 && x > -16) ? to[k] : pm->ap[k] + x / 16;
     }
     pm->ap_ok = 1;
-    if (ALGS[pa->alg].tick)
+    if (ALGS[pa->alg].tick && SFX_TICK_OWNER(t))
         ALGS[pa->alg].tick(pm->ap);
 }
 
@@ -1144,6 +1160,12 @@ static const preset_t SFX_PRESETS[] = {
     {"CELESTE", {120, 0, 0, 40, 0, 0, 10, 45}, {31, 25, 0, 79}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
     {"TEMPLE", {91, 0, 32, 40, 0, 0, 46, 45}, {0, 25, 0, 62}, 0, 0, FX(0, 0, 30, 30), PAT(5)},  /* de SHARDS */
     /* ---- presets générés : fin ---- */
+#ifdef SFX_ALG_PRESETS
+#define ALG_PRESET(name, alg, a, b, c, atk, dec, sus, rel, pitch, mv, to, rev) \
+    {name, {127, 0, 0, 64, 0, 0, 0, 64}, {atk, dec, sus, rel}, 0, 0, FX(0, 0, 0, rev), PAT(5)},
+#include "algos/alg_presets.h"
+#undef ALG_PRESET
+#endif
 };
 
 /*                  wave       PITCH FINE RATIO IDX  MOD            SHAPE OSC NOISE RING FILT    ACCNT ALGO       DRIVE TAG */
@@ -1355,6 +1377,12 @@ static const sfx_patch_t SFX_PATCHES[] = {
     SFX_PATCH_DL(SFX_MASK, 88, 64, 15, 0, SFX_MOD_OFF, 64, 127, 0, 23, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* CELESTE */
     SFX_PATCH_DL(SFX_MASK, 96, 64, 15, 57, SFX_MOD_OFF, 64, 127, 0, 38, SFX_LP, 64, SFX_ACID, 40, SFX_TAG_METAL, 0),  /* TEMPLE */
     /* ---- presets générés : fin ---- */
+#ifdef SFX_ALG_PRESETS
+#define ALG_PRESET(name, alg, a, b, c, atk, dec, sus, rel, pitch, mv, to, rev) \
+    {SFX_ALGO, pitch, 64, 0, 0, SFX_MOD_OFF, 64, 127, 0, 0, SFX_OFF, 64, SFX_ACID, 0, SFX_TAG_NONE, 0, alg, a, b, c, mv, to, {0, 0}},
+#include "algos/alg_presets.h"
+#undef ALG_PRESET
+#endif
 };
 _Static_assert(NELEM(SFX_PATCHES) == NELEM(SFX_PRESETS), "un patch par preset");
 

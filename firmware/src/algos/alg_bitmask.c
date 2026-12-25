@@ -145,7 +145,7 @@ static void sfx_mask_run(const sfx_patch_t *pa, voice_t *v, sfx_vx_t *x, int32_t
     uint32_t ph = v->ph[0], linc = inc < 0x10000000u ? inc << 4 : 0, i;
     int32_t want = sfx_mask_target(pa, m, env, fe12), pos, fr, dc;
     const char *ma, *mb;
-    if (x->kprev < 0) {                                 /* 1er bloc de la note */
+    if (x->kprev < 0 || x->kprev > 31 * 16) {           /* 1er bloc de la note, ou une note de FM qui finit sous un preset MASK */
         x->kprev = want;
         x->mdc = SFX_MASK_DC[want >> 4] * 256;
     }

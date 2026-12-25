@@ -32,6 +32,9 @@ static struct { volatile uint32_t notes, buttons; } fm1_in;
 #include "../firmware/src/engines.c"
 #include "../firmware/src/params.c"
 #include "../firmware/src/mod.c"
+#if FELUCCA_TOXUI
+#include "../firmware/src/tox_play.c"
+#endif
 #include "../firmware/src/voice.c"
 #include "../firmware/src/slicer.c"
 #include "../firmware/src/fx.c"
@@ -104,6 +107,9 @@ static void host_preset_values(track_t *t, uint32_t e, uint32_t pi, const preset
     for (i = 0; i < 4u; i++)
         t->p[P_DIST + i] = (int16_t)(p->fx[i] ? p->fx[i] - 1 : FX_DEF[i]);
     fm6_track_loaded(t);                          /* FM6: the preset's patch (ui.c apply_preset_to) */
+#if FELUCCA_TOXIC
+    sfx_track_loaded(t);                          /* TOXIC : le patch du preset */
+#endif
 }
 static void host_preset_req(track_t *t, uint32_t e, uint32_t pi)
 {

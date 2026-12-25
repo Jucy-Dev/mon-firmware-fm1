@@ -28,9 +28,16 @@ typedef struct {               /* une ligne du registre ALGS[] */
     void (*tick)(const int32_t *p);   /* facultatif : une fois par bloc et par piste, avant les voix (état commun) */
     uint16_t size;             /* octets d'état par voix */
     uint8_t seed_at;           /* décalage de la graine du hasard dans l'état (255 = pas de hasard) */
+    uint8_t poly;              /* voix au plus, 0 = toutes (NVOICE) : un algo trop cher ferait couper le son */
 } alg_t;
-#define ALG_S(t) sizeof(t), (uint8_t)offsetof(t, seed)
-#define ALG_Z(t) sizeof(t), 255
+#define ALG_SV(t, voix) sizeof(t), (uint8_t)offsetof(t, seed), (voix)
+#define ALG_ZV(t, voix) sizeof(t), 255, (voix)
+#define ALG_S(t) ALG_SV(t, 0)
+#define ALG_Z(t) ALG_ZV(t, 0)
+/* où ranger un gros état commun : le firmware le met dans .pool (la RAM est presque pleine) */
+#ifndef SFX_POOL
+#define SFX_POOL
+#endif
 
 /* ================================================================ briques --- */
 #define ALG_QUART 0x40000000u                          /* un quart de tour : cos = sinus avancé */

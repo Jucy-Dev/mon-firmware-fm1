@@ -47,6 +47,41 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #if FELUCCA_ADPCM
 #include "eng_adpcm.c"           /* ADPCM: BRR waves and an FIR echo, its DSP ported from snes_spc (adpcm_dsp.c, LGPL-2.1+) */
 #endif
+#if FELUCCA_TOXIC
+/* TOXIC, notre moteur. LENIA et LORENZ ont un état commun à toutes les pistes : une seule piste le fait avancer
+ * (deux coeurs l'écriraient en même temps avec 2ND CORE). */
+#define SFX_PUBLISH() RING_PUBLISH()
+static int sfx_tick_owner(const track_t *t);
+#define SFX_TICK_OWNER(t) sfx_tick_owner(t)
+#define SFX_POOL __attribute__((section(".pool")))
+#define SFX_ALG_PRESETS 1        /* un preset par algo, après les 193 (algos/alg_presets.h) */
+#if FELUCCA_TOXUI
+static void tox_tap(const int32_t *b, uint32_t n, uint32_t inc, const voice_t *v);   /* tox_play.c */
+#define SFX_TAP(b, n, inc, v) tox_tap(b, n, inc, v)
+#endif
+#include "eng_sfx.c"
+/* la première piste réglée sur TOXIC. (engine n'est changé que par le rendu, entre deux blocs) */
+static int sfx_tick_owner(const track_t *t)
+{
+    const track_t *q;
+    for (q = trk; q < t; q++)
+        if (q->engine == ENGI_TOXIC)
+            return 0;
+    return 1;
+}
+/* (boucle principale) le patch d'une piste suit son numéro de preset. Ce numéro est déjà sauvegardé avec le projet : un
+ * preset TOXIC revient donc à l'allumage sans rien changer au format en flash. (Avec FELUCCA_TOXUI, tox_ui.c écrit lui-même les patchs :
+ * ce numéro y est un rang dans la liste de l'algo.) */
+static uint16_t sfx_loaded[NPART];                      /* preset + 1 dont le patch est en place, 0 = aucun */
+static void sfx_track_loaded(const track_t *t)
+{
+    uint32_t tr = (uint32_t)(t - trk);
+    if (FELUCCA_TOXUI || tr >= NPART || t->eng_req != ENGI_TOXIC || sfx_loaded[tr] == t->preset + 1u)
+        return;
+    sfx_patch_write(tr, &SFX_PATCHES[t->preset % NELEM(SFX_PATCHES)]);
+    sfx_loaded[tr] = (uint16_t)(t->preset + 1u);
+}
+#endif
 
 /* the editor protocol, user presets and projects store these indices: append, never reorder */
 static const engine_t *const ENGINES[NENGINES] = {
@@ -72,6 +107,9 @@ static const engine_t *const ENGINES[NENGINES] = {
 #endif
 #if FELUCCA_ADPCM
     &ENG_ADPCM,                  /* 14 (ENGI_ADPCM; FELUCCA_ADPCM=0 builds without it) */
+#endif
+#if FELUCCA_TOXIC
+    &ENG_SFX,                    /* 14 (ENGI_TOXIC) */
 #endif
 };
 
@@ -135,6 +173,9 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     10,                          /* DRUM */
 #if FELUCCA_ADPCM
     14,                          /* ADPCM (1.8): last, so the EDIT layer's white keys keep the 13 above (ui_layer.c LY_ENG_KEYS) */
+#endif
+#if FELUCCA_TOXIC
+    ENGI_TOXIC,                  /* en dernier, comme ADPCM : un cran en arrière depuis ANALOG */
 #endif
 };
 

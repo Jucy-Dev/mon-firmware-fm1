@@ -17,6 +17,7 @@
  *            hauteur ne monte plus. */
 
 #define ALG_MW 10u
+#define ALG_MMAX 4200000            /* borne d'un point ; -4 000 000 ressemblait à une adresse de ROM pour tools/build.py */
 typedef struct { int32_t e; uint8_t cur, hit; int32_t u[2][ALG_MW * ALG_MW]; } alg_mesh_t;
 static void alg_mesh(void *st, const alg_in_t *in, int32_t *o, uint32_t n)
 {
@@ -40,7 +41,7 @@ static void alg_mesh(void *st, const alg_in_t *in, int32_t *o, uint32_t n)
         for (y = 1; y < ALG_MW - 1u; y++)
             for (x = y * ALG_MW + 1u; x < y * ALG_MW + ALG_MW - 1u; x++) {
                 int32_t lap = u[x - 1u] + u[x + 1u] + u[x - ALG_MW] + u[x + ALG_MW] - 4 * u[x], ve = u[x] - p[x];
-                p[x] = clamp(u[x] + ve - mulq16(ve, (uint32_t)dm) + mulq16(lap, (uint32_t)l2), -4000000, 4000000);
+                p[x] = clamp(u[x] + ve - mulq16(ve, (uint32_t)dm) + mulq16(lap, (uint32_t)l2), -ALG_MMAX, ALG_MMAX);
             }
         s->cur ^= 1u;
         v = (p[6 * ALG_MW + 7] + p[3 * ALG_MW + 6]) >> 4;

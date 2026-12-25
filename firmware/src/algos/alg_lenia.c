@@ -18,7 +18,7 @@
  *            (2,4 Kio) calculée une ligne par bloc : ~6 voix. */
 
 #define ALG_LN 24
-static struct { int16_t g[2][ALG_LN * ALG_LN]; int32_t seed, row, wait, amp[8]; uint8_t cur; } alg_len;
+static struct { int16_t g[2][ALG_LN * ALG_LN]; int32_t seed, row, wait, amp[8]; uint8_t cur; } alg_len SFX_POOL;
 static void alg_len_seed(void)
 {
     uint32_t i;

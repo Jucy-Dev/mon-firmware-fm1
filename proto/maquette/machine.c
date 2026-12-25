@@ -158,7 +158,8 @@ static void m_note(int32_t note, int32_t vel, int32_t tag, int32_t dur, int32_t 
         for (k = 1; k < NVOICE; k++)
             m_free(k);
     } else {
-        for (k = 0; k < NVOICE; k++) {
+        uint32_t np = sfx_poly(t);                      /* limite de l'algo, comme voice.c trk_nvoice */
+        for (k = 0; k < (np ? np : NVOICE); k++) {
             if (!t->v[k].active) {
                 j = k;
                 break;

@@ -35,9 +35,20 @@
 #if FELUCCA_ADPCM && !FELUCCA_SLICE
 #error "FELUCCA_ADPCM needs FELUCCA_SLICE (ADPCM is engine 14, after SLICE)"
 #endif
-#define NENGINES (13 + FELUCCA_SLICE + FELUCCA_ADPCM)   /* SLICE (13), then ADPCM (14): the other engines keep their
-                                                         * numbers */
+#ifndef FELUCCA_TOXIC
+#define FELUCCA_TOXIC (FELUCCA_SLICE && !FELUCCA_ADPCM)   /* le moteur TOXIC (eng_sfx.c, algos/), moteur 14 */
+#endif
+#ifndef FELUCCA_TOXUI
+#define FELUCCA_TOXUI 0          /* 1 (felucca.c) : l'interface TOXIC (tox_ui.c, tox_play.c) à la place de celle de Felucca. 0 : les tests de
+                                  * Felucca, qui vérifient toujours la sienne */
+#endif
+#if FELUCCA_TOXIC && (FELUCCA_ADPCM || !FELUCCA_SLICE)
+#error "FELUCCA_TOXIC : TOXIC est le moteur 14, il lui faut SLICE (13) et il prend la place d'ADPCM"
+#endif
+#define NENGINES (13 + FELUCCA_SLICE + FELUCCA_ADPCM + FELUCCA_TOXIC)   /* SLICE (13), then ADPCM or TOXIC (14): the other
+                                                         * engines keep their numbers */
 #define ENGI_ADPCM 14u
+#define ENGI_TOXIC 14u
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4)   /* the engines one can pick: PRESETS, the EDIT layer, the editor,
                                                 * in the display order of engines.c ENGINE_ORDER */

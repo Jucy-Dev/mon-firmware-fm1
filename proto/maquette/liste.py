@@ -5,6 +5,7 @@
 Sert à la maquette jouable et servira de modèle au firmware.
 
     python3 proto/maquette/liste.py presets.h [gains.json]
+    python3 proto/maquette/liste.py --interface firmware/src/tox_list.h build/proto/maquette/gains.json
 
 Un algo : clé (ALGS[] de firmware/src/algos/algos.c ; NAT_* = ondes d'origine du moteur), nom d'écran (8 caractères au plus), famille, phrase du pop-up, texte de
 l'accueil, réglages A B C (8 caractères au plus), dessin, presets.
@@ -237,7 +238,93 @@ def build():
     return rows
 
 
+ENVS = [(0, 42, 60, 22), (8, 60, 127, 45), (60, 60, 127, 90), (3, 70, 110, 45), (0, 74, 40, 60)]   # M_ENVS de machine.c
+
+
+def firmware(path):
+    """firmware/src/algos/alg_presets.h : un preset par algo, au nom de l'algo (son 1er preset propre sans chaîne)"""
+    out = ("/* SPDX-License-Identifier: GPL-3.0-only\n * Copyright (C) 2026 Julien Salies */\n"
+           "/* Écrit par : python3 proto/maquette/liste.py --firmware %s. Un preset nu par algo, pour l'entendre avec\n"
+           " * l'interface de Felucca. Inclus deux fois par eng_sfx.c. Ajout à la fin seulement : le rang est sauvegardé.\n"
+           " *         nom, n° dans ALGS[], A, B, C, ATK, DEC, SUS, REL, PITCH, balayage (1..3 = A..C), jusqu'où, REVERB */\n" % path)
+    algs = algc()
+    for a in sorted((a for a in T if a["key"] not in NAT), key=lambda a: algs.index(a["key"])):
+        n, p, e, ch, sw, tr, lp, rv = next(x for x in a["own"] if not x[3])
+        pitch = 64 + (tr * 63 + 23) // 24 if tr > 0 else 64 - (-tr * 63 + 23) // 24     # m_pitch_byte de machine.c
+        v = [algs.index(a["key"]), *p, *ENVS[e], pitch, sw[0] + 1 if sw else 0, sw[1] if sw else 0, rv]
+        out += 'ALG_PRESET("%s", %s)   /* %s */\n' % (a["name"], ", ".join(map(str, v)), n)
+    open(path, "w", encoding="utf-8").write(out)
+
+
+VIEWS = ["wave", "slices", "steps", "bits", "long", "points", "partials", "terrain", "bend", "bands", "register", "modes", "string", "skin",
+         "grains", "divs", "butterfly", "cells", "markov", "lsys", "walk", "birds", "grid", "circles", "morse"]
+
+
+def interface(path, gains):
+    """firmware/src/tox_list.h : textes, presets et police de l'interface du firmware (tox_ui.c, tox_play.c). Les presets communs et les 193
+    presets TOXIC n'y sont pas répétés : le firmware les retrouve par la même règle que build() (vérifié par tests/toxui_test.c)."""
+    tox, algs, rows = toxic(), algc(), build()
+    g = json.load(open(gains, encoding="utf-8"))
+    font = json.load(open(os.path.join(ROOT, "proto/maquette/tiny5.json"), encoding="utf-8"))
+    idx = {n: i for i, (n, _) in enumerate(tox)}
+    used = {c for a in T + K for x in (a["name"], a["fam"], a["phrase"], a["text"], *a["pots"]) for c in x}
+    extra = sorted(c for c in used if ord(c) > 126)     # les accents : un octet chacun, à partir de 127
+    code = {c: 127 + i for i, c in enumerate(extra)}
+
+    def q(s):
+        return '"' + "".join("\\%03o" % code[c] if c in code else {'"': '\\"', "\\": "\\\\"}.get(c, c) for c in s) + '"'
+    out = ("/* SPDX-License-Identifier: GPL-3.0-only\n * Copyright (C) 2026 Julien Salies */\n"
+           "/* Écrit par : python3 proto/maquette/liste.py --interface %s build/proto/maquette/gains.json. Ne pas modifier :\n"
+           " * les textes et les presets se changent dans liste.py. Police : Tiny5 (Stefan Schmidt, OFL 1.1). */\n" % path)
+    out += "enum { " + ", ".join("TV_" + v.upper() for v in VIEWS) + " };\n"
+    out += "enum { TOX_NT = %d, TOX_NK = %d };\n" % (len(T), len(K))
+    out += "/* preset propre : nom, A B C, enveloppe (-1 : celle de la chaîne), chaîne (preset TOXIC, -1 : l'algo nu), balayage (0..2, -1), jusqu'où,\n"
+    out += " * PITCH, boucle, REVERB */\nstatic const tox_own_t TOX_OWN[] = {\n"
+    firsts, n = [], 0
+    for a in T:
+        firsts.append(n)
+        for nm, p, e, ch, sw, tr, lp, rv in a["own"]:
+            out += "    {%s, {%d, %d, %d}, %d, %d, %d, %d, %d, %d, %d},\n" % (
+                q(nm), *p, e, idx[ch] if ch else -1, sw[0] if sw else -1, sw[1] if sw else 0, tr, lp, rv)
+            n += 1
+    out += "};\n/* presets communs : nom, enveloppe, chaîne, boucle, REVERB */\nstatic const tox_common_t TOX_COMMON[] = {\n"
+    for nm, e, ch, lp, rv in COMMON:
+        out += "    {%s, %d, %d, %d, %d},\n" % (q(nm), e, idx[ch] if ch else -1, lp, rv)
+    out += "};\n/* preset de composition : nom, A B C, timbre, preset de ce timbre */\nstatic const tox_cown_t TOX_COWN[] = {\n"
+    cfirst, n = [], 0
+    for c in K:
+        cfirst.append(n)
+        for nm, _, row, p, ti in c["list"]:
+            tp = next(i for i, x in enumerate(T[ti]["list"]) if x[2] == row)
+            out += "    {%s, {%d, %d, %d}, %d, %d},\n" % (q(nm), *p, ti, tp)
+            n += 1
+    out += ("};\n/* nom, famille, phrase, texte, 3 potards, dessin, algo (-1 : onde d'origine), onde d'origine (1 ACID 2 FM 3 NOISE 4 BITMASK),\n"
+            " * 1er preset propre, combien, presets communs (bit k), 1er gain */\nstatic const tox_algo_t TOX_ALGOS[TOX_NT + TOX_NK] = {\n")
+    for i, a in enumerate(T):
+        nat = NAT[a["key"]][0] if a["key"] in NAT else 0
+        com = 0 if nat in (1, 3) else 0x7C if nat else sum(1 << j for j, c in enumerate(COMMON) if c[0] not in a["without"])
+        out += "    {%s, %s,\n     %s,\n     %s,\n     {%s}, TV_%s, %d, %d, %d, %d, 0x%02X, %d},\n" % (
+            q(a["name"]), q(a["fam"]), q(a["phrase"]), q(a["text"]), ", ".join(map(q, a["pots"])), a["view"].upper(),
+            -1 if nat else algs.index(a["key"]), nat, firsts[i], len(a["own"]), com, a["list"][0][2])
+    for i, c in enumerate(K):
+        out += "    {%s, %s,\n     %s,\n     %s,\n     {%s}, TV_%s, -1, 0, %d, %d, 0, 0},\n" % (
+            q(c["name"]), q(c["fam"]), q(c["phrase"]), q(c["text"]), ", ".join(map(q, c["pots"])), c["view"].upper(), cfirst[i], len(c["own"]))
+    out += "};\n/* niveau de chaque preset de timbre, Q8 (mesuré par faire.sh essais) */\nstatic const uint16_t TOX_GAIN[%d] = {" % len(rows)
+    out += "".join(("\n    " if i % 24 == 0 else " ") + "%d," % g.get(str(i), 256) for i in range(len(rows)))
+    out += "\n};\n/* la police : avance, puis 11 rangées, la ligne de base sous la 8e (bit 1 = 1re colonne) ; codes 32 .. 126 puis les accents (%s) */\n" % " ".join(extra)
+    out += "#define TOX_FN %du\nstatic const uint8_t TOX_FONT[TOX_FN][12] = {\n" % (95 + len(extra))
+    for c in [chr(x) for x in range(32, 127)] + extra:
+        z = font.get(c) or font["?"]
+        assert len(z) == 14 and not z[1] and not z[13], (c, z)
+        out += "    {%s},   /* %s */\n" % (", ".join(map(str, [z[0]] + z[2:13])), c if c not in "*/\\" else "")
+    open(path, "w", encoding="utf-8").write(out + "};\n")
+
+
 def main():
+    if sys.argv[1] == "--firmware":
+        return firmware(sys.argv[2])
+    if sys.argv[1] == "--interface":
+        return interface(sys.argv[2], sys.argv[3])
     rows, g = build(), {}
     if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
         g = json.load(open(sys.argv[2], encoding="utf-8"))

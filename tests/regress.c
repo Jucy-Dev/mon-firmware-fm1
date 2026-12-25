@@ -38,6 +38,8 @@
 /* ------------------------------------------------------------- limits --- */
 #define LIM_NEAR 30000            /* |sample| at or above: "near full scale" (the limiter holds ~18000) */
 #define LIM_DC 400                /* |mean| of the sounding part, 16-bit units (1.2 %; the master blocks DC) */
+#define LIM_DC_TOXIC 700          /* TOXIC : ses acids et ses cris saturés sont asymétriques (voulu, sons validés). La moyenne n'est haute
+                                   * qu'à l'attaque et au relâchement : le filtre du master la ramène vers 0 en moins d'une seconde */
 #define LIM_PEAK_MIN 250          /* quieter than this (-42 dBFS): something is missing */
 #define LIM_TAIL 6                /* AC peak of the last 0.25 s, after the voices are free and the FX rang out */
 #define LIM_TAIL_DC 2             /* its constant part: the master DC blocker settles to 0 (error feedback; it
@@ -998,12 +1000,17 @@ static void slug(char *d, const char *s, size_t n)
 }
 
 /* ------------------------------------------------------------- main --- */
-#define MAXJ 512
+#define MAXJ 1024                /* (TOXIC : 216 presets, chacun un rendu et une mesure CPU) */
 static job_t J[MAXJ];
 static uint32_t nj;
 static job_t *add(uint32_t kind, const char *name)
 {
-    job_t *j = &J[nj++];
+    job_t *j;
+    if (nj >= MAXJ) {
+        fprintf(stderr, "regress: plus de MAXJ essais\n");
+        exit(2);
+    }
+    j = &J[nj++];
     memset(j, 0, sizeof *j);
     j->kind = (uint8_t)kind;
     snprintf(j->name, sizeof j->name, "%s", name);
@@ -1176,8 +1183,9 @@ int main(int argc, char **argv)
             snprintf(why + strlen(why), sizeof why - strlen(why), " %u samples beyond 16 bits;", r->over);
         if (r->near)
             snprintf(why + strlen(why), sizeof why - strlen(why), " %u samples >= %d;", r->near, LIM_NEAR);
-        if (fabs(r->dc) > LIM_DC)
-            snprintf(why + strlen(why), sizeof why - strlen(why), " DC %.1f (limit %d);", r->dc, LIM_DC);
+        int lim_dc = FELUCCA_TOXIC && !strncmp(j->name, "preset/TOXIC/", 13) ? LIM_DC_TOXIC : LIM_DC;
+        if (fabs(r->dc) > lim_dc)
+            snprintf(why + strlen(why), sizeof why - strlen(why), " DC %.1f (limit %d);", r->dc, lim_dc);
         if (r->peak < LIM_PEAK_MIN)
             snprintf(why + strlen(why), sizeof why - strlen(why), " peak %d (min %d);", r->peak, LIM_PEAK_MIN);
         if (r->free_s < 0)

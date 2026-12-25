@@ -21,6 +21,9 @@
 #include <stdint.h>
 
 #define FELUCCA_WEB 1
+#ifndef FELUCCA_TOXUI
+#define FELUCCA_TOXUI 1                  /* as src/felucca.c: the TOXIC interface (0: Felucca's) */
+#endif
 #ifndef FELUCCA_CDC
 #define FELUCCA_CDC 1                    /* as src/felucca.c: MENU > USB SERIAL is there (nothing behind it) */
 #endif
@@ -206,6 +209,9 @@ static void fl_plain_window_init(void) {}
 #include "../../firmware/src/storage.c"
 #include "../../firmware/src/upreset.c"
 #include "../../firmware/src/project.c"
+#if FELUCCA_TOXUI
+#include "../../firmware/src/tox_ui.c"
+#endif
 
 /* ------------------------------------------------- main.c and its HAL --- */
 #if FELUCCA_CPU2
@@ -280,6 +286,9 @@ static void web_power_on(void)
     audio_init();
     boot_leds();                          /* main.c: the power-on LED sweep, from the scan's start */
     autosave_boot(boot_clean);            /* main.c: the last session's music (1.2, project.c) */
+#if FELUCCA_TOXUI
+    tox_boot();
+#endif
     web_boot_ms = fm1_ms + 430u;         /* main.c: 30 + 400 ms before the first frame */
     web_booted = 1;
 }
@@ -292,11 +301,11 @@ static void web_frame(void)
         song.batt_raw = song.batt_raw ? song.batt_raw + (b - song.batt_raw) / 32 : b;
     master_poll();
     felucca_dbg.ui_frames++;
-    ui_input();
+    UI_INPUT();
     settings_poll();
     autosave_poll();
-    ui_leds();
-    ui_draw();
+    UI_LEDS();
+    UI_DRAW();
 }
 
 /* output ring, stereo float, filled by web_ms, drained by web_render */
@@ -334,7 +343,7 @@ static void web_ms(void)
         web_last_frame = fm1_ms;
         web_frame();
     } else {
-        ui_input();                                       /* main.c's wait loop */
+        UI_INPUT();                                       /* main.c's wait loop */
     }
 }
 

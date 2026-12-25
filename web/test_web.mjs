@@ -397,6 +397,15 @@ function mockTables() {
   const dj = DESC;
   if (!existsSync(dj)) { console.log("editor: mock tables == firmware (no build/host/desc.json)        skip"); return; }
   const fw = JSON.parse(readFileSync(dj, "utf8"));
+  /* TOXIC, notre moteur, est le dernier : l'éditeur simulé reste celui de Felucca et ne l'a pas. Un vrai appareil donne
+     lui-même ses noms et ses réglages ; on vérifie seulement qu'un moteur inconnu est listé, en dernier */
+  if (fw.ENG[fw.ENG.length - 1].name === "TOXIC") {
+    const all = fw.ENG.map((e) => e.name), gp = fw.GP[fw.G_ENGSEL];
+    ok(E.engineOrder(all).at(-1) === all.length - 1 && fw.ORDER.at(-1) === "TOXIC" && gp.names.at(-1) === "TOXIC",
+       "editor: TOXIC (unknown to the mock) listed last, as on the device");
+    fw.ENG.pop(); fw.ORDER.pop(); gp.names.pop(); gp.max--;
+    for (const x of fw.SHOWN || []) if (x[0] && x[1] === fw.G_ENGSEL) x[2] = x[2].filter((n) => n !== "TOXIC");
+  }
   const m = E.makeMockDevice({ auto: false }), T = m.tables;
   m.stop();
   const norm = (d) => ({ label: d.label, fmt: d.fmt, min: d.min, max: d.max, def: d.def, names: d.names || null, unit: d.unit || "" });

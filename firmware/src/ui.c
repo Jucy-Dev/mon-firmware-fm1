@@ -1384,6 +1384,9 @@ static void apply_preset_to(track_t *t, uint32_t pi)
             t->p[P_DIST + i] = (int16_t)(pr->fx[i] ? pr->fx[i] - 1 : FX_DEF[i]);
     }
     fm6_track_loaded(t);                              /* FM6: the preset's patch (its SLOT) */
+#if FELUCCA_TOXIC
+    sfx_track_loaded(t);                              /* TOXIC : le patch du preset */
+#endif
     load_end(t);
 }
 
@@ -1633,6 +1636,12 @@ static void settings_later_poll(void)                  /* ui_input, every pass *
 static void preset_mark(int on)
 {
     uint32_t k = user_of(TSEL);
+#if FELUCCA_TOXIC
+    if (k >= UP_SLOTS && TSEL->eng_req == ENGI_TOXIC) {    /* (favorites.c : pas de place en flash pour ce moteur) */
+        ui_message("NO FAV IN TOXIC");
+        return;
+    }
+#endif
     if (favorite_set(k < UP_SLOTS ? NENGINES : TSEL->eng_req, k < UP_SLOTS ? k : TSEL->preset, on)) {
         ui.force = 1;
         settings_later();

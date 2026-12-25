@@ -39,6 +39,7 @@ l'algo en cours, et des pages de réglages communes à tous. Ce que chaque régl
 |---|---|
 | **EDIT maintenu + une touche** | OP1 ALGO, OP2 MOD, OP3 MIX, OP4 FILT, OP5 ENV, OP6 LFO, PIT la hauteur (PITCH), GLO PRST ; **MONO** et **POLY** : le mode de voix, avec un pop-up. Sans EDIT, ces touches jouent leur note |
 | **OCT maintenu + ALGORITHM** | transposition, ±12 demi-tons, avec un pop-up |
+| **HOME maintenu** | la version, la batterie, les auteurs et la licence |
 | **REC maintenu + PLAY/STOP 1 s** | efface la boucle : pop-up `{ CLEAR ? }`, une barre se remplit ; lâcher avant = rien |
 
 OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1, vite à ±2, reste allumée à ±3.

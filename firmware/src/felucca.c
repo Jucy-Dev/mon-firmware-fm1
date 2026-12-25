@@ -60,6 +60,10 @@
 #error "FELUCCA_OTA needs FELUCCA_FLASH"
 #endif
 
+#ifndef FELUCCA_TOXUI
+#define FELUCCA_TOXUI 1          /* l'interface TOXIC (tox_ui.c, tox_play.c) ; 0 : celle de Felucca */
+#endif
+
 /* ------------------------------------------------------------- HAL --- */
 #include <stdint.h>
 #include "fm1_time.h"
@@ -92,6 +96,9 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "engines.c"             /* dsp.c, the eng_*.c files, the factory patterns */
 #include "params.c"
 #include "mod.c"               /* the modulation matrix, used by voice.c and fx.c */
+#if FELUCCA_TOXUI
+#include "tox_play.c"            /* TOXIC : compositions, place des voix, niveau des presets */
+#endif
 #include "voice.c"
 #include "slicer.c"              /* per-track SLICER insert, used by fx.c */
 #include "fx.c"
@@ -132,6 +139,9 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #endif
 #if FELUCCA_CDC
 #include "console.c"
+#endif
+#if FELUCCA_TOXUI
+#include "tox_ui.c"              /* l'interface TOXIC : elle prend la place de ui_input, ui_leds et ui_draw dans main.c */
 #endif
 #include "keytouch.c"           /* 1.8 AFTERTOUCH: the keys' pressure (MPL-2.0, from fm1-base) */
 #include "master.c"              /* the MASTER pot (#137: read before the audio starts) */

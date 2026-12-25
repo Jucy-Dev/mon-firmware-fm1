@@ -400,6 +400,12 @@ static int up_store_cat(uint32_t k, const char *name, uint32_t cat)
 {
     up_rec_t r;
     uint32_t i;
+#if FELUCCA_TOXIC
+    if (TSEL->eng_req == ENGI_TOXIC) {                  /* le patch n'a pas encore de place en flash : le son reviendrait faux */
+        ui_message("TOXIC: NO USER");
+        return 2;
+    }
+#endif
     memset(&r, 0, sizeof r);
     r.used = UP_USED;
     r.ver = UP_VER;

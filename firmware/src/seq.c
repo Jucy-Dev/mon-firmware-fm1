@@ -530,6 +530,9 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel)
     uint32_t len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 1u, idx = t->seq_idx % len, k;
     uint32_t period = div_samples((uint32_t)t->p[P_SDIV]), cur = step_samples(t, period, t->seq_idx);
     uint32_t next = t->seq_pos > cur / 2u, sounds;
+#if FELUCCA_TOXUI
+    note = (uint32_t)clamp((int32_t)note - t->p[P_TRANS], 0, 127);   /* la boucle est rejouée avec TRANSPOSE (QNT SEQ+T) : pas deux fois */
+#endif
     int32_t off = rec_nudge(t->seq_pos >= cur ? 0 : next ? -(int32_t)(cur - t->seq_pos) : (int32_t)t->seq_pos, period);
     step_t *s;
     if (next)
@@ -641,6 +644,9 @@ static void rec_hold(track_t *t, uint32_t idx, uint32_t len)
 static void rec_release(track_t *t, uint32_t note)
 {
     uint32_t i, k = 0;
+#if FELUCCA_TOXUI
+    note = (uint32_t)clamp((int32_t)note - t->p[P_TRANS], 0, 127);   /* (comme rec_note) */
+#endif
     for (i = 0; i < t->rh_n; i++)
         if (t->rh_note[i] != note)
             t->rh_note[k++] = t->rh_note[i];
@@ -763,6 +769,9 @@ static void key_on(uint32_t k, track_t *t)
 {
     uint32_t n = chord_build(t, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = kb_vel;
     kb_chn[k] = 0;
+#if FELUCCA_TOXUI
+    cmp_learn(kb_note[k] - t->p[P_TRANS]);          /* MARKOV retient ce qu'on joue */
+#endif
     in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
     for (i = 0; i < n; i++) {
         uint32_t x = kb_chord[k][i];
@@ -1372,6 +1381,12 @@ static int32_t click_beat_now(void)
 }
 
 /* everything that happens between two rendered blocks */
+#if FELUCCA_TOXUI
+static uint32_t tox_ext(uint32_t n)                     /* tox_play.c : le même calage sur l'horloge MIDI que seq_tick */
+{
+    return song.g[G_CLOCK] ? midi_grid_advance(&midi_seq_grid[0], n, (uint32_t)trk[0].p[P_SDIV]) : n;
+}
+#endif
 static void events_block(uint32_t n)
 {
     uint32_t i, pr, seq_n = n;
@@ -1481,7 +1496,11 @@ static void events_block(uint32_t n)
     if (aud_req)
         seq_audition();                               /* (STEP PREVIEW: a step sounds, stopped) */
     chain_tick(clock_mode && chain.running ? midi_seq_preview(&trk[chain.clk], seq_n) : seq_n);
+#if FELUCCA_TOXUI
+    for (i = tox_seq(seq_n) ? 1u : 0u; i < NTRK; i++)   /* une composition remplace la boucle de la piste 1 */
+#else
     for (i = 0; i < NTRK; i++)
+#endif
         seq_tick(&trk[i], seq_n);
     if (cin_flush)
         cin_record();

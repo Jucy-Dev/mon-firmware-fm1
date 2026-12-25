@@ -324,6 +324,17 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "chord keys: diatonic and fixed chords, voicings, MONO root, releases, recording, ARP, MIDI IN, kits" "$OUT/chord_test"
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/speaker_test" tests/speaker_test.c -lm
     run "SPEAKER EQ: FLAT / LOWCUT / BASS+ responses, BASS+ harmonics of the bass, the sub cut, no offset after, headroom on a full-scale kick (#180)" "$OUT/speaker_test"
+    # l'interface TOXIC (tox_ui.c) dans le firmware simulé : UBSan seul (AddressSanitizer se bloque au lancement sur macOS 26)
+    cc -O2 -g -fsanitize=undefined,bounds -fno-sanitize=shift-base -ffp-contract=off -w $HALI -Ibuild/gen -Ifirmware/src \
+        -o "$OUT/toxui_test" tests/toxui_test.c -lm
+    run "TOXIC: les pages, les boutons, REC, CLEAR, TRANSPOSE, l'autosave et le rallumage" "$OUT/toxui_test" ui
+    toxui_algos() {                                     # 6 morceaux en parallèle
+        rm -f "$OUT"/toxui_ok.*
+        for k in 0 1 2 3 4 5; do ("$OUT/toxui_test" algos $k 6 && : > "$OUT/toxui_ok.$k") & done
+        wait
+        [ "$(ls "$OUT"/toxui_ok.* 2>/dev/null | wc -l | tr -d ' ')" = 6 ]
+    }
+    run "TOXIC: les 34 algos et leurs presets : le son, les bornes, l'écran" toxui_algos
     run "DSP render (ANALOG preset 0)" "$OUT/hostsim" 0 0 1 "$OUT/render.wav"
     mkdir -p build/tracks_demo
     run "TRACKS: 4-track pattern, live recording (lengths, swing), voice budget, engine switch, cost" env TRACKS=build/tracks_demo "$OUT/hostsim" 0 0 1 "$OUT/tracks.wav"
@@ -610,8 +621,8 @@ if ! command -v emcc >/dev/null 2>&1; then
 elif ! command -v node >/dev/null 2>&1 || [ ! -f build/gen/felucca_tables.h ]; then
     echo "== skip the browser emulator (needs node and build/gen)"
 else
-    run "browser emulator: the firmware to WebAssembly (web/emu/build.sh -> build/emu)" sh web/emu/build.sh
-    cc -O2 -ffp-contract=off -w $HALI -Ibuild/gen -Ifirmware/src -o "$OUT/emu_native" web/emu/native_check.c -lm
+    run "browser emulator: the firmware to WebAssembly (web/emu/build.sh -> build/emu)" env EMU_CFLAGS="${EMU_CFLAGS:-} -DFELUCCA_TOXUI=0" sh web/emu/build.sh
+    cc -O2 -ffp-contract=off -w -DFELUCCA_TOXUI=0 $HALI -Ibuild/gen -Ifirmware/src -o "$OUT/emu_native" web/emu/native_check.c -lm
     run "browser emulator: the same song from the native build" "$OUT/emu_native" "$OUT/emu_native.f32"
     run "browser emulator: boot, keys, MIDI, screen, LEDs, PLAY, a save kept across instances, = native, cost" \
         node web/emu/emu_test.mjs build/emu/felucca.wasm "$OUT/emu_native.f32"
