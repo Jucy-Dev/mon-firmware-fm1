@@ -1,61 +1,201 @@
-# Felucca
+# 34 algos pour le FM-1
 
-[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![Licence : GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-8A2BE2.svg)](LICENSE)
 
-> Felucca is not actively maintained. I'm now developing [Fune](https://github.com/hugelton/Fune).
+Un firmware libre pour le synthétiseur **M-VAVE FM-1**, pensé pour la tekno mentale : bruits aigus, métal, nappes instables et rythmes qui se
+réécrivent tout seuls. On tourne le potard **ALGORITHM**, on change de machine à sons.
 
-Felucca is open-source custom synthesizer firmware for the **M-VAVE FM-1**.
+<img src="docs/interface/img/machine.png" width="680" alt="Le FM-1 avec son écran, ses potards et son clavier">
 
-The FM-1 is the only supported hardware target. This project does not provide, maintain, or accept requests for ports to other devices or software platforms.
+- **27 timbres** : acid, FM, bytebeat, vocodeur, chaos, cordes, peaux, nappes.
+- **7 compositions** qui écrivent les notes : riffs, mélodies sombres, nuées stéréo, rythmes.
+- **287 presets** : 279 propres à un algo, 8 communs à presque tous les timbres.
+- **Un écran qui explique** : chaque algo a son animation et sa phrase.
+- Séquenceur de 64 pas, arpégiateur, LFO, découpage rythmique, écho et réverbération.
 
-## Ce fork : 34 algos pour la tekno
+### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/)
 
-Fork personnel de Felucca, en cours de développement : un firmware pour l'ambiance de mes lives, qui met **34 algos** dans le FM-1. 27 fabriquent
-un timbre (Xenakis, bytebeat, Lorenz, Trautonium, vocodeur...), 7 composent (Markov, L-systèmes, nuées, rythmes euclidiens...). On les choisit avec
-le potard ALGORITHM, et l'accueil explique celui qui joue. Le moteur et les algos sont écrits et réglés à l'écoute ; ils ne sont **pas encore
-branchés dans le firmware**.
+## Documentation
 
-<img src="docs/interface/img/machine.png" width="680" alt="La maquette jouable du firmware">
+| | |
+|---|---|
+| [**Comment ça marche**](docs/comment-ca-marche.md) | les pages, et ce que chaque réglage fait au son |
+| [Les 34 algos](docs/algos.md) | l'histoire de chacun, ses potards, un extrait |
+| [Le moteur](docs/moteur.md) | la chaîne du son, étage par étage |
+| [L'interface](docs/interface/README.md) | tous les boutons, gestes et écrans |
 
-- [Les algos : liste, compositions, presets](docs/algos.md)
-- [Le moteur : la chaîne du son et ses réglages](docs/moteur.md)
-- [L'interface : boutons et pages, avec les captures d'écran](docs/interface/README.md)
-- [Charte graphique](docs/charte-graphique.md)
-- [Journal des sessions](JOURNAL.md)
+## Les algos
 
-**L'essayer sur un Mac**, sans FM-1 : `proto/maquette/faire.sh`, puis ouvrir `build/proto/maquette/maquette.html`.
+La page d'écoute lit les sons en ligne ; ici, 🔊 télécharge l'extrait.
 
-Le reste de ce README est celui de Felucca, d'origine.
+### 27 timbres
 
-## Install
+**Classiques**
 
-**Stable release: 1.8.4.** Connect your FM-1 by USB and use the [web installer](https://hugelton.github.io/Felucca/) in Chrome or Edge. The installer offers a way back to the official V15 or V16 firmware. Back up your projects and presets before changing firmware.
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 01 | [**ACID**](docs/algos.md#01-acid) | Une scie ou un carré dans un filtre qui couine. | [🔊](docs/sons/01-acid.mp3?raw=true) |
+| 02 | [**FM**](docs/algos.md#02-fm) | Une onde en fait vibrer une autre : du métal. | [🔊](docs/sons/02-fm.mp3?raw=true) |
+| 03 | [**BITMASK**](docs/algos.md#03-bitmask) | Un sinus coupé en 16 tranches, chacune modifiée. | [🔊](docs/sons/03-bitmask.mp3?raw=true) |
+| 04 | [**NOISE**](docs/algos.md#04-noise) | Du bruit blanc sculpté par le filtre. | [🔊](docs/sons/04-noise.mp3?raw=true) |
 
-**Newer FM-1 flash.** Some newer FM-1 units use UC25HQ80 flash (JEDEC ID `0xB36014`). 1.8.2 and later recognise it. On such a unit, 1.8.1 and earlier cannot start an update; see the [1.8.2 release notes](https://github.com/hugelton/Felucca/releases/tag/v1.8.2) for the way back through the official V15.
+**Numériques**
 
-## Project resources
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 05 | [**LOGIC**](docs/algos.md#05-logic) | Deux ondes mélangées bit à bit : XOR, AND, OR. | [🔊](docs/sons/05-logic.mp3?raw=true) |
+| 06 | [**WALSH**](docs/algos.md#06-walsh) | Une somme d'ondes carrées à deux valeurs. | [🔊](docs/sons/06-walsh.mp3?raw=true) |
+| 07 | [**BYTEBEAT**](docs/algos.md#07-bytebeat) | Une formule de calcul jouée comme un son. | [🔊](docs/sons/07-bytebeat.mp3?raw=true) |
+| 08 | [**FBAM**](docs/algos.md#08-fbam) | Une onde dont le volume se module lui-même. | [🔊](docs/sons/08-fbam.mp3?raw=true) |
+| 09 | [**FEEDFM**](docs/algos.md#09-feedfm) | Une FM qui se module avec sa propre sortie. | [🔊](docs/sons/09-feedfm.mp3?raw=true) |
 
-- [Web installer](https://hugelton.github.io/Felucca/)
-- [Web editor](https://hugelton.github.io/Felucca/webapp/editor/) ([source](https://github.com/hugelton/Felucca-WebApp))
-- [Try it in your browser](https://hugelton.github.io/Felucca/webapp/try/): a demo of the firmware, no FM-1 needed
-- [Manual and release notes](https://github.com/hugelton/Felucca/wiki/Home)
-- [Building from source](BUILDING.md)
-- [Issue tracker](https://github.com/hugelton/Felucca/issues)
+**Brillants**
 
-The firmware uses [Felucca-Engines](https://github.com/hugelton/Felucca-Engines) (MIT) for its built-in sound engines and [felucca-bsp](https://github.com/hugelton/felucca-bsp) (MPL-2.0) for the FM-1 hardware layer. Neither repository implies support for Felucca on other hardware.
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 10 | [**MODFM**](docs/algos.md#10-modfm) | Une FM lisse : les harmoniques montent ensemble. | [🔊](docs/sons/10-modfm.mp3?raw=true) |
+| 11 | [**DSF**](docs/algos.md#11-dsf) | Une infinité d'harmoniques en une seule formule. | [🔊](docs/sons/11-dsf.mp3?raw=true) |
+| 12 | [**VPS**](docs/algos.md#12-vps) | Un cosinus dont on tord la lecture. | [🔊](docs/sons/12-vps.mp3?raw=true) |
+| 13 | [**FOLD**](docs/algos.md#13-fold) | Une onde dont les sommets se replient. | [🔊](docs/sons/13-fold.mp3?raw=true) |
+| 14 | [**TERRAIN**](docs/algos.md#14-terrain) | Un point tourne sur un relief : l'altitude sonne. | [🔊](docs/sons/14-terrain.mp3?raw=true) |
+| 15 | [**ADDITIF**](docs/algos.md#15-additif) | 16 sinus empilés, qui dérivent peu à peu. | [🔊](docs/sons/15-additif.mp3?raw=true) |
 
-## Development and support
+**Voix**
 
-Felucca focuses on the FM-1. Third-party modifications and ports are independent projects and are not tested or supported here. Contributions are considered at the maintainer's discretion; no development schedule or ongoing support is promised.
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 16 | [**VOSIM**](docs/algos.md#16-vosim) | Des petites bosses, puis du silence : un nez. | [🔊](docs/sons/16-vosim.mp3?raw=true) |
+| 17 | [**CROISEE**](docs/algos.md#17-croisee) | Une voix invisible sculpte du vent ou du feu. | [🔊](docs/sons/17-croisee.mp3?raw=true) |
 
-Earlier ports to other platforms (a desktop with SDL2, a libretro core, PortMaster, the M5Stack CoreS3) are kept for research on the [research/platforms](https://github.com/hugelton/Felucca/tree/research/platforms) branch. They come with no guarantee or support; fork the repository to use them.
+**Chaotiques**
 
-Felucca is developed with the assistance of AI coding agents (code, tests, documentation, translation, maintenance). Design, features, sounds and direction are the maintainer's or the community's; no generative AI is used for music, icons or artwork. See [On AI-Assisted Development and Responsibility](https://github.com/hugelton/Felucca/discussions/166).
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 18 | [**GENDYN**](docs/algos.md#18-gendyn) | L'onde se redessine au hasard à chaque tour. | [🔊](docs/sons/18-gendyn.mp3?raw=true) |
+| 19 | [**RUNGLER**](docs/algos.md#19-rungler) | Deux ondes se bousculent via 8 bits de mémoire. | [🔊](docs/sons/19-rungler.mp3?raw=true) |
+| 20 | [**PULSAR**](docs/algos.md#20-pulsar) | Des grains espacés : du battement au drone. | [🔊](docs/sons/20-pulsar.mp3?raw=true) |
 
-## Credits and licence
+**Métal**
 
-Felucca is free software under [GPL-3.0-only](LICENSE); the Hügelton Sample Pack is CC0 1.0. The engines and hardware layer retain their own licences. See [CREDITS.md](CREDITS.md) and [LICENSING.md](LICENSING.md).
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 21 | [**BANDES**](docs/algos.md#21-bandes) | Verre, barre ou bol : frappé ou frotté. | [🔊](docs/sons/21-bandes.mp3?raw=true) |
+| 22 | [**KARPLUS**](docs/algos.md#22-karplus) | Une corde de bruit qui tourne en rond. | [🔊](docs/sons/22-karplus.mp3?raw=true) |
+| 23 | [**MESH**](docs/algos.md#23-mesh) | Une vraie petite peau de 64 points. | [🔊](docs/sons/23-mesh.mp3?raw=true) |
+| 24 | [**PHISEM**](docs/algos.md#24-phisem) | Des grains qui s'entrechoquent dans une coque. | [🔊](docs/sons/24-phisem.mp3?raw=true) |
 
-M-VAVE and FM-1 are trademarks of their respective owners. Felucca is not affiliated with, endorsed by or supported by M-VAVE.
+**Nappes**
 
-Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 25 | [**SUBHARM**](docs/algos.md#25-subharm) | La note divisée par 2, 3, 4 : un accord dessous. | [🔊](docs/sons/25-subharm.mp3?raw=true) |
+| 26 | [**LORENZ**](docs/algos.md#26-lorenz) | Un papillon chaotique pilote toute la nappe. | [🔊](docs/sons/26-lorenz.mp3?raw=true) |
+| 27 | [**LENIA**](docs/algos.md#27-lenia) | Des créatures floues règlent 8 harmoniques. | [🔊](docs/sons/27-lenia.mp3?raw=true) |
+
+### 7 compositions
+
+Elles choisissent les notes et jouent avec le timbre en cours.
+
+**Mélodies**
+
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 28 | [**MARKOV**](docs/algos.md#28-markov) | Il apprend un riff et le continue à sa façon. | [🔊](docs/sons/28-markov.mp3?raw=true) |
+| 29 | [**PLANTES**](docs/algos.md#29-plantes) | Une phrase qui pousse comme une plante. | [🔊](docs/sons/29-plantes.mp3?raw=true) |
+| 30 | [**MARCHE**](docs/algos.md#30-marche) | Une mélodie sombre qui rampe vers le grave. | [🔊](docs/sons/30-marche.mp3?raw=true) |
+| 31 | [**NUEE**](docs/algos.md#31-nuee) | 6 oiseaux : leur vol donne note et panoramique. | [🔊](docs/sons/31-nuee.mp3?raw=true) |
+
+**Rythmes**
+
+| N° | Algo | En une phrase | MP3 |
+|---|---|---|---|
+| 32 | [**CELLULES**](docs/algos.md#32-cellules) | Une boucle de 16 pas qui se réécrit seule. | [🔊](docs/sons/32-cellules.mp3?raw=true) |
+| 33 | [**EUCLIDE**](docs/algos.md#33-euclide) | Trois cercles de longueurs différentes. | [🔊](docs/sons/33-euclide.mp3?raw=true) |
+| 34 | [**MORSE**](docs/algos.md#34-morse) | Un groove cassé qui ne se répète jamais. | [🔊](docs/sons/34-morse.mp3?raw=true) |
+
+## La chaîne du son
+
+Chaque timbre passe par la même chaîne. Un réglage à zéro laisse passer le son intact.
+
+```mermaid
+flowchart LR
+  A([ALGO]) --> M[MIX<br>+ bruit] --> F[FILTRE] --> D[DRIVE<br>saturation] --> R[RING<br>métal] --> G[ROUGH<br>rugosité] --> V[VOLUME] --> P[GAUCHE<br>DROITE] --> S([SORTIE])
+  P -.-> E[ÉCHO<br>RÉVERB] -.-> S
+```
+
+Certains algos ont leur propre circuit, placé avant cette chaîne ou branché dessus.
+
+**FM** : l'enveloppe du filtre fait baisser la brillance de la FM. Le son s'assombrit en s'éteignant, comme un métal frappé.
+
+```mermaid
+flowchart LR
+  O2[Onde 2] -->|INDEX| O1[Onde 1] --> C([MIX, FILTRE...])
+  E{{Enveloppe<br>du filtre}} -.->|fait baisser INDEX| O2
+```
+
+**CROISEE** : une voix muette donne sa forme à une matière.
+
+```mermaid
+flowchart LR
+  V[Voix cachée<br>ou o a é i] --> M8[8 filtres<br>mesurent] -.->|forme de la voix| I8[8 filtres<br>imposent]
+  X[Vent, métal ou feu] --> I8 --> C([MIX, FILTRE...])
+```
+
+**RUNGLER** : deux ondes se dérèglent l'une l'autre, en boucle.
+
+```mermaid
+flowchart LR
+  A[Onde 1] --> C([MIX, FILTRE...])
+  A -->|haut ou bas ?| R[Mémoire<br>de 8 bits]
+  B[Onde 2] -->|bat la mesure| R
+  R -.->|change la hauteur| A
+  R -.->|change la hauteur| B
+```
+
+**KARPLUS** : une corde, c'est du bruit qui tourne en rond.
+
+```mermaid
+flowchart LR
+  N[Bruit] --> L[Boucle<br>longueur = la note] --> D[Adoucit] --> C([MIX, FILTRE...])
+  D -->|à chaque tour| L
+```
+
+**LORENZ** : un papillon chaotique tient trois réglages à la fois.
+
+```mermaid
+flowchart LR
+  S[5 scies] --> F[Filtre] --> C([MIX, FILTRE...]) --> R[RÉVERB]
+  P{{Papillon<br>de Lorenz}} -.->|X : ouvre| F
+  P -.->|Y : mélange| S
+  P -.->|Z : agrandit la salle| R
+```
+
+**Les compositions** ne font pas de son : elles jouent du clavier à ta place.
+
+```mermaid
+flowchart LR
+  K{{COMPOSITION}} -.->|notes| A([ALGO en cours]) --> C[Même chaîne] --> S([SORTIE])
+  K -.->|NUEE : place chaque note| P[GAUCHE / DROITE] --- C
+```
+
+## Installation
+
+Le paquet à installer sera publié dans les [Releases](https://github.com/Jucy-Dev/mon-firmware-fm1/releases) avec la première version. En attendant,
+les algos s'écoutent en ligne.
+
+Pour revenir au firmware officiel M-VAVE : l'[installeur web de Felucca](https://hugelton.github.io/Felucca/), dans Chrome ou Edge. Sauvegarde tes sons
+avant tout changement de firmware.
+
+Pour compiler soi-même : [BUILDING.md](BUILDING.md).
+
+## Crédits et licence
+
+Ce firmware est un fork de [**Felucca**](https://github.com/hugelton/Felucca) de **Leo Kuroshita** (Hügelton Instruments), qui fournit le bas niveau, le
+séquenceur et les effets. Il utilise aussi [Felucca-Engines](https://github.com/hugelton/Felucca-Engines) (MIT) et
+[felucca-bsp](https://github.com/hugelton/felucca-bsp) (MPL-2.0). Felucca n'assure pas le support de ce fork.
+
+Logiciel libre sous [GPL-3.0-only](LICENSE). Détails : [CREDITS.md](CREDITS.md) et [LICENSING.md](LICENSING.md).
+
+M-VAVE et FM-1 sont des marques de leurs propriétaires. Ce projet n'est ni affilié à M-VAVE, ni approuvé par M-VAVE.
+
+Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, pour Felucca. Copyright (C) 2026 Julien Salies, pour les algos et le moteur.

@@ -4,15 +4,15 @@
     <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E040FB"/></marker>
   </defs>
   <rect width="960" height="450" rx="10" fill="#080104"/>
-  <text x="24" y="38" fill="#FFFFFF" font-size="20" font-weight="bold">Une voix de SFX</text>
+  <text x="24" y="38" fill="#FFFFFF" font-size="20" font-weight="bold">Une voix</text>
   <text x="24" y="62" fill="#C1C0C0" font-size="13">voix = une note jouée (jusqu'à 8 notes en même temps)</text>
 
   <text x="24" y="104" fill="#8A2BE2" font-size="12">LE SON (de gauche à droite)</text>
   <g font-size="14" text-anchor="middle">
     <rect x="24"  y="118" width="110" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
-    <text x="79" y="146" fill="#FFFFFF" font-weight="bold">OSC</text><text x="79" y="166" fill="#C1C0C0" font-size="11">onde + SCOOP</text>
+    <text x="79" y="146" fill="#FFFFFF" font-weight="bold">ALGO</text><text x="79" y="166" fill="#C1C0C0" font-size="11">onde + SCOOP</text>
     <rect x="174" y="118" width="110" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
-    <text x="229" y="146" fill="#FFFFFF" font-weight="bold">MIX</text><text x="229" y="166" fill="#C1C0C0" font-size="11">OSC + BRUIT</text>
+    <text x="229" y="146" fill="#FFFFFF" font-weight="bold">MIX</text><text x="229" y="166" fill="#C1C0C0" font-size="11">ALGO + BRUIT</text>
     <rect x="324" y="118" width="110" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>
     <text x="379" y="146" fill="#FFFFFF" font-weight="bold">FILTRE</text><text x="379" y="166" fill="#C1C0C0" font-size="11">LP / BP / HP</text>
     <rect x="474" y="118" width="100" height="64" rx="6" fill="#1A0628" stroke="#CB00F5" stroke-width="2"/>

@@ -152,6 +152,7 @@ static struct { uint32_t stage; } felucca_dbg;
 #include "../firmware/src/icons.c"
 #include "../firmware/src/ui_graph.c"
 #include "../firmware/src/ui_draw.c"
+#include "../firmware/src/ui_splash.c"
 #include "../firmware/src/ui_menu.c"
 #include "../firmware/src/ui_input.c"
 #include "../firmware/src/ui_layer.c"

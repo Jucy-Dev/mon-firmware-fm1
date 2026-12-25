@@ -66,10 +66,10 @@
  *
  * ================================================================ temps réel ===
  *
- *   Entiers uniquement, phases en uint32_t, AUCUNE multiplication 64 bits (bsp/docs/CPU.md), pas de division par
+ *   Entiers uniquement, phases en uint32_t, AUCUNE multiplication 64 bits (firmware/bsp/docs/CPU.md), pas de division par
  *   échantillon (seulement par bloc : coefficients des filtres, décroissances). Coût borné : chaque étage est une
  *   boucle de CTL échantillons sans test à l'intérieur ; le chemin (onde, filtre, variante, étages allumés) est
- *   choisi UNE fois par bloc, et un étage réglé à 0 (NOISE, RING, ROUGH, MOD) est sauté (docs/moteur.md § 7).
+ *   choisi UNE fois par bloc, et un étage réglé à 0 (NOISE, RING, ROUGH, MOD) est sauté (docs/moteur.md § 2).
  *   Le signal passe d'un étage à l'autre dans sfx_part_t.buf (un tampon par piste : une piste est rendue par un
  *   seul cœur, même avec le 2e cœur actif).
  *

@@ -27,19 +27,19 @@ Direction retenue (2026-12-23) : **plusieurs algos, choisis avec le potard ALGOR
 - **un fichier par algo**, dans `firmware/src/algos/` : `alg_*.c` et `cmp_*.c`. En tête de chacun : l'idée, le calcul, l'auteur, **3 sources
   au plus**, les potards, le coût. Registres : `algos.c` et `compos.c` (**ajout en fin seulement**) ;
 - **une chaîne commune** à tous les timbres, le moteur TOXIC (`firmware/src/eng_sfx.c`, noms internes `sfx_`) : ALGO → MIX → FILTRE → DRIVE →
-  RING → ROUGH. Spécification : `docs/moteur.md` ;
+  RING → ROUGH. Spécification complète : `prive/docs/moteur-complet.md` ;
 - **des presets par algo**, plus 8 **presets communs** à tous quand c'est possible. Les 193 presets TOXIC validés sont rangés sous ACID, FM,
   BITMASK et NOISE ;
 - **une interface complète à moi**, qui remplace celle de Felucca : un accueil qui **explique l'algo** (animation propre à chacun, texte court,
   presets en tout petit en bas), des pages de réglages sans l'animation. Pages et boutons : `docs/interface/README.md` ; charte :
-  `docs/charte-graphique.md` ;
+  `prive/charte-graphique.md` ;
 - **une seule piste joue** (la piste 1), avec le **séquenceur de Felucca** (une boucle de 8 à 64 pas), l'arpégiateur ou une composition.
 
 La liste des algos et des presets peut évoluer : c'est moi qui décide.
 
 Plan :
 1. ~~Algos, moteur, presets et interface, essayés dans la maquette jouable~~ : écrits, **maquette à valider**.
-2. Installer l'environnement de build (Docker Desktop, puis `./setup_mac.sh`).
+2. Installer l'environnement de build (`./setup_mac.sh`), puis tester l'écran de démarrage sur le FM-1 : suivre `prive/docs/test-materiel.md`.
 3. Brancher le moteur dans le firmware (registre `ENGINES[]`, noms, `ENG_VCOST`, `tests/target_budget.py`…), mesurer le CPU et la place en
    flash. En premier : MESH, CROISEE, ADDITIF, SUBHARM et BITMASK, puis une limite de voix par algo.
 4. Coder l'interface d'après la maquette, retirer ce qui ne sert plus (l'interface de Felucca, et peut-être ses moteurs) pour gagner de la place.
@@ -71,7 +71,7 @@ TOXIC, qui doivent rester **identiques au bit près** : `(cd build/proto/sfx && 
 - `web/` : installeur web et émulateur navigateur (`web/emu/`)
 - `proto/maquette/` : la maquette jouable (`machine.c` imite la machine, `liste.py` : textes, ordre et presets ; `fiches.py` : année, auteur, explication et sources de chaque algo)
 - `tests/` : tests exécutés sur la machine de build (dont « golden hashes » audio)
-- `docs/produits/` : documentations produit (manuel officiel du FM-1), à consulter avant un dev
+- `docs/produits/` : documentations produit (manuel officiel du FM-1), à consulter avant un dev ; nos notes de lecture : `prive/docs/notes-manuel-fm1.md`
 - `assets/`, `docs/`, `LICENSES/`, `BUILDING.md`, `CONTRIBUTING.md`, `LICENSING.md`
 
 Après un clone : `git submodule update --init` (sinon `bsp/` et `engines/` sont vides).
@@ -219,7 +219,7 @@ demande.
 Exemple : `[MODIFIED] docs // Interface validée : violet secondaire, potards en dégradé, carrousel à accolades`
 
 **Longueur : 3 lignes au plus** (règle du 2026-12-22). Le message n'indique que les **gros changements** :
-pas la liste de chaque preset, réglage ou fichier touché (le détail va dans `JOURNAL.md`).
+pas la liste de chaque preset, réglage ou fichier touché (le détail va dans `prive/JOURNAL.md`).
 
 ## Façon de travailler
 
@@ -246,9 +246,9 @@ par le matériel et Felucca n'est pas à re-décider ; dis-le simplement dans la
 | Skill | Quand | Adaptation au FM-1 |
 |---|---|---|
 | `choose-audio-dsp-architecture` | choix d'algorithme pour un moteur ou un étage | **Déjà fixé** : embarqué bare-metal, sortie I2S par DMA ; 44,1 kHz ; blocs de `CTL`=32 dans un double buffer de 2 × 128 trames (~2,9 ms) ; **entiers uniquement** (Q15/Q24, pas de float, donc pas de dénormaux) ; « framework » = l'interface `engine_t` de Felucca ; pas de plugin, pas d'hôte, pas de PDC. **Reste à décider** : domaine temporel (presque toujours : IIR, oscillateurs, délais) ; la FFT est à éviter par voix (coût) ; contre le repliement, préférer polyBLEP / ondes limitées en bande / tables plutôt que le suréchantillonnage, trop cher ici, et décider son par son si le repliement est voulu (bruitages). |
-| `design-signal-processing-chain` | ordre des étages, paramètres | La chaîne **autour** du moteur est fixe : voix (mono) → partie (`track_dist`, insert, slicer, PAN/SPREAD, envois) → bus d'effets → `master_out` (limiteur, softclip). Concevoir la chaîne **dans** `render()` : 8 réglages EDIT plus le patch de 24 octets par piste (`docs/moteur.md` § 1), plages et unités, lissage (calcul par bloc + rampe sur le bloc, comme `sfx_render`), crête d'une voix ≤ `VOICE_FS` (24 000). Fréquence fixée au build (`FS`) : pas de changement à chaud, mais ne pas coder 44 100 en dur. Pas de fichier `templates/` : écrire la spec en commentaire en tête du fichier de l'algo. |
+| `design-signal-processing-chain` | ordre des étages, paramètres | La chaîne **autour** du moteur est fixe : voix (mono) → partie (`track_dist`, insert, slicer, PAN/SPREAD, envois) → bus d'effets → `master_out` (limiteur, softclip). Concevoir la chaîne **dans** `render()` : 8 réglages EDIT plus le patch de 24 octets par piste (`prive/docs/moteur-complet.md` § 1), plages et unités, lissage (calcul par bloc + rampe sur le bloc, comme `sfx_render`), crête d'une voix ≤ `VOICE_FS` (24 000). Fréquence fixée au build (`FS`) : pas de changement à chaud, mais ne pas coder 44 100 en dur. Pas de fichier `templates/` : écrire la spec en commentaire en tête du fichier de l'algo. |
 | `implement-and-optimize-realtime-audio` | écrire ou optimiser le `render()` ou un étage, le mesurer | Pas de `prepareToPlay` : la mémoire est statique ou dans `engine_t.mem` (zéro au changement de moteur). Pas de dénormaux (entiers) : l'étape « flush-to-zero » est sans objet, mais vérifier les débordements (bornes, `clamp`, sanitizers du prototype). Paramètres : l'UI écrit `t->p[]`, le moteur lit une fois par bloc et fait une rampe sur le bloc (pas d'atomics ni de FIFO). Pas de SIMD (pi32v2, ni NEON ni CMSIS-DSP) : optimiser par tables, calcul par bloc plutôt que par échantillon, pas de division par échantillon, pas de 64 bits. **Null test** = les golden hashes de `tests/regress.c` (firmware) et la comparaison des WAV de `proto/sfx_run.sh` avant / après ; `proto/maquette/faire.sh essais` pour les niveaux, les crêtes et les débordements. |
-| `verify-real-time` | coût CPU, risque de coupure en live | Chemin critique : l'interruption audio `fm1_alnk0_irq()` (`audio.c`), échéance = un demi-buffer (128 trames, ~2,9 ms), préemptée par TIMER5 (priorité 4). Pire cas : **toutes les voix de l'algo le plus cher** (une seule piste joue ; coûts estimés : `docs/algos.md`). Au-delà de 85 % deux fois de suite, des voix sont coupées (`shed_voice`). Mesures : `tests/regress.c` (`cpu_baseline.txt`), `tests/target_budget.py` (boucles du binaire), `ENG_VCOST[]` (`fx.c`) ; sur la machine, compteur de cycles `bsp/chip/fm1_perf.h` (non vérifié sur matériel). Règles : section « TEMPS RÉEL » ci-dessus (pas d'allocation, pas d'attente, coût borné, pas de 64 bits). |
+| `verify-real-time` | coût CPU, risque de coupure en live | Chemin critique : l'interruption audio `fm1_alnk0_irq()` (`audio.c`), échéance = un demi-buffer (128 trames, ~2,9 ms), préemptée par TIMER5 (priorité 4). Pire cas : **toutes les voix de l'algo le plus cher** (une seule piste joue ; coûts estimés : `prive/docs/algos-complet.md`). Au-delà de 85 % deux fois de suite, des voix sont coupées (`shed_voice`). Mesures : `tests/regress.c` (`cpu_baseline.txt`), `tests/target_budget.py` (boucles du binaire), `ENG_VCOST[]` (`fx.c`) ; sur la machine, compteur de cycles `bsp/chip/fm1_perf.h` (non vérifié sur matériel). Règles : section « TEMPS RÉEL » ci-dessus (pas d'allocation, pas d'attente, coût borné, pas de 64 bits). |
 | `budget-memory` | nouvel étage, tables, mémoire d'état, interface | Limites (`firmware/app.ld`) : code en flash `XIP` 0x8DFBC (~568 Kio, vérifié par `tools/build.py` : « image exceeds the app slot ») ; `RAM` 72 Kio ; `POOL` 360 Kio (gros buffers, dont la mémoire d'état des moteurs : `ENG_MEM_PART` par partie, `engine_t.mem`) ; `RAMTEXT` 24 Kio. Pas de tas (`malloc`) dans le firmware. Les données sauvegardées occupent la flash à partir de 0x97000 (`storage.c`) : **ne pas y toucher**. Mesurer sur `build/felucca.bin` et la sortie de `build.sh` ; signaler la marge restante après chaque ajout. |
 
 Les fichiers de référence des skills sont dans `.claude/` (repris de RavenClaude, MIT, voir
@@ -260,12 +260,20 @@ ce fichier l'emportent** (FM-1 : entier, pas de float ni de dénormaux, pas de p
 pas de suréchantillonnage par défaut). Les agents nommés (`audio-dsp-architect`,
 `dsp-implementation-engineer`…) n'existent pas ici : c'est l'agent principal qui applique les skills.
 
-## Suivi entre les sessions : `JOURNAL.md`
+## Docs publiques et notes privées (règle du 2026-12-25)
+
+- **Public** (versionné, visible sur GitHub) : `README.md`, `docs/comment-ca-marche.md`, `docs/algos.md`, `docs/moteur.md`, `docs/interface/README.md`,
+  `docs/index.html` et `docs/sons/` (refaits par `proto/maquette/faire.sh site`). Le lecteur est un ami qui télécharge le firmware : ton affirmatif,
+  concis, compréhensible. Seulement le **rendu**, jamais l'évolution du projet : ni dates de décision, ni « validé », ni « à faire », ni coûts.
+- **Privé** (`prive/`, dans `.gitignore`, comme ce fichier) : `JOURNAL.md`, `charte-graphique.md`, et dans `prive/docs/` les versions complètes des docs
+  (décisions, choix techniques, coûts, mémoire, ce qui ne doit pas changer). Toute décision s'écrit là. **Aucune copie sur GitHub.**
+
+## Suivi entre les sessions : `prive/JOURNAL.md`
 
 - **Au début de chaque nouvelle session**, avant toute autre chose : lis la section
-  « Derniers changements » de `JOURNAL.md` (à la racine du dépôt) et vérifie l'état réel
+  « Derniers changements » de `prive/JOURNAL.md` (en local seulement) et vérifie l'état réel
   (`git status`, fichiers cités) avant de reprendre le travail.
-- **Quand je dis « fin de session »** : écris dans `JOURNAL.md` le compte rendu de tout ce qui a
+- **Quand je dis « fin de session »** : écris dans `prive/JOURNAL.md` le compte rendu de tout ce qui a
   été fait pendant la session, en tête du fichier, sous le titre
   `## Derniers changements — <date>`. Le titre de l'entrée précédente devient
   `## Session du <date>` : une seule entrée porte « Derniers changements ».

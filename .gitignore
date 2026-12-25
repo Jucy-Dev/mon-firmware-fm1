@@ -3,5 +3,9 @@ build/
 __pycache__/
 *.fwsc
 tmp_docs/
-# manuels du fabricant (droit d'auteur) : gardés en local seulement, nos notes (README.md) restent versionnées
+# manuels du fabricant (droit d'auteur) : gardés en local seulement
 docs/produits/*.pdf
+# notes de travail : journal, décisions, charte graphique, choix techniques (en local seulement)
+prive/
+CLAUDE.md
+JOURNAL.md

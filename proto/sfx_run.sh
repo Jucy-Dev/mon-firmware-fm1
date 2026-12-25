@@ -10,6 +10,7 @@ mkdir -p "$OUT/sfx"
 python3 firmware/engines/tools/gen_engine_tables.py "$OUT/fe_tables.h"
 # -fsanitize : le programme s'arrête net sur un débordement d'entier signé ou un accès mémoire hors tableau,
 # les erreurs qui sur le FM-1 donneraient du bruit ou un plantage sans message.
-cc -std=c99 -O2 -Wall -Wextra -Wshadow -fsanitize=undefined,address -fno-sanitize-recover=all \
+# Si le programme se bloque au démarrage (AddressSanitizer sur macOS 26.5) : SAN=undefined devant la commande.
+cc -std=c99 -O2 -Wall -Wextra -Wshadow -fsanitize="${SAN:-undefined,address}" -fno-sanitize-recover=all \
    -I "$OUT" -o "$OUT/sfx_wav" proto/sfx_wav.c
 "$OUT/sfx_wav" "$OUT/sfx"

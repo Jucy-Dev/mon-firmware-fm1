@@ -78,8 +78,8 @@ static void felucca_init(void)
 }
 
 /* The power-on LED sweep (1.1, bsp/boards/fm1/fm1_led_anim.h: a soft light over the keys left to right, then the buttons swell
- * and settle on the glow; ~0.70 s), started before the scan and run by it: nothing waits for it, the splash's 430 ms
- * and the first ~0.27 s of the UI go by under it (the UI's LEDs from its end, or at once on a key or a button down).
+ * and settle on the glow; ~0.70 s), started before the scan and run by it: nothing waits for it, the splash's 2 s
+ * go by over it, and the UI if a button skips it (the UI's LEDs from its end, or at once on a key or a button down).
  * Every LEDS setting: it is no idle glow; with DIM HI / DIM LO it ends on that glow (and is drawn over that glow
  * level), with OFF / INV dark. Not with MENU > ANIM OFF (no motion: the LEDs as the UI has them at once), not after a crash (a crash record newer than the last boot saw: the crash screen's
  * reset), a hang (a WDT reset) or a failed boot (bootguard: the last one died within its first 30 s): straight to the
@@ -98,9 +98,38 @@ static void boot_leds(void)
         fm1_led_anim_start(settings_leds == LEDS_DIM || settings_leds == LEDS_DIM_LO);
 }
 
+/* l'écran de démarrage (ui_splash.c), dès que le son, l'USB et les touches tournent. N'importe quel bouton ou touche le passe. Un
+ * bouton déjà tenu à l'allumage (mode secours), un plantage au démarrage précédent ou MENU > ANIM OFF : l'image fixe, 0,4 s */
+static void splash_run(void)
+{
+    uint32_t t0 = fm1_ms, len = SPL_MS, up;
+    int still = !boot_clean || (ui_prefs & PREF_ANIM_OFF) || fm1_in.buttons;
+    if (still) {
+        draw_splash();
+        len = 400u;
+    }
+    while (fm1_ms - t0 < len) {
+        fm1_wdt_feed();
+        usb_retry(fm1_ms);
+        master_poll();                                  /* le volume suit déjà le potard (MIDI IN joue dessous) */
+        if (still) {
+            fm1_delay_ms(10);
+            continue;
+        }
+        if (fm1_in.buttons || fm1_in.notes)
+            break;
+        splash_frame((int32_t)(fm1_ms - t0));
+    }
+    if (still)
+        return;                                         /* (les boutons tenus gardent leur rôle : OCT- + OCT+, mise à jour) */
+    for (up = fm1_ms; fm1_in.buttons && fm1_ms - up < 500u;)   /* le bouton qui a passé l'écran ne fait rien d'autre */
+        fm1_wdt_feed();
+    (void)fm1_input_edges(0);
+    (void)fm1_input_note_edges();
+}
+
 static void fm1_main(void)
 {
-    uint32_t ms;
 #if FELUCCA_CPU2
     uint8_t c1_told = 0;                                /* 2ND CORE MISREAD shown (and ON cleared) */
 #endif
@@ -112,7 +141,7 @@ static void fm1_main(void)
     settings_init();
     usb_serial_apply();                                 /* (#67: the saved USB SERIAL before usb_start) */
     lcd_init();
-    draw_splash();                                      /* ui_draw.c (1.1.5) */
+    splash_begin();                                     /* ui_splash.c */
     if (felucca_dbg.magic != DBG_MAGIC) {
         memset(&felucca_dbg, 0, sizeof felucca_dbg);
         felucca_dbg.magic = DBG_MAGIC;
@@ -156,10 +185,7 @@ static void fm1_main(void)
         settings_save();
     }
     autosave_boot(boot_clean);                /* (1.2) the last session's music, under the splash */
-    for (ms = 0; ms < 400u; ms += 10u) {      /* the splash; the pot followed (MIDI IN plays under it) */
-        fm1_delay_ms(10);
-        master_poll();
-    }
+    splash_run();
     kb_boot_hold = 0;
     lcd_fill(0, 0, 240, 240, T_BG);
     scrn.idle = fm1_ms;                        /* (MENU > SCREEN OFF: from here) */

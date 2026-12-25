@@ -167,13 +167,9 @@ static uint8_t pen_h;                           /* GFX_HOOK_PEN: the line height
 #define GFX_HOOK_PEN(y, f) (pen_h = (f)->h, al_n ? (al_cy0 = (y) + cv_oy + (f)->g[glyph((f), 'H')].by, al_cy1 = al_cy0 + (f)->g[glyph((f), 'H')].bh) : 0)
 #define GFX_HOOK_ITEM(x0, y0, x1, y1) al_item(x0, (y0) + cv_oy, x1, (y1) + cv_oy, 1, "cushion")
 #define GFX_HOOK_ICON(x, y, size, id) hk_icon(x, (y) + cv_oy, size, id)
-static char splash_seen[96];                    /* the splash scene: its texts as drawn, '|' between (draw) */
-static uint8_t in_splash;
 static void hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s, uint32_t flags)
 {
     al_text(x0, y0, x1, y1, s, flags);
-    if (in_splash && strlen(splash_seen) + strlen(s) + 2u < sizeof splash_seen)
-        snprintf(splash_seen + strlen(splash_seen), sizeof splash_seen - strlen(splash_seen), "%s%s", splash_seen[0] ? "|" : "", s);
     n_text++;
     if (npend >= 256u) return;
     pend[npend] = (rbox_t){(int16_t)x0, (int16_t)y0, (int16_t)x1, (int16_t)y1, (uint8_t)flags, {0}};
@@ -653,6 +649,7 @@ static void mono_check(void)
 {
     uint32_t i, bw = settings.palette == UI_BW_INDEX;
     if (settings.palette != UI_GREY_INDEX && !bw) return;
+    if (!strcmp(cur_name, "splash")) return;       /* l'écran de démarrage garde ses violets dans toutes les palettes */
     for (i = 0; i < 240u * 240u; i++) {
         uint16_t c = swap16(host_screen[i]);
         int32_t d = (int32_t)((c >> 5) & 63u) - (int32_t)(c >> 11) * 2;
@@ -1673,44 +1670,23 @@ static void draw(int s)
         setup_show("TURN RIGHT", "ALGORITHM");
         return;
     }
-    if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
-                                                   * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = "Felucca|" FELUCCA_VERSION "|H\xFCgelton Instruments|with community";
-        splash_seen[0] = 0;
-        in_splash = 1;
+    if (s == S_SPLASH) {                          /* l'écran de démarrage fini (ui_splash.c) : le nom entier, blanc et centré, la
+                                                   * signature dessous, le fond autour de la bande et de la barre */
+        uint32_t i, white = 0, by = 0, out = 0, bits = 0, j, k, x0 = 240, x1 = 0, want = 0;
         draw_splash();
-        in_splash = 0;
-        {   /* the square whole on the screen (176 x 176 at 32,32, more than the canvas): its edges and square corners
-             * RAISE, BG just outside; its text's ink 16 px in from the left and the top (the bottom: AL_B, the hook) */
-            const int32_t q0 = 32, q1 = 32 + 176 - 1;
-            uint16_t bg = host_screen[0], ra = host_screen[(uint32_t)(q0 + 1) * 240u + (uint32_t)q0 + 1];
-            int32_t i, x, y, ix = 999, iy = 999, bad = ra == bg;
-            for (i = q0 - 1; i <= q1 + 1; i++) {
-                int32_t in = i >= q0 && i <= q1;
-                bad |= host_screen[(uint32_t)(q0 - 1) * 240u + (uint32_t)i] != bg || host_screen[(uint32_t)(q1 + 1) * 240u + (uint32_t)i] != bg
-                    || host_screen[(uint32_t)i * 240u + (uint32_t)(q0 - 1)] != bg || host_screen[(uint32_t)i * 240u + (uint32_t)(q1 + 1)] != bg;
-                if (in)
-                    bad |= host_screen[(uint32_t)q0 * 240u + (uint32_t)i] != ra || host_screen[(uint32_t)q1 * 240u + (uint32_t)i] != ra
-                        || host_screen[(uint32_t)i * 240u + (uint32_t)q0] != ra || host_screen[(uint32_t)i * 240u + (uint32_t)q1] != ra;
-            }
-            for (y = q0; y <= q1; y++)
-                for (x = q0; x <= q1; x++)
-                    if (host_screen[(uint32_t)y * 240u + (uint32_t)x] != ra) {
-                        if (x - q0 < ix) ix = x - q0;
-                        if (y - q0 < iy) iy = y - q0;
-                    }
-            if (bad || ix != 16 || iy != 16) {
-                if (rep) fprintf(rep, "FIND %-26s the splash square not whole (edges %s) or its text not 16 px in (left %d, top %d)\n",
-                                 cur_name, bad ? "off" : "ok", (int)ix, (int)iy);
-                nfind++;
-            }
+        for (i = 0; i < 240u * 240u; i++) {
+            uint16_t c = host_screen[i] == swap16(SPL_WHITE) ? 1 : host_screen[i] == swap16(SPL_TEXT2) ? 2 : host_screen[i] == swap16(SPL_BG) ? 0 : 3;
+            uint32_t x = i % 240u, y = i / 240u;
+            if (c == 1) white++, x0 = x < x0 ? x : x0, x1 = x > x1 ? x : x1;
+            by += c == 2;
+            out += c && (y < SPL_Y0 || y >= SPL_Y0 + SPL_H) && !(y >= 222u && y < 224u && x >= 60u && x < 180u);
         }
-        if (strcmp(splash_seen, WANT)) {
-            if (rep) fprintf(rep, "FIND %-26s the splash shows '%s', not '%s'\n", cur_name, splash_seen, WANT);
+        for (i = 0; i < 5u; i++) for (j = 0; j < 5u; j++) for (k = 0; k < 5u; k++) bits += SPL_NAME[i][j] >> k & 1u;
+        for (i = 0; i < 6u; i++) for (j = 0; j < SPL_BY_W; j++) want += SPL_BY[i][j >> 5] >> (j & 31u) & 1u;
+        if (white != bits * 25u || by != want * 4u || out || x0 + x1 != 240u) {
+            if (rep) fprintf(rep, "FIND %-26s the splash: name %u px of %u (x %u..%u), signature %u of %u, %u px outside\n",
+                             cur_name, (unsigned)white, (unsigned)bits * 25u, (unsigned)x0, (unsigned)x1, (unsigned)by, (unsigned)want * 4u, (unsigned)out);
             nfind++;
-        } else {
-            static uint8_t said;
-            if (!said++) printf("ui_render: the splash shows the version " FELUCCA_VERSION " (FELUCCA_VERSION) and its lines\n");
         }
         return;
     }

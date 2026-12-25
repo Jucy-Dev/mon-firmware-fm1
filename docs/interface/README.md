@@ -1,10 +1,7 @@
 # L'interface : boutons, potards et pages
 
 Interface du firmware pour le M-VAVE FM-1 : **34 algos** ([liste](../algos.md)) choisis avec le potard **ALGORITHM**, un accueil qui explique
-l'algo en cours, et des pages de réglages communes à tous. Couleurs, police et tailles : [charte graphique](../charte-graphique.md).
-
-> **État au 2026-12-23 : maquette jouable, à valider.** Ce ne sont pas encore des écrans du firmware. Les captures sont faites depuis la maquette
-> (`proto/maquette/faire.sh`, puis ouvrir `build/proto/maquette/maquette.html`). Elles sont à l'échelle x2 : l'écran réel fait 240 x 240 pixels.
+l'algo en cours, et des pages de réglages communes à tous. Ce que chaque réglage fait au son : [Comment ça marche](../comment-ca-marche.md).
 
 <img src="img/machine.png" width="680" alt="La maquette : le FM-1 dessiné, avec ses 8 potards, ses 14 boutons, ses 27 touches et son écran">
 
@@ -24,7 +21,7 @@ l'algo en cours, et des pages de réglages communes à tous. Couleurs, police et
 | **SEQ** | [STEP](#step--les-notes-de-la-boucle) | [SEQ](#seq--les-réglages-de-la-boucle) |
 | **PLAY/STOP** | lance ou arrête la boucle, ou la composition (sans changer de page) | |
 | **REC** | arme ou désarme l'enregistrement (sans changer de page) | |
-| **SAVE** | enregistre le preset (pas encore fait : la sauvegarde reste à décider) | |
+| **SAVE** | enregistre le preset | |
 
 ### Potards
 
@@ -40,11 +37,19 @@ l'algo en cours, et des pages de réglages communes à tous. Couleurs, police et
 
 | Geste | Effet |
 |---|---|
-| **EDIT maintenu + une touche** | OP1 ALGO, OP2 MOD, OP3 MIX, OP4 FILT, OP5 ENV, OP6 LFO, PIT la hauteur (PITCH), GLO PRST ; **MONO** et **POLY** : le mode de voix, avec un pop-up. Comme d'usine, ces touches n'ont leur 2e rôle qu'avec EDIT (manuel p. 13) : sans lui, elles jouent leur note |
-| **OCT maintenu + ALGORITHM** | transposition, ±12 demi-tons (le geste d'usine), avec un pop-up |
+| **EDIT maintenu + une touche** | OP1 ALGO, OP2 MOD, OP3 MIX, OP4 FILT, OP5 ENV, OP6 LFO, PIT la hauteur (PITCH), GLO PRST ; **MONO** et **POLY** : le mode de voix, avec un pop-up. Sans EDIT, ces touches jouent leur note |
+| **OCT maintenu + ALGORITHM** | transposition, ±12 demi-tons, avec un pop-up |
 | **REC maintenu + PLAY/STOP 1 s** | efface la boucle : pop-up `{ CLEAR ? }`, une barre se remplit ; lâcher avant = rien |
 
-OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1, vite à ±2, reste allumée à ±3, comme d'usine.
+OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1, vite à ±2, reste allumée à ±3.
+
+---
+
+## Démarrage
+
+<img src="img/demarrage.gif" width="300" alt="Des lignes plates se déchirent, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
+
+À l'allumage, neuf lignes se déchirent et le nom se recale par tranches. L'animation dure 2 secondes ; **n'importe quelle touche la passe**.
 
 ---
 
@@ -186,7 +191,7 @@ boucle du séquenceur tant qu'elle joue.
 
 ## Séquenceur
 
-Une boucle de notes sur une seule piste, enregistrée au clavier puis rejouée. Le moteur est celui de Felucca (`firmware/src/seq.c`).
+Une boucle de notes sur une seule piste, enregistrée au clavier puis rejouée. 
 
 | Bouton | Effet |
 |---|---|
@@ -216,11 +221,3 @@ toujours une double croche.
 ### Effacer la boucle, transposer
 
 <img src="img/19-popup-clear.png" width="300" alt="Pop-up CLEAR avec sa barre de progression"> <img src="img/20-popup-transpose.png" width="300" alt="Pop-up TRANSPOSE +5">
-
----
-
-## Ce qui reste à décider
-
-- **SAVE** : ce qu'on enregistre et où (règles FLASH de `CLAUDE.md`).
-- **ARP et SEQ ensemble** : d'usine, ils s'excluent. Dans la maquette, ils jouent tous les deux.
-- **Algos à moins de 8 voix** (MESH, CROISEE, ADDITIF...) : limiter les voix, à régler après la mesure sur la machine.

@@ -102,12 +102,22 @@ for mod_pkg in "PIL:pillow" "fontTools:fonttools"; do
   fi
 done
 
+# mido + python-rtmidi : seulement pour tools/fm1_install.py. Pas bloquant : l'installeur web s'en passe.
+if python3 -c "import mido, rtmidi" 2>/dev/null; then
+  ok "mido et python-rtmidi déjà installés"
+elif python3 -m pip install --user --quiet --break-system-packages mido python-rtmidi 2>/dev/null \
+     && python3 -c "import mido, rtmidi" 2>/dev/null; then
+  ok "mido et python-rtmidi installés"
+else
+  warn "python-rtmidi ne s'installe pas avec ce Python : utilise l'installeur web (Chrome), voir la fin."
+fi
+
 # --- 5. Docker Desktop -------------------------------------------------------
 bold "Docker Desktop"
 if [[ -d "/Applications/Docker.app" ]] || command -v docker >/dev/null 2>&1; then
   ok "Docker Desktop présent"
 else
-  brew install --cask docker
+  brew install --cask docker-desktop
   ok "Docker Desktop installé"
 fi
 if ! docker info >/dev/null 2>&1; then
@@ -166,5 +176,8 @@ cat <<EOF
     Prochaines étapes :
       - Infos sur le FM-1 branché :   python3 tools/fm1_install.py --info
       - Installer ton build :         python3 tools/fm1_install.py build/felucca.fwsc
+      - Ou par Chrome :               python3 web/make_site.py build/felucca.fwsc dev /tmp/felucca-site
+                                      python3 -m http.server -d /tmp/felucca-site 8000
+                                      puis http://localhost:8000/webapp/installer/
       - Retour arrière : « Return to official V15 », ou OCT− maintenu à l'allumage (secours USB).
 EOF
