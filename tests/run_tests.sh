@@ -208,6 +208,34 @@ CC="${CC:-cc} -O1 -Wall -Wno-unused-function $HALI"
 fail=0
 run() { echo "== $1"; shift; "$@" || fail=1; }
 
+# AddressSanitizer se bloque au démarrage sur certains macOS : même un programme vide ne finit jamais. On lui laisse 10 s ;
+# passé ce délai, les tests concernés tournent avec UBSan seul (moins de contrôles : pas d'erreurs mémoire).
+# Sans ASan, le contrôle d'alignement est retiré : les tests effacent __attribute__, donc les aligned(4) du firmware.
+asan_hangs() {
+    printf 'int main(void){return 0;}\n' > "$OUT/asan_probe.c"
+    ${CC%% *} -fsanitize=address -o "$OUT/asan_probe" "$OUT/asan_probe.c" 2>/dev/null || return 1   # (pas d'ASan : san_ok plus bas)
+    "$OUT/asan_probe" >/dev/null 2>&1 &
+    probe=$!
+    n=0
+    while [ $n -lt 10 ]; do
+        kill -0 $probe 2>/dev/null || return 1
+        sleep 1
+        n=$((n + 1))
+    done
+    kill -9 $probe 2>/dev/null || return 1
+    wait $probe 2>/dev/null || true
+    return 0
+}
+SAN_F="-fsanitize=address,undefined"
+ENG_SAN="${SANITIZE:-1}"
+NOASAN=0
+if asan_hangs; then
+    NOASAN=1
+    SAN_F="-fsanitize=undefined -fno-sanitize=alignment"
+    ENG_SAN=0                                    # (firmware/engines/tests/run.sh lance aussi ASan)
+    echo "== ATTENTION : AddressSanitizer se bloque sur cette machine, les tests ASan tournent avec UBSan seul"
+fi
+
 run "package flash boundaries (synthetic SDK)" python3 tests/fm1pkg_test.py
 run "package flash boundaries (Python -O, synthetic SDK)" python3 -O tests/fm1pkg_test.py
 
@@ -353,7 +381,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "UI: sounds keep steps, undo, recording, MIDI overflow, pending saves, panel recovery, drum grid, song chain, GREY gray, MONO neutral" "$OUT/ui_test"
     $CC -w -DFELUCCA_CPU2=0 -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_c1" tests/ui_test.c -lm
     run "UI, a FELUCCA_CPU2=0 build: MENU > SYSTEM without 2ND CORE, the rest as the default build" "$OUT/ui_test_c1"
-    $CC -DPREEMPT -g -fwrapv -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -w \
+    $CC -DPREEMPT -g -fwrapv $SAN_F -fno-sanitize=shift -fno-sanitize-recover=all -w \
         -Ibuild/gen -Ifirmware/src -o "$OUT/drumfuzz" tests/drumfuzz_test.c -lm
     run "DRUM grid stress (#211, ASan / UBSan): random grid editing, locks, undo, engines over a playing synth, the ISR anywhere" \
         "$OUT/drumfuzz" 1 6 1500
@@ -446,7 +474,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     fi
     # Felucca-Engines (firmware/engines, MIT): its own test, then its standalone host built with Felucca's generated
     # tables against its golden renders (the same hashes: build/gen/felucca_tables.h has the engines' tables)
-    run "Felucca-Engines: its own tables, host and golden renders" sh firmware/engines/tests/run.sh
+    run "Felucca-Engines: its own tables, host and golden renders" env SANITIZE="$ENG_SAN" sh firmware/engines/tests/run.sh
     $CC -O2 -w '-DFE_TABLES_H="felucca_tables.h"' -Ibuild/gen -o "$OUT/fe_host" firmware/engines/tests/fe_host.c
     "$OUT/fe_host" > "$OUT/fe_renders.txt" || fail=1
     run "Felucca-Engines with Felucca's tables: the engines' golden renders" diff -u firmware/engines/tests/golden.txt "$OUT/fe_renders.txt"
@@ -519,7 +547,7 @@ else
 fi
 
 # ASan + UBSan: the stored-data and protocol paths, and short fuzz runs (fixed seeds: the same inputs every run)
-SAN="-O1 -g -fsanitize=address,undefined -fno-sanitize=signed-integer-overflow,shift,bounds,object-size,pointer-overflow"
+SAN="-O1 -g $SAN_F -fno-sanitize=signed-integer-overflow,shift,bounds,object-size,pointer-overflow"
 SAN="$SAN -fno-sanitize-recover=undefined -w"
 san_ok() {
     printf 'int main(void){return 0;}\n' > "$OUT/san_probe.c" &&
@@ -537,7 +565,7 @@ else
     SCC="${CC%% *} $SAN $HALI -Ibuild/gen -Ifirmware/src"
     export ASAN_OPTIONS="${ASAN_OPTIONS:-detect_leaks=0}"
     # This regression uses strict ASan/UBSan, without the broad DSP exclusions.
-    STRICT_CC="${CC%% *} -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -w $HALI -Ibuild/gen -Ifirmware/src"
+    STRICT_CC="${CC%% *} -O1 -g $SAN_F -fno-sanitize-recover=all -fno-omit-frame-pointer -w $HALI -Ibuild/gen -Ifirmware/src"
     $STRICT_CC -o "$A/signed_audio_scaling_test_strict" tests/signed_audio_scaling_test.c -lm
     run "Strict ASan/UBSan (no exclusions): signed_audio_scaling_test" "$A/signed_audio_scaling_test_strict"
     $STRICT_CC -o "$A/phys_signed_test_strict" tests/phys_signed_test.c -lm
@@ -589,4 +617,5 @@ else
         node web/emu/emu_test.mjs build/emu/felucca.wasm "$OUT/emu_native.f32"
 fi
 
+[ $NOASAN -eq 0 ] || echo "(sans AddressSanitizer : bloqué sur cette machine, erreurs mémoire non contrôlées)"
 [ $fail -eq 0 ] && echo "ALL HOST TESTS PASSED" || { echo "HOST TESTS FAILED"; exit 1; }

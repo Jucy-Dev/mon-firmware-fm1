@@ -49,7 +49,7 @@ OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1
 
 <img src="img/demarrage.gif" width="300" alt="Des lignes plates se déchirent, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
 
-À l'allumage, neuf lignes se déchirent et le nom se recale par tranches. L'animation dure 2 secondes ; **n'importe quelle touche la passe**.
+À l'allumage, neuf lignes se déchirent et le nom se recale par tranches. L'animation dure 3,6 secondes, dont 2 pour lire le nom ; **n'importe quelle touche la passe**.
 
 ---
 

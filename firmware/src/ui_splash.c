@@ -6,8 +6,9 @@
  * Temps      splash_frame(ms) ne dépend que de l'heure : une image en retard n'allonge pas l'animation. splash_run (main.c) dure SPL_MS au plus.
  * Dessin     une bande de 240 x 124 (tout le canevas, CV_MAX) recalculée puis envoyée : ~40 ms à 12 MHz, donc ~25 images par
  *            seconde. Rien d'autre ne bouge que la barre du bas (2 lignes).
+ * Couleurs   les violets de la charte en dégradé, du plus sombre au rose ; il glisse le long des lignes, même quand elles sont posées.
  * Calcul     entiers 32 bits, aucun hasard conservé : spl_hash donne toujours la même image pour la même heure. Formes maison. */
-#define SPL_MS 2000                                     /* durée totale */
+#define SPL_MS 3600                                     /* durée totale : 1,6 s de mouvement, puis 2 s pour lire les textes */
 #define SPL_Y0 44                                       /* haut de la bande sur l'écran */
 #define SPL_H 124
 #define SPL_CY 84                                       /* la ligne du milieu, dans la bande */
@@ -28,6 +29,11 @@ static const uint8_t SPL_NAME[5][5] = {{31, 4, 4, 4, 4}, {14, 17, 17, 17, 14}, {
 static const uint32_t SPL_BY[6][2] = {{0x10003802u, 0x00000050u}, {0x365648A6u, 0x00263652u}, {0x515338AAu, 0x00735555u},
                                       {0x515408AAu, 0x00145555u}, {0x56230846u, 0x00633652u}, {0x00100020u, 0x00001000u}};
 
+/* le dégradé des lignes, une boucle : sombre, moyen, secondaire, variante, lumineux, principal, rose, et retour */
+#define SPL_NINK 12u
+static const uint16_t SPL_INK[SPL_NINK] = {SPL_DARK, 0x50D1u, SPL_VIOLET2, 0xA2FEu, 0xB89Fu, SPL_VIOLET,
+                                           0xE21Fu, SPL_VIOLET, 0xB89Fu, 0xA2FEu, SPL_VIOLET2, 0x50D1u};
+
 static int32_t spl_hash(uint32_t a, uint32_t b)         /* 0 .. 255 */
 {
     uint32_t x = a * 374761393u + b * 668265263u;
@@ -42,10 +48,10 @@ static int32_t spl_fade(int32_t ms, int32_t t0, int32_t len)
 
 static void splash_frame(int32_t ms)
 {
-    static const uint16_t INK[3] = {SPL_DARK, SPL_VIOLET, SPL_VIOLET2};
-    uint32_t f = (uint32_t)ms / 70u, l, r, b;           /* le hasard change 14 fois par seconde */
+    uint32_t f, l, r, b;
     int32_t e, open, x, q, bar;
     ms = clamp(ms, 0, SPL_MS);
+    f = (uint32_t)ms / 70u;                             /* le hasard change 14 fois par seconde */
     e = ms < 1500 ? sine_i((uint32_t)ms * 1431655u) : 0;       /* force de la déchirure : un demi-sinus de 1,5 s, Q15 */
     e = e < 0 ? 0 : e;
     open = ms > 1000 ? 256 : ms * 256 / 1000;           /* les lignes s'écartent */
@@ -57,7 +63,8 @@ static void splash_frame(int32_t ms)
             w = w < 0 ? 0 : w * w >> 8;
             y = base - (((12 + (spl_hash(l, (uint32_t)x) * 34 >> 8) * spl_hash(f, l) / 160) * w >> 8) * e >> 15);
             top = y < was ? y : was;
-            cv_rect(x, top, 2, (y < was ? was : y) - top + 1, INK[l % 3u]);
+            cv_rect(x, top, 2, (y < was ? was : y) - top + 1,
+                    SPL_INK[(l * 70u + 240u - (uint32_t)x + (uint32_t)ms / 12u) / 20u % SPL_NINK]);   /* 20 px par teinte, ~80 px/s */
             was = y;
         }
     }
@@ -66,7 +73,7 @@ static void splash_frame(int32_t ms)
         cv_rect(SPL_NAME_X - 12, SPL_NAME_Y - 8, 169, ms > 1300 ? 64 : 41, SPL_BG);
         for (r = 0; r < 5u; r++) {
             int32_t dx = (spl_hash(r, f) - 128) * 70 / 256 * q / 256;
-            uint16_t c = q > 12 && spl_hash(r + 9u, f) > 127 ? SPL_VIOLET : SPL_WHITE;
+            uint16_t c = q > 12 && spl_hash(r + 9u, f) > 127 ? SPL_INK[2u + (r + f) % 5u] : SPL_WHITE;
             for (l = 0; l < 5u; l++)
                 for (b = 0; b < 5u; b++)
                     if ((SPL_NAME[l][r] >> (4u - b)) & 1u)
@@ -84,8 +91,8 @@ static void splash_frame(int32_t ms)
     }
     cv_blit(0, SPL_Y0);
     bar = 120 * ms / SPL_MS;
-    if (bar)
-        lcd_fill(60, 222, (uint32_t)bar, 2, SPL_VIOLET);
+    for (b = 0; b * 24u < (uint32_t)bar; b++)           /* en dégradé, du violet secondaire au rose */
+        lcd_fill(60u + b * 24u, 222, (uint32_t)bar - b * 24u < 24u ? (uint32_t)bar - b * 24u : 24u, 2, SPL_INK[2u + b]);
     if (bar < 120)
         lcd_fill(60u + (uint32_t)bar, 222, 120u - (uint32_t)bar, 2, SPL_DARK);
 }
