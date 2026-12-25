@@ -37,13 +37,13 @@ Direction retenue (2026-12-23) : **plusieurs algos, choisis avec le potard ALGOR
 
 La liste des algos et des presets peut évoluer : c'est moi qui décide.
 
-Plan :
-1. ~~Algos, moteur, presets et interface, essayés dans la maquette jouable~~ : écrits, **maquette à valider**.
-2. Installer l'environnement de build (`./setup_mac.sh`), puis tester l'écran de démarrage sur le FM-1 : suivre `prive/docs/test-materiel.md`.
-3. Brancher le moteur dans le firmware (registre `ENGINES[]`, noms, `ENG_VCOST`, `tests/target_budget.py`…), mesurer le CPU et la place en
-   flash. En premier : MESH, CROISEE, ADDITIF, SUBHARM et BITMASK, puis une limite de voix par algo.
-4. Coder l'interface d'après la maquette, retirer ce qui ne sert plus (l'interface de Felucca, et peut-être ses moteurs) pour gagner de la place.
-5. Tester dans l'émulateur navigateur, puis sur le FM-1.
+**Version 1.0 : validée sur le FM-1 le 2026-12-25** (34 algos, presets, compositions et interface TOXIC dans le firmware).
+
+Reste à faire :
+1. Choix de l'horloge (interne, USB, TRS) sur la machine.
+2. Place des sons en flash, puis le bouton SAVE (à décider avec moi : règles FLASH).
+
+Publier une version : `./build.sh --release X.Y`, puis `python3 web/make_site.py build/toxic-X.Y.fwsc X.Y docs` (installeur et paquet sur GitHub Pages).
 
 Points d'attention :
 - **Live** : surveiller le coût CPU de chaque algo (trop gourmand, il fait couper des voix).

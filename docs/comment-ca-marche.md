@@ -187,6 +187,13 @@ baveux et les cris stridents.
 | **SWING** | retarde un pas sur deux : le groove balance |
 | **GATE** | notes piquées ou liées |
 
+## Ce que le FM-1 retient
+
+Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle et le tempo. Pour qu'il les retienne, arrête la boucle et attends une minute
+avant d'éteindre.
+
+Les réglages que tu changes dans un son ne s'enregistrent pas : à l'allumage, le preset revient comme il était.
+
 ---
 
 ## Quelques recettes

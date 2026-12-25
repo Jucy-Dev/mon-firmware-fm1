@@ -40,7 +40,7 @@ def page():
             a["name"].lower(), i + 1, a["name"], e(c["auteur"]), e(c["an"]), nom(i, a), a["name"], e(c["texte"]), son, ", ".join(a["pots"]), src)
     s = ('<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
          "<title>Les 34 algos du FM-1</title>\n%s</head><body><main><h1>Les 34 algos du FM-1</h1>"
-         '<p class="dim">Un extrait et une explication par algo.</p>\n<h2>27 timbres</h2><p class="dim">Ils fabriquent un son.</p>\n%s'
+         '<p class="dim">Un extrait et une explication par algo. <a href="webapp/installer/">Installer sur le FM-1</a></p>\n<h2>27 timbres</h2><p class="dim">Ils fabriquent un son.</p>\n%s'
          '<h2>7 compositions</h2><p class="dim">Elles choisissent les notes, et jouent avec un timbre.</p>\n%s</main>\n'
          '<script>document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => a !== e.target && a.pause()), true)</script></body></html>\n')
     open(os.path.join(liste.ROOT, "docs/index.html"), "w", encoding="utf-8").write(s % (css, out["TIMBRE"], out["COMPO"]))

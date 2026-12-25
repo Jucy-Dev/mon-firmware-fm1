@@ -1,28 +1,28 @@
-name: Bug report
-description: Something in Felucca doesn't work as it should (one bug per issue)
+name: Signaler un problème
+description: Quelque chose ne marche pas comme prévu dans TOXIC
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Issues are for reproducible bugs only. Feature ideas go to [Discussions › Ideas](https://github.com/hugelton/Felucca/discussions/categories/ideas), questions to [Q&A](https://github.com/hugelton/Felucca/discussions/categories/q-a).
+        Un problème par ticket. TOXIC est un fork : merci de ne pas signaler ses problèmes au projet Felucca.
   - type: input
     id: version
     attributes:
-      label: Felucca version
-      description: Hold HOME > ABOUT on the FM-1
-      placeholder: "v1.0.2"
+      label: Version de TOXIC
+      description: Maintiens HOME sur le FM-1
+      placeholder: "v1.0"
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: Computer, OS and browser (if the editor, installer or USB is involved)
+      label: Ordinateur, système et navigateur (pour un problème d'installation ou d'USB)
       placeholder: "macOS 15.6, Chrome 140"
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
+      label: Comment reproduire le problème
       placeholder: |
         1. ...
         2. ...
@@ -31,13 +31,13 @@ body:
   - type: textarea
     id: expected
     attributes:
-      label: What you expected
+      label: Ce que tu attendais
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: What happened
-      description: A photo or short video helps.
+      label: Ce qui se passe
+      description: Une photo ou une courte vidéo aide.
     validations:
       required: true

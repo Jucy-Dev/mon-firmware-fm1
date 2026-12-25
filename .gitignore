@@ -2,6 +2,8 @@ build/
 .DS_Store
 __pycache__/
 *.fwsc
+# le paquet publié, lu par l'installeur web (GitHub Pages)
+!docs/firmware/toxic-*.fwsc
 tmp_docs/
 # manuels du fabricant (droit d'auteur) : gardés en local seulement
 docs/produits/*.pdf

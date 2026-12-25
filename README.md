@@ -5,8 +5,6 @@
 Un firmware libre pour le synthétiseur **M-VAVE FM-1**, pensé pour la tekno mentale : bruits aigus, métal, nappes instables et rythmes qui se
 réécrivent tout seuls. On tourne le potard **ALGORITHM**, on change de machine à sons.
 
-<img src="docs/interface/img/machine.png" width="680" alt="Le FM-1 avec son écran, ses potards et son clavier">
-
 - **27 timbres** : acid, FM, bytebeat, vocodeur, chaos, cordes, peaux, nappes.
 - **7 compositions** qui écrivent les notes : riffs, mélodies sombres, nuées stéréo, rythmes.
 - **287 presets** : 279 propres à un algo, 8 communs à presque tous les timbres.
@@ -14,6 +12,8 @@ réécrivent tout seuls. On tourne le potard **ALGORITHM**, on change de machine
 - Séquenceur de 64 pas, arpégiateur, LFO, découpage rythmique, écho et réverbération.
 
 ### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/)
+
+### ⬇️ [Installer la version 1.0](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/)
 
 ## Documentation
 
@@ -180,11 +180,38 @@ flowchart LR
 
 ## Installation
 
-Le paquet à installer sera publié dans les [Releases](https://github.com/Jucy-Dev/mon-firmware-fm1/releases) avec la première version. En attendant,
-les algos s'écoutent en ligne.
+**Version 1.0.** Il faut un FM-1, un câble USB qui transporte les données, et Chrome ou Edge sur un ordinateur.
 
-Pour revenir au firmware officiel M-VAVE : l'[installeur web de Felucca](https://hugelton.github.io/Felucca/), dans Chrome ou Edge. Sauvegarde tes sons
-avant tout changement de firmware.
+1. Branche le FM-1 directement sur l'ordinateur et allume-le.
+2. Ouvre l'[installeur](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/), appuie sur **Installer** et autorise l'accès MIDI.
+3. Laisse le câble branché jusqu'à « Terminé ». Le FM-1 redémarre sur **TOXIC**.
+
+**Lancer l'installeur depuis son ordinateur** (il faut Python 3) :
+
+```sh
+git clone https://github.com/Jucy-Dev/mon-firmware-fm1.git
+cd mon-firmware-fm1
+python3 -m http.server 8010 -d docs
+```
+
+Puis ouvre <http://localhost:8010/webapp/installer/> dans Chrome ou Edge. Ouvrir le fichier HTML directement ne marche pas : le navigateur bloque le
+chargement du firmware. **Ctrl + C** arrête le serveur.
+
+**Sans navigateur**, en ligne de commande :
+
+```sh
+pip3 install mido python-rtmidi
+python3 tools/fm1_install.py docs/firmware/toxic-1.0.fwsc
+```
+
+Maintenir **HOME** affiche la version installée. TOXIC ne reprend ni les sons ni les boucles d'un autre firmware : sauvegarde d'abord ce que tu veux
+garder.
+
+**Revenir au firmware officiel** : dans l'installeur, ouvre « Revenir au firmware officiel » et choisis le fichier `FM-1.fwsc` (V15 ou V16)
+téléchargé chez [M-VAVE](https://www.m-vave.com/download).
+
+C'est un firmware non officiel, sans garantie : tu l'installes à tes risques. Si une installation échoue et que le FM-1 ne démarre plus, il faut un
+[FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter) pour le réparer.
 
 Pour compiler soi-même : [BUILDING.md](BUILDING.md).
 

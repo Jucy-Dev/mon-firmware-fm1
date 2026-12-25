@@ -21,7 +21,7 @@ l'algo en cours, et des pages de réglages communes à tous. Ce que chaque régl
 | **SEQ** | [STEP](#step--les-notes-de-la-boucle) | [SEQ](#seq--les-réglages-de-la-boucle) |
 | **PLAY/STOP** | lance ou arrête la boucle, ou la composition (sans changer de page) | |
 | **REC** | arme ou désarme l'enregistrement (sans changer de page) | |
-| **SAVE** | enregistre le preset | |
+| **SAVE** | affiche « A VENIR » : les sons retouchés ne s'enregistrent pas ([ce que le FM-1 retient](#ce-que-le-fm-1-retient)) | |
 
 ### Potards
 
@@ -51,6 +51,11 @@ OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1
 <img src="img/demarrage.gif" width="300" alt="Des lignes plates se déchirent, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
 
 À l'allumage, neuf lignes se déchirent et le nom se recale par tranches. L'animation dure 3,6 secondes, dont 2 pour lire le nom ; **n'importe quelle touche la passe**.
+
+### Ce que le FM-1 retient
+
+Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle et le tempo. Pour qu'il les retienne, arrête la boucle et attends une minute
+avant d'éteindre. Un son retouché, lui, revient à son preset.
 
 ---
 

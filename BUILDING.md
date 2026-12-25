@@ -1,4 +1,4 @@
-# Building Felucca for the M-VAVE FM-1
+# Building TOXIC, a fork of Felucca, for the M-VAVE FM-1
 
 This repository builds firmware for the FM-1 only. Host-side tests are development tools, not supported application platforms.
 
@@ -17,12 +17,11 @@ MIT) and the hardware layer (`firmware/bsp/`, [felucca-bsp](https://github.com/h
 with `--recurse-submodules`:
 
 ```
-git clone --recurse-submodules https://github.com/hugelton/Felucca.git
+git clone --recurse-submodules https://github.com/Jucy-Dev/mon-firmware-fm1.git
 ```
 
 In a clone made without it, run `git submodule update --init` once. GitHub's "Download ZIP" and the source archives
-it adds to a release leave `firmware/engines/` and `firmware/bsp/` empty; each release also has
-`felucca-X.Y.Z-source.tar.gz`, the whole source with the submodules' files in it. The build stops with
+it adds to a release leave `firmware/engines/` and `firmware/bsp/` empty. The build stops with
 "firmware/engines is empty" or "firmware/bsp is empty" when they are missing.
 
 ## Prerequisites (macOS)
@@ -60,10 +59,10 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
-`./build.sh --release 1.8.1` makes a release build: the package identity becomes `FM-1_918`
-and the version string `v1.8.1`; the package is `build/felucca-1.8.1.fwsc`, and
-`build/release-1.8.1/` holds what a release ships: the package, the app
-(`felucca-1.8.1-app.bin`), `SHA256SUMS`, the sample attribution, `LICENSE`, `LICENSING.md` and
+`./build.sh --release 1.0` makes a release build: the package identity becomes `FM-1_910`
+and the version string `v1.0`; the package is `build/toxic-1.0.fwsc`, and
+`build/release-1.0/` holds what a release ships: the package, the app
+(`toxic-1.0-app.bin`), `SHA256SUMS`, the sample attribution, `LICENSE`, `LICENSING.md` and
 `LICENSES/` (the package contains Apache-2.0 SDK files, so the licence texts travel with it).
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `core.h` and `icons.c`):
@@ -107,8 +106,7 @@ python3 -m http.server -d build/emu 8790     # open http://localhost:8790/
 `web/emu/felucca_web.c` builds the firmware's sources as the host tests do, against a simulated FM-1, and
 Emscripten compiles it to WebAssembly (`build/emu/felucca.wasm`, with `index.html`, `worklet.js` and the font in `fonts/`).
 It is a demo: the page keeps the flash's storage sectors (projects, user presets, settings) in the browser; USB (audio,
-MIDI out, the editor, updates), TRS MIDI and the user sample slots are not emulated. A build of it is on the site:
-<https://hugelton.github.io/Felucca/webapp/try/>.
+MIDI out, the editor, updates), TRS MIDI and the user sample slots are not emulated.
 
 ## Tests
 
@@ -139,7 +137,14 @@ does the same for the cost files.
 ## Install
 
 Use the web installer in Chrome or Edge:
-<https://hugelton.github.io/Felucca/webapp/installer/>. It installs the released package.
+<https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/>. It installs the released package.
+
+That site is `docs/`, served by GitHub Pages. After a release build, put the new package and installer there with:
+
+```
+python3 web/make_site.py build/toxic-1.0.fwsc 1.0 docs
+python3 -m http.server 8010 -d docs          # try it: http://localhost:8010/webapp/installer/
+```
 
 From the command line (needs `pip3 install mido python-rtmidi`):
 
