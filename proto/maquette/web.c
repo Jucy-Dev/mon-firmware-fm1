@@ -17,6 +17,8 @@ int32_t w_lo(int32_t id) { return M_DESC[id].lo; }
 int32_t w_hi(int32_t id) { return M_DESC[id].hi; }
 void w_key(int32_t n, int32_t on) { m_key(n, on); }
 void w_clear(void) { m_clear(); M.edited = 1; }
+void w_pat_save(int32_t n) { m_pat_save(n); }
+void w_pat_go(int32_t n) { m_pat_go(n); }
 step_t *w_steps(void) { return M.st; }
 int32_t *w_look(void) { return m_look(); }
 /* l'image de l'accueil, AN_W x AN_H, RGB565 : la même scène, les mêmes entrées que tox_draw.c. dt : ms depuis la précédente */

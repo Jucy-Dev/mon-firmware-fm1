@@ -5,7 +5,8 @@
  *
  *   - le niveau de chaque preset, mesuré dans la maquette ;
  *   - l'onde de l'algo, recopiée pour le dessin de l'accueil ;
- *   - le LFO sur un réglage que Felucca ne sait pas moduler, ou pas dans le patch (tox_lfo_begin).
+ *   - le LFO sur un réglage que Felucca ne sait pas moduler, ou pas dans le patch (tox_lfo_begin) ;
+ *   - le changement de pattern, au début d'un pas (tox_nx_take ; préparé par tox_patt.c).
  * Seule la piste 1 joue ; les trois autres sont muettes (tox_ui.c tox_tracks).
  *
  * Tout ici tourne dans l'interruption audio : mémoire statique, pas d'attente, pas de division, pas de 64 bits. L'interface écrit tox.gain et
@@ -92,3 +93,84 @@ static __attribute__((noinline)) void tox_lfo_end(track_t *t)
         ((uint8_t *)&sfx_sync(t)->pa)[at - 0x100u] = (uint8_t)tox_lf.keep;
     tox_lf.on = 0;
 }
+
+/* ================================================================ le changement de pattern */
+#define TOX_NPAT 16u
+/* les réglages de la piste qui font le son, avec l'enveloppe, le LFO, les effets, le SLICER, VOLUME, MONO / POLY et SPREAD */
+static const uint8_t TOX_NXP[23] = {P_ATK, P_DEC, P_SUS, P_REL, P_LRATE, P_LWAVE, P_DLY, P_REV, P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH, P_LEVEL, P_VOICE, P_SPRD,
+                                    P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7};
+/* ce que DEPTH et DEST du LFO deviennent : les routages de Felucca, et tox.lat / lhi / ldep (calculé par tox_ui.c tox_lfo_calc) */
+typedef struct { int16_t pit, amp, shp, pan; uint16_t lat; uint8_t lhi, ldep; } tox_lv_t;
+static struct {
+    volatile uint8_t next;                              /* le pattern qui attend + 1, écrit en dernier par l'interface ; 0 = aucun */
+    volatile uint8_t done, did;                         /* celui que le rendu a pris + 1 ; 1 = avec son son */
+    volatile uint8_t snd, bpm_on, now;                  /* SON, TEMPO (1 = CHANGE), DEPART (1 = DIRECT) : gardés ici, lus au dernier moment */
+    uint8_t len, swing, gate, bpm;
+    int8_t trans;
+    int16_t p[NELEM(TOX_NXP)], ins[3];                  /* ins : l'INSERT de CRUSH (IA, IB, TYPE) */
+    uint16_t gain;
+    tox_lv_t lfo;
+    sfx_patch_t pa;
+} tox_nx = {.snd = 1};                                  /* TEMPO sur GARDE : la boîte à rythmes ne change pas de tempo */
+static step_t tox_nx_st[NSTEP] __attribute__((section(".pool")));
+static void seq_release(track_t *t);                    /* seq.c */
+static void arp_forget(track_t *t);
+static void trk_all_off(track_t *t);                    /* voice.c */
+
+static void tox_lfo_put(const tox_lv_t *o)              /* interruptions coupées, ou dans l'interruption */
+{
+    int16_t *p = trk[0].p;
+    p[P_LD_PIT] = o->pit;
+    p[P_LD_AMP] = o->amp;
+    p[P_LD_SHP] = o->shp;
+    p[P_M1SRC] = MS_LFO;
+    p[P_M1DST] = MD_PAN;
+    p[P_M1AMT] = o->pan;
+    tox.lat = o->lat;
+    tox.lhi = o->lhi;
+    tox.ldep = o->ldep;
+}
+static void tox_crush_put(const int16_t *ins)
+{
+    int16_t *p = trk[0].p;
+    p[P_IA] = ins[0];
+    p[P_IB] = ins[1];
+    p[P_IC] = 127;
+    p[P_IMIX] = 127;
+    p[P_ITYPE] = ins[2];
+}
+static __attribute__((noinline)) void tox_nx_sound(void)
+{
+    uint32_t i;
+    for (i = 0; i < NELEM(TOX_NXP); i++)
+        trk[0].p[TOX_NXP[i]] = tox_nx.p[i];
+    tox_lfo_put(&tox_nx.lfo);
+    tox_crush_put(tox_nx.ins);
+    tox.gain = tox_nx.gain;
+    sfx_patch_write(0, &tox_nx.pa);
+}
+/* Le pattern préparé remplace la boucle, le son (SON) et le tempo (TEMPO). Une fois par changement, coût fixe : ~700 octets de pas, ~35 réglages.
+ * Appelé par seq_tick au début d'un pas, avant ses notes ; ou par l'interface, à l'arrêt, interruptions coupées. */
+static __attribute__((noinline)) void tox_nx_take(void)
+{
+    track_t *t = &trk[0];
+    seq_release(t);
+    t->rh_n = t->rskip_n = t->rat_left = 0;             /* une note en cours d'enregistrement était pour l'ancienne boucle */
+    if (tox_nx.snd) {                                   /* comme un preset chargé : ce qui sonne se relâche. Les touches tenues gardent l'arpège */
+        trk_all_off(t);
+        arp_forget(t);
+        tox_nx_sound();
+    }
+    memcpy(t->step, tox_nx_st, sizeof t->step);
+    t->p[P_SLEN] = tox_nx.len;
+    t->p[P_SSWING] = tox_nx.swing;
+    t->p[P_SGATE] = tox_nx.gate;
+    t->p[P_TRANS] = tox_nx.trans;
+    if (tox_nx.bpm_on && !song.g[G_CLOCK])              /* (horloge externe : c'est elle qui donne le tempo) */
+        song.g[G_BPM] = tox_nx.bpm;
+    tox_nx.did = tox_nx.snd;
+    tox_nx.done = tox_nx.next;
+    tox_nx.next = 0;
+}
+/* FIN : quand la boucle revient au pas 1. DIRECT : à ce pas, sans revenir au pas 1, donc toujours calé sur la boîte à rythmes */
+static inline int tox_nx_due(const track_t *t) { return tox_nx.next && t == trk && (tox_nx.now || !t->seq_idx); }

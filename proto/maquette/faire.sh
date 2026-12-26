@@ -22,6 +22,7 @@ if [ "$MODE" = essais ]; then
     rm -f "$O/gains.json"
     python3 proto/maquette/liste.py "$O/presets.h"
     cc $W -g -O1 -fsanitize="${SAN:-undefined,address}" -fno-sanitize-recover=all -o "$O/essai_san" proto/maquette/essai.c
+    "$O/essai_san" patterns
     PIDS=""
     for p in 0 1 2 3 4 5; do "$O/essai_san" presets $p 6 > "$O/niveaux$p.jsonl" & PIDS="$PIDS $!"; done
     for p in $PIDS; do wait "$p"; done               # une part en échec arrête tout

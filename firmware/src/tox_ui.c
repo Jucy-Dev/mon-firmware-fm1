@@ -116,8 +116,8 @@ static void tox_find(uint32_t ti, int32_t tp, tox_pr_t *r)
 }
 
 /* ================================================================ l'état */
-enum { PG_HOME, PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_SLICE, PG_PRST, PG_ARP, PG_STEP, PG_SEQ, PG_N };
-enum { POP_NONE, POP_ALGO, POP_PRESET, POP_MSG, POP_CLEAR, POP_INFO };
+enum { PG_HOME, PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_SLICE, PG_PRST, PG_ARP, PG_STEP, PG_SEQ, PG_PATT, PG_N };
+enum { POP_NONE, POP_ALGO, POP_PRESET, POP_MSG, POP_CLEAR, POP_INFO, POP_SAVE, POP_UNSAVED };
 static struct {
     uint8_t ti, page, foc;                              /* l'algo, la page, le réglage choisi */
     int16_t tp;                                         /* le preset */
@@ -132,6 +132,8 @@ static struct {
     uint32_t kb_seen;
     int16_t ldep, ldst, crush, cur;                     /* LFO DEPTH et DEST, CRUSH, le pas choisi */
     uint32_t enc_ms[4];
+    uint8_t pcur, psel, punsv, pkey;                    /* patterns : en cours, choisi, refusé car PAS SAUVE, par une touche (tox_patt.c) */
+    uint32_t save_t;                                    /* SAVE tenu depuis (0 = non) */
     uint32_t now, dt;
 } S;
 static sfx_patch_t tox_pa;                              /* la copie de travail du patch de la piste 1 */
@@ -143,7 +145,8 @@ enum {
     X_A, X_B, X_C, X_PITCH, X_SCOOP, X_MTYPE, X_MAMT, X_MSPEED, X_MSHAPE, X_MDELAY, X_OSC, X_NOISE, X_RING, X_ROUGH,
     X_CUT, X_RESO, X_FENV, X_FDEC, X_FTYPE, X_ACC, X_VAR, X_ATK, X_DEC, X_SUS, X_REL, X_LRATE, X_LDEPTH, X_LDEST, X_LWAVE,
     X_DRIVE, X_CRUSH, X_DELAY, X_REVERB, X_SLMODE, X_SLPAT, X_SLRATE, X_SLDEPTH, X_VOLUME, X_VMODE, X_SPREAD, X_TAG,
-    X_BPM, X_LEN, X_SWING, X_GATE, X_CLOCK, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_STEP, X_SNOTE, X_SLONG, X_SFLAG, X_N
+    X_BPM, X_LEN, X_SWING, X_GATE, X_CLOCK, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_STEP, X_SNOTE, X_SLONG, X_SFLAG,
+    X_PATT, X_PSON, X_PTEMPO, X_PDEP, X_N
 };
 enum { F_NUM, F_SGN, F_PC, F_REL, F_VPOLY, F_LENS, F_STEPN, F_NOTES };   /* comment une valeur s'écrit */
 /* DEST : les 3 premiers et VOLUME passent par les routages de Felucca, les autres par tox_play.c. A B C s'écrivent avec le nom du potard de l'algo */
@@ -154,6 +157,8 @@ static const uint8_t TLD_X[] = {X_RESO, X_FENV, X_FDEC, X_ROUGH, X_MAMT, X_ATK, 
 _Static_assert(NELEM(N_TLDEST) == LD_SET + NELEM(TLD_X), "DEST : un nom par destination");
 static const char *const N_TVMODE[] = {"MONO", "POLY"};
 static const char *const N_TARATE[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T"};
+static const char *const N_TGARDE[] = {"GARDE", "CHANGE"};
+static const char *const N_TDEP[] = {"FIN", "DIRECT"};
 static const char *const N_TFLAG[] = {"NONE", "ACC", "SLD", "A+S"};
 #define TV_PATCH(f) (0x100u + offsetof(sfx_patch_t, f))     /* un octet du patch */
 #define TV_SPEC 0xFFFFu                                     /* calculé dans tox_get / tox_set */
@@ -186,6 +191,8 @@ static const struct { const char *label, *const *names; int16_t lo, hi; uint16_t
     [X_AOCT] = {"OCT", 0, 1, 4, P_AOCT, 0}, [X_AGATE] = {"GATE", 0, 5, 99, TV_SPEC, F_PC},
     [X_STEP] = {"STEP", 0, 0, NSTEP - 1, TV_SPEC, F_STEPN}, [X_SNOTE] = {"NOTE", 0, -1, 127, TV_SPEC, F_NOTES},
     [X_SLONG] = {"LONG", 0, 1, 32, TV_SPEC, 0}, [X_SFLAG] = {"FLAG", NM(N_TFLAG), TV_SPEC, 0},
+    [X_PATT] = {"PATT", 0, 0, TOX_NPAT - 1, TV_SPEC, F_STEPN}, [X_PSON] = {"SON", NM(N_TGARDE), TV_SPEC, 0},
+    [X_PTEMPO] = {"TEMPO", NM(N_TGARDE), TV_SPEC, 0}, [X_PDEP] = {"DEPART", NM(N_TDEP), TV_SPEC, 0},
 };
 #undef NM
 
@@ -205,9 +212,10 @@ static const struct { const char *tab; uint8_t grp, btn, k[4], x[3]; } TPG[PG_N]
     [PG_ARP] = {"ARP", 1, B_ARP, {X_AMODE, X_ARATE, X_AOCT, X_AGATE}, NOX},
     [PG_STEP] = {"STEP", 2, B_SEQ, {X_STEP, X_SNOTE, X_SLONG, X_SFLAG}, NOX},
     [PG_SEQ] = {"SEQ", 2, B_SEQ, {X_BPM, X_LEN, X_SWING, X_GATE}, {X_CLOCK, X_N, X_N}},
+    [PG_PATT] = {"PATT", 2, B_SEQ, {X_PATT, X_PSON, X_PTEMPO, X_PDEP}, NOX},
 };
-static const uint8_t TGRP[3][8] = {{PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_PRST}, {PG_ARP}, {PG_STEP, PG_SEQ}};
-static const uint8_t TGRP_N[3] = {8, 1, 2};
+static const uint8_t TGRP[3][8] = {{PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_PRST}, {PG_ARP}, {PG_STEP, PG_SEQ, PG_PATT}};
+static const uint8_t TGRP_N[3] = {8, 1, 3};
 /* le k-ième réglage de la page (0..3 les potards, puis ceux de SELECT), X_N = il n'y en a pas */
 static uint32_t tox_item(uint32_t pg, uint32_t k) { return k < 4u ? TPG[pg].k[k] : k < 7u ? TPG[pg].x[k - 4u] : X_N; }
 static uint32_t tox_items(uint32_t pg) { uint32_t n = 4; while (n < 7u && TPG[pg].x[n - 4u] != X_N) n++; return n; }
@@ -312,11 +320,12 @@ static void tox_demo(uint32_t loop)
 /* ---------------------------------------------------------------- lire et écrire un réglage */
 static int32_t tox_pitch_byte(int32_t s) { return s > 0 ? 64 + (s * 63 + 23) / 24 : 64 - (-s * 63 + 23) / 24; }  /* tronqué par le moteur */
 /* A B C : ceux de l'algo, ou ceux du moteur pour les 4 ondes d'origine (-1 l'algo, -2 RATIO ou MASK, -3 INDEX ou SCAN) */
-static int32_t tox_abc(uint32_t k)
+static int32_t tox_abc_of(uint32_t n, uint32_t k)
 {
     static const int8_t nat[5][3] = {{-1, -1, -1}, {X_CUT, X_RESO, X_DRIVE}, {-2, -3, X_RING}, {X_CUT, X_RESO, X_DRIVE}, {-2, -3, X_NOISE}};
-    return nat[tox_pr.nat][k];
+    return nat[n][k];
 }
+static int32_t tox_abc(uint32_t k) { return tox_abc_of(tox_pr.nat, k); }
 static void tox_patch(void) { sfx_patch_write(0, &tox_pa); }
 
 static int32_t tox_get(uint32_t id)
@@ -354,51 +363,61 @@ static int32_t tox_get(uint32_t id)
     case X_SNOTE: return tox_note_at((uint32_t)S.cur) ? s->note[0] : -1;
     case X_SLONG: return (int32_t)tox_long((uint32_t)S.cur);
     case X_SFLAG: return s->flags & (SF_ACCENT | SF_SLIDE);
+    case X_PATT: return S.psel;
+    case X_PSON: return tox_nx.snd;
+    case X_PTEMPO: return tox_nx.bpm_on;
+    case X_PDEP: return tox_nx.now;
     default: return 0;
     }
 }
 /* LFO : DEPTH et DEST -> les routages de Felucca. PITCH à fond = +-12 demi-tons, FILT à fond = +-3/4 de la course du filtre (comme la maquette),
  * PAN à fond = tout à gauche .. tout à droite (matrice, 1re case), VOLUME à fond = du silence au plein niveau. Les autres : tox_play.c */
-static void tox_lfo_apply(void)
+static void tox_lfo_calc(int32_t dep, int32_t dst, uint32_t nat, tox_lv_t *o)
 {
-    int16_t *p = TT->p;
     uint32_t at = TOX_LNONE;
     int32_t hi = 127;
-    if (S.ldst >= LD_A) {
-        int32_t id = S.ldst < LD_SET ? tox_abc((uint32_t)(S.ldst - LD_A)) : TLD_X[S.ldst - LD_SET];
+    if (dst >= LD_A) {
+        int32_t id = dst < LD_SET ? tox_abc_of(nat, (uint32_t)(dst - LD_A)) : TLD_X[dst - LD_SET];
         if (id == -1)
-            at = TV_PATCH(a) + (uint32_t)(S.ldst - LD_A);
+            at = TV_PATCH(a) + (uint32_t)(dst - LD_A);
         else if (id == -2) {                            /* RATIO : 16 rapports ; MASK : 32 masques */
             at = TV_PATCH(ratio);
-            hi = tox_pr.nat == 2u ? 15 : 31;
+            hi = nat == 2u ? 15 : 31;
         } else
             at = id == -3 ? TV_PATCH(index) : TX[id].at;
     }
+    o->pit = (int16_t)(dst == LD_PITCH ? dep / 2 : 0);
+    o->amp = (int16_t)(dst == LD_VOL ? dep : 0);
+    o->shp = (int16_t)(dst == LD_FILT ? dep * 48 / 127 : 0);
+    o->pan = (int16_t)(dst == LD_PAN ? dep / 4 : 0);    /* (64 = toute la plage, 128 : la moitié de part et d'autre du centre) */
+    o->lat = (uint16_t)at;
+    o->lhi = (uint8_t)hi;
+    o->ldep = (uint8_t)dep;
+}
+static void tox_lfo_apply(void)
+{
+    tox_lv_t o;
+    tox_lfo_calc(S.ldep, S.ldst, tox_pr.nat, &o);
     fm1_irq_off();
-    p[P_LD_PIT] = (int16_t)(S.ldst == LD_PITCH ? S.ldep / 2 : 0);
-    p[P_LD_AMP] = (int16_t)(S.ldst == LD_VOL ? S.ldep : 0);
-    p[P_LD_SHP] = (int16_t)(S.ldst == LD_FILT ? S.ldep * 48 / 127 : 0);
-    p[P_M1SRC] = MS_LFO;
-    p[P_M1DST] = MD_PAN;
-    p[P_M1AMT] = (int16_t)(S.ldst == LD_PAN ? S.ldep / 4 : 0);   /* (64 = toute la plage, 128 : la moitié de part et d'autre du centre) */
-    tox.lat = (uint16_t)at;
-    tox.lhi = (uint8_t)hi;
-    tox.ldep = (uint8_t)S.ldep;
+    tox_lfo_put(&o);
     fm1_irq_on();
 }
 /* CRUSH : l'INSERT de Felucca, moins de bits et un échantillon tenu (la courbe de la maquette : 11 bits de moins, 1 échantillon sur 16) */
-static void tox_crush_apply(void)
+static void tox_crush_calc(int32_t c, int16_t *ins)
 {
-    int16_t *p = TT->p;
-    int32_t c = S.crush, hold = 1 + c * c / 1100, k = 15;
+    int32_t hold = 1 + c * c / 1100, k = 15;
     while (k > 0 && INS_HOLD[k] < hold)
         k--;
+    ins[0] = (int16_t)(127 - c / 11 * 8);
+    ins[1] = (int16_t)(k * 8 + 7);
+    ins[2] = (int16_t)(c ? IT_CRUSH : IT_OFF);
+}
+static void tox_crush_apply(void)
+{
+    int16_t ins[3];
+    tox_crush_calc(S.crush, ins);
     fm1_irq_off();
-    p[P_IA] = (int16_t)(127 - c / 11 * 8);
-    p[P_IB] = (int16_t)(k * 8 + 7);
-    p[P_IC] = 127;
-    p[P_IMIX] = 127;
-    p[P_ITYPE] = (int16_t)(c ? IT_CRUSH : IT_OFF);
+    tox_crush_put(ins);
     fm1_irq_on();
 }
 static void tox_set(uint32_t id, int32_t v)
@@ -461,6 +480,10 @@ static void tox_set(uint32_t id, int32_t v)
             TT->step[i].flags = (uint8_t)((TT->step[i].flags & ~(SF_ACCENT | SF_SLIDE)) | (uint32_t)v);
         S.edited = 1;
         break;
+    case X_PATT: S.psel = (uint8_t)v; break;
+    case X_PSON: tox_nx.snd = (uint8_t)v; break;
+    case X_PTEMPO: tox_nx.bpm_on = (uint8_t)v; break;
+    case X_PDEP: tox_nx.now = (uint8_t)v; break;
     default: break;
     }
 }
@@ -556,7 +579,9 @@ static void tox_edited_guess(void)
 /* l'allumage (après autosave_boot) et un projet chargé par l'éditeur : reprendre ce que les pistes disent, ou partir de LOGIC, 4 OPS */
 static void tox_adopt(void)
 {
-    uint32_t i, ok = trk[TOX_TRK_DRUM].eng_req == ENGI_DRUM && trk[1].preset < TOX_N && trk[TOX_TRK_WORK].p[P_MUTE];
+    uint32_t i, ok;
+    tox_nx.next = tox_nx.done = 0;                      /* (un pattern qui attendait était pour l'ancienne session) */
+    ok = trk[TOX_TRK_DRUM].eng_req == ENGI_DRUM && trk[1].preset < TOX_N && trk[TOX_TRK_WORK].p[P_MUTE];
     for (i = 0; i < 3u; i++)
         ok = ok && trk[i].eng_req == ENGI_TOXIC;
     if (ok) {
@@ -670,6 +695,8 @@ static void tox_preset(int32_t d)
 }
 static void tox_go(uint32_t pg)
 {
+    if (pg == PG_PATT)
+        S.psel = S.pcur;
     S.page = (uint8_t)pg;
     S.foc = 0;
     S.pop = POP_NONE;
@@ -729,9 +756,11 @@ static void tox_select(int32_t d)
     n = TGRP_N[g];
     for (i = 0; i < n && TGRP[g][i] != (S.page == PG_SLICE ? PG_FX : S.page); i++)
         ;
-    S.page = TGRP[g][(i + (d > 0 ? 1u : n - 1u)) % n];
+    tox_go(TGRP[g][(i + (d > 0 ? 1u : n - 1u)) % n]);
     S.foc = (uint8_t)(d > 0 ? 0u : tox_items(S.page) - 1u);
 }
+static char *tox_two(char *o, int32_t v);               /* tox_draw.c */
+#include "tox_patt.c"
 static void tox_tap2(uint32_t a, uint32_t b) { tox_go(S.page == a ? b : a); }
 static void tox_button(uint32_t b)                      /* un appui court */
 {
@@ -744,10 +773,15 @@ static void tox_button(uint32_t b)                      /* un appui court */
     case B_FX: tox_tap2(PG_FX, PG_SLICE); break;
     case B_GLO: tox_go(PG_PRST); break;
     case B_ARP: tox_go(PG_ARP); break;
-    case B_SEQ: tox_tap2(PG_STEP, PG_SEQ); break;
-    case B_PLAY: transport_req = song.playing || seq_counting() ? 2 : 1; break;
+    case B_SEQ: tox_go(S.page == PG_STEP ? PG_SEQ : S.page == PG_SEQ ? PG_PATT : PG_STEP); break;
+    case B_PLAY:
+        if (S.page == PG_PATT)
+            tox_pat_launch(S.psel, 0);
+        else
+            transport_req = song.playing || seq_counting() ? 2 : 1;
+        break;
     case B_REC: song.rec = song.rec ? 0 : 1; break;
-    case B_SAVE: tox_msg("SAVE : A VENIR", 1200); break;
+    case B_SAVE: tox_go(PG_PATT); break;
     case B_OCTDN: song.octave = (int8_t)clamp(song.octave - 1, -3, 3); break;
     case B_OCTUP: song.octave = (int8_t)clamp(song.octave + 1, -3, 3); break;
     default: break;
@@ -801,6 +835,19 @@ static void tox_edit_keys(uint32_t keys)
     }
 }
 
+/* SEQ tenu + une des 16 premières touches : lance ce pattern, depuis n'importe quelle page */
+static void tox_seq_keys(uint32_t keys)
+{
+    uint32_t k;
+    S.used |= 1u << B_SEQ;
+    for (k = 0; k < TOX_NPAT; k++)
+        if ((keys >> k) & 1u) {
+            tox_pat_launch(k, 1);
+            return;                                     /* (deux touches à la fois : la plus basse) */
+        }
+}
+
+#define TOX_SAVE_MS 250                                 /* SAVE tenu : la barre apparaît ; à 1 s, c'est enregistré */
 #define TOX_REC_MS 600                                  /* REC tenu : le pop-up CLEAR ? apparaît */
 /* chaque passage de la boucle principale (main.c), comme ui_input */
 static void tox_input(void)
@@ -814,7 +861,7 @@ static void tox_input(void)
     click_mode = cin_bars = 0;                          /* ni métronome ni décompte : rien ici ne permettrait de les couper */
     usb_serial_apply();
     settings_later_poll();
-    kb_mask = 1u << panel.btn[B_EDIT];                  /* une touche pressée avec EDIT ne sonne pas (seq.c keyboard_block) */
+    kb_mask = 1u << panel.btn[B_EDIT] | 1u << panel.btn[B_SEQ];   /* une touche pressée avec EDIT ou SEQ ne sonne pas (seq.c keyboard_block) */
     kb_lock = 0;
     perf_mask = 0;
     song.grid = 0;
@@ -822,6 +869,7 @@ static void tox_input(void)
     song.sel = 0;
     if (scr_input(pressed, notes))                      /* l'écran éteint : le geste qui le rallume ne fait rien d'autre */
         return;
+    tox_pat_follow();
     tox_sync();
     if (ui.msg_t && ui.msg[0]) {                        /* un message de Felucca (mise à jour, 2e cœur...) */
         ui.msg_t = 0;
@@ -837,10 +885,12 @@ static void tox_input(void)
     }
     up = (was | hit) & ~down;                           /* (un appui plus court qu'un passage : pressé et relâché d'un coup) */
     was = down;
-    lk = kb_layer & ~S.kb_seen;                         /* les touches prises par EDIT */
+    lk = kb_layer & ~S.kb_seen;                         /* les touches prises par EDIT ou SEQ */
     S.kb_seen = kb_layer;
-    if (lk)
+    if (lk && ((down | up) >> B_EDIT & 1u))
         tox_edit_keys(lk);
+    else if (lk)
+        tox_seq_keys(lk);
     if ((down >> B_OCTDN & 1u) && (down >> B_OCTUP & 1u))
         S.used |= 1u << B_OCTDN | 1u << B_OCTUP;        /* le mode de secours (main.c), pas un changement d'octave */
     /* effacer les notes : REC tenu 2 s, ou REC tenu + PLAY 1 s. Le pop-up n'arrive qu'après TOX_REC_MS : un appui normal sur REC ne le montre
@@ -872,6 +922,23 @@ static void tox_input(void)
             tox_pop(POP_CLEAR, 200);
         }
     }
+    /* SAVE tenu 1 s : enregistre le pattern ; relâché avant, rien */
+    if (hit >> B_SAVE & 1u)
+        S.save_t = now | 1u;
+    if (!(down >> B_SAVE & 1u)) {
+        S.save_t = 0;
+        if (S.pop == POP_SAVE)
+            S.pop = POP_NONE;
+    } else if (S.save_t && (int32_t)(now - S.save_t) >= 1000) {
+        uint32_t to = tox_pat_target();
+        S.save_t = 0;
+        S.used |= 1u << B_SAVE;
+        tox_pat_save(to);
+        tox_pat_msg("SAUVE ", to, "");
+    } else if (S.save_t && (int32_t)(now - S.save_t) >= TOX_SAVE_MS) {
+        S.used |= 1u << B_SAVE;
+        tox_pop(POP_SAVE, 200);
+    }
     /* HOME tenu : la version, la batterie, les auteurs et la licence */
     if (hit >> B_HOME & 1u)
         S.home_t = now | 1u;
@@ -883,9 +950,9 @@ static void tox_input(void)
         tox_pop(POP_INFO, 1000);
         S.used |= 1u << B_HOME;
     }
-    /* EDIT, OCT, REC et HOME ont un rôle quand on les tient : leur appui court compte au relâchement. Les autres : tout de suite */
+    /* EDIT, OCT, REC, HOME, SEQ et SAVE ont un rôle quand on les tient : leur appui court compte au relâchement. Les autres : tout de suite */
     for (b = 0; b < NB; b++) {
-        uint32_t late = b == B_EDIT || b == B_OCTDN || b == B_OCTUP || b == B_REC || b == B_HOME;
+        uint32_t late = b == B_EDIT || b == B_OCTDN || b == B_OCTUP || b == B_REC || b == B_HOME || b == B_SEQ || b == B_SAVE;
         if (((late ? up : hit) >> b & 1u) && !(S.used >> b & 1u))
             tox_button(b);
         if (up >> b & 1u)
@@ -918,7 +985,9 @@ static void tox_input(void)
         } else if (S.page == PG_HOME) {
             tox_algo(d);
         } else {
-            tox_bump(tox_item(S.page, S.foc), d);
+            if (S.page == PG_PATT)
+                S.pop = POP_NONE;
+            tox_bump(S.page == PG_PATT ? X_PATT : tox_item(S.page, S.foc), d);   /* (PATT : toujours la case) */
         }
     }
 }
@@ -927,7 +996,7 @@ static void tox_input(void)
 static void tox_leds(void)
 {
     uint8_t nl[FM1_NCOL] = {0}, nd[FM1_NCOL] = {0};
-    uint32_t k, c, keys = 0, dim = settings_leds == LEDS_DIM || settings_leds == LEDS_DIM_LO, edit;
+    uint32_t k, c, keys = 0, dim = settings_leds == LEDS_DIM || settings_leds == LEDS_DIM_LO, edit, seq;
     int32_t o = song.octave, bl = (fm1_ms / (o == 1 || o == -1 ? 500u : 180u)) & 1u, sh = o * 12 + TT->p[P_TRANS] + 53;
     static uint8_t ready;
     if (fm1_led_anim_on())                              /* l'animation de l'allumage */
@@ -944,9 +1013,12 @@ static void tox_leds(void)
         if (TT->v[k].active && TT->v[k].gate && (uint32_t)(TT->v[k].note - sh) < 27u)
             keys |= 1u << (TT->v[k].note - sh);
     edit = (fm1_in.buttons >> panel.btn[B_EDIT]) & 1u;
+    seq = (fm1_in.buttons >> panel.btn[B_SEQ]) & 1u;    /* SEQ tenu : les patterns enregistrés s'allument */
     for (k = 0; k < 27u; k++) {
         if (edit)
             keys = (keys & ~(1u << k)) | (uint32_t)(key_black(k) && key_place(k) < 10u) << k;
+        else if (seq)
+            keys = (keys & ~(1u << k)) | (uint32_t)(k < TOX_NPAT && tox_pats[k].used) << k;
         led_put(nl, 14u + k, (int)(((keys | (fm1_in.notes & ~kb_layer)) >> k) & 1u));
         led_put(nd, 14u + k, 1);
     }

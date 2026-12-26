@@ -3,6 +3,7 @@
 /* L'interface TOXIC (firmware/src/tox_ui.c) dans la machine simulée de web/emu/felucca_web.c : le vrai firmware, les vrais boutons, le vrai écran.
  *   toxui_test ui [DOSSIER]          les pages, les boutons, REC, l'extinction ; avec un dossier, y écrit les écrans (.ppm)
  *   toxui_test algos K N [DOSSIER]   un algo sur N à partir du K-ième, avec tous ses presets (N morceaux : à lancer en parallèle)
+ *   toxui_test patterns [DOSSIER]    les 16 patterns : SAVE, PLAY sur PATT, SEQ + touche, le changement au bon pas, l'accord garde
  *   toxui_test liste                 les 527 presets, à comparer à ceux de la maquette (proto/maquette/liste.py)
  * À compiler avec -fsanitize=undefined,bounds (tests/run_tests.sh ; AddressSanitizer se bloque au lancement sur macOS 26). */
 #include "../web/emu/felucca_web.c"
@@ -131,7 +132,8 @@ static void test_ui(void)
     {
         static const struct { uint8_t b, pg; const char *n; } P[] = {{B_SCL, PG_ALGO, "05-algo"}, {B_SCL, PG_MOD, "06-mod"}, {B_EDIT, PG_MIX, "07-mix"},
             {B_EDIT, PG_FILT, "08-filt"}, {B_ENV, PG_ENV, "09-env"}, {B_LFO, PG_LFO, "10-lfo"}, {B_FX, PG_FX, "11-fx"}, {B_FX, PG_SLICE, "12-slice"},
-            {B_GLO, PG_PRST, "13-prst"}, {B_ARP, PG_ARP, "14-arp"}, {B_SEQ, PG_STEP, "15-step"}, {B_SEQ, PG_SEQ, "17-seq"}};
+            {B_GLO, PG_PRST, "13-prst"}, {B_ARP, PG_ARP, "14-arp"}, {B_SEQ, PG_STEP, "15-step"}, {B_SEQ, PG_SEQ, "17-seq"},
+            {B_SEQ, PG_PATT, "26-patt"}};
         for (i = 0; i < NELEM(P); i++) {
             tap(P[i].b);
             OK(S.page == P[i].pg, "%s : page %u", P[i].n, S.page);
@@ -224,7 +226,7 @@ static void test_ui(void)
 
     /* STEP : regler la note, la duree ou le FLAG d'un pas ne prend pas ALGORITHM, qui continue de choisir le pas ; SELECT garde son role */
     tap(B_SEQ);
-    if (S.page != PG_STEP)
+    while (S.page != PG_STEP)
         tap(B_SEQ);
     S.cur = 0;
     turn(EN_ALGO, 3);
@@ -529,6 +531,231 @@ static void test_ui(void)
     }
 }
 
+/* ---------------------------------------------------------------- les 16 patterns (tox_patt.c, tox_play.c) */
+static void hold(uint32_t b, uint32_t ms) { web_buttons(1u << b); run(ms); web_buttons(0); run(60); }
+static void seq_key(uint32_t key)                       /* SEQ tenu + la touche */
+{
+    web_buttons(1u << B_SEQ);
+    run(60);
+    web_keys(1u << key);
+    run(60);
+    web_keys(0);
+    run(60);
+    web_buttons(0);
+    run(60);
+}
+static void wait_step(uint32_t st)                      /* jusqu'a ce que ce pas commence */
+{
+    uint32_t g = 0;
+    while (TT->seq_idx == st && g++ < 4000u) run(3);
+    while (TT->seq_idx != st && g++ < 8000u) run(3);
+}
+/* les memes pas, champ par champ : step_clear laisse les anciennes notes dans un pas vide, qui ne joue rien */
+static int same_steps(const step_t *a, const step_t *b)
+{
+    uint32_t j, q;
+    for (j = 0; j < NSTEP; j++) {
+        if (a[j].time != b[j].time || a[j].n != b[j].n || a[j].flags != b[j].flags || a[j].vel != b[j].vel || a[j].hit != b[j].hit ||
+            a[j].probability != b[j].probability) {
+            printf("  pas %u : time %u/%u n %u/%u flags %u/%u vel %u/%u\n", j + 1, a[j].time, b[j].time, a[j].n, b[j].n, a[j].flags, b[j].flags, a[j].vel, b[j].vel);
+            return 0;
+        }
+        for (q = 0; q < a[j].n; q++)
+            if (a[j].note[q] != b[j].note[q])
+                return 0;
+    }
+    return 1;
+}
+static void test_patterns(void)
+{
+    static step_t s1[NSTEP], s2[NSTEP];
+    static int16_t p1[P_COUNT], p2[P_COUNT];
+    sfx_patch_t a1, a2;
+    uint32_t t1, t2, was, g;
+    int16_t dep1;
+    if (song.playing)
+        tap(B_PLAY);
+    tap(B_SAVE);
+    OK(S.page == PG_PATT && !tox_pats[0].used, "SAVE court : PATT, rien d'enregistre");
+    OK(!tox_pat_dirty(), "la boucle de demonstration ne se perd pas");
+    OK(!tox_nx.bpm_on && tox_nx.snd && !tox_nx.now, "au depart : SON CHANGE, TEMPO GARDE, DEPART FIN");
+    tox_go(PG_FILT);
+
+    /* pattern 1 : un accord de 4 notes, un son retouche, 16 pas */
+    tox_set(X_CUT, 33); tox_set(X_BPM, 150); tox_set(X_LEN, 1); tox_set(X_SWING, 20); tox_set(X_GATE, 60);
+    tox_set(X_LDEST, 7); tox_set(X_LDEPTH, 44); tox_set(X_CRUSH, 60); tox_set(X_SLMODE, 1); tox_set(X_ATK, 9);
+    TT->p[P_TRANS] = -3;
+    tox_clear();
+    TT->step[0] = (step_t){{60, 63, 67, 72}, 4, ST_NOTE, SF_ACCENT, 101, 0, 0, 0};
+    TT->step[4] = (step_t){{62, 0, 0, 0}, 1, ST_NOTE, SF_SLIDE, 90, 0, 0, 0};
+    TT->step[5].time = ST_TIE;
+    OK(tox_pat_dirty(), "des notes pas sauvees");
+    hold(B_SAVE, 600);
+    OK(!tox_pats[0].used && S.page == PG_FILT && S.pop == POP_NONE, "SAVE lache trop tot : rien");
+    web_buttons(1u << B_SAVE);
+    run(600);
+    OK(S.pop == POP_SAVE, "SAVE tenu : la barre");
+    shot("27-popup-save");
+    run(600);
+    web_buttons(0);
+    run(60);
+    OK(tox_pats[0].used && S.pcur == 0 && S.page == PG_FILT && !tox_pat_dirty(), "SAVE tenu 1 s : enregistre");
+    memcpy(s1, TT->step, sizeof s1); memcpy(p1, TT->p, sizeof p1); a1 = tox_pa; t1 = S.ti; dep1 = S.ldep;
+    tox_set(X_CUT, 34);
+    OK(!tox_pat_dirty(), "un son retouche n'arrete pas le jeu");
+
+    /* pattern 2 : autre algo, 8 pas */
+    tap(B_HOME);
+    turn(EN_ALGO, 5);
+    run(2400);
+    tox_set(X_CUT, 90); tox_set(X_BPM, 120); tox_set(X_LEN, 0);
+    TT->p[P_TRANS] = 0;
+    tox_clear();
+    TT->step[2] = (step_t){{50, 0, 0, 0}, 1, ST_NOTE, 0, 100, 0, 0, 0};
+    tap(B_SAVE);
+    turn(EN_ALGO, 1);
+    OK(S.psel == 1 && S.pcur == 0, "ALGORITHM choisit la case %u", S.psel + 1);
+    hold(B_SAVE, 1200);
+    OK(tox_pats[1].used && S.pcur == 1, "SAVE sur PATT : dans la case choisie");
+    memcpy(s2, TT->step, sizeof s2); memcpy(p2, TT->p, sizeof p2); a2 = tox_pa; t2 = S.ti;
+    OK(t1 != t2, "deux algos");
+    run(1200);
+    shot("26-patt-deux");
+
+    /* a l'arret : PLAY lance tout de suite, et tout revient */
+    turn(EN_K1, -1);
+    tap(B_PLAY);
+    run(100);
+    OK(S.pcur == 0 && song.playing && S.ti == t1, "PLAY : pattern %u, algo %u", S.pcur + 1, S.ti);
+    OK(same_steps(s1, TT->step), "les 64 pas, l'accord compris");
+    OK(!memcmp(&a1, &tox_pa, sizeof a1) && S.ldep == dep1 && S.ldst == 7 && S.crush == 60, "le son retouche");
+    for (i = 0, k = 0; i < P_COUNT; i++)
+        k += p1[i] != TT->p[i];
+    OK(!k, "%u reglages de la piste differents", k);
+    OK(song.g[G_BPM] == 120, "TEMPO sur GARDE : %d", song.g[G_BPM]);
+    for (i = 0, g = 0; i < 700u; i++) {                 /* l'accord sonne vraiment a 4 voix */
+        uint32_t v = 0, q;
+        run(3);
+        for (q = 0; q < NVOICE; q++)
+            v += TT->v[q].active && TT->v[q].gate;
+        g = v > g ? v : g;
+    }
+    OK(g == 4, "l'accord : %u voix", g);
+
+    /* FIN : le suivant attend le pas 1 */
+    wait_step(3);
+    turn(EN_K1, 1);
+    tap(B_PLAY);
+    OK(tox_nx.next == 2 && S.pcur == 0, "il attend");
+    shot("28-patt-suivant");
+    for (was = TT->seq_idx, g = 0; S.pcur == 0 && g++ < 4000u; run(3))
+        was = TT->p[P_SLEN] == 16 ? TT->seq_idx : was;
+    OK(was == 15 && TT->seq_idx == 0 && S.ti == t2 && song.playing, "FIN : apres le pas %u, au pas %u", was + 1, TT->seq_idx + 1);
+    for (i = 0, k = 0; i < P_COUNT; i++)
+        k += p2[i] != TT->p[i];
+    OK(!k && same_steps(s2, TT->step) && !memcmp(&a2, &tox_pa, sizeof a2), "tout le pattern 2 (%u)", k);
+    run(2000);
+    OK(S.ti == t2 && S.pcur == 1, "il reste");
+
+    /* DIRECT, SON sur GARDE, TEMPO sur CHANGE, par SEQ + touche depuis une autre page */
+    tox_set(X_PDEP, 1); tox_set(X_PSON, 0); tox_set(X_PTEMPO, 1);
+    tox_go(PG_MIX);
+    wait_step(4);
+    seq_key(0);
+    OK(S.page == PG_MIX && (S.pcur == 0 || tox_nx.next == 1), "SEQ + touche, page %u", S.page);
+    for (g = 0; S.pcur == 1 && g++ < 1000u; run(3))
+        ;
+    OK(TT->seq_idx >= 5 && TT->seq_idx <= 7, "DIRECT : au pas %u", TT->seq_idx + 1);
+    OK(S.ti == t2 && !memcmp(&a2, &tox_pa, sizeof a2) && song.g[G_BPM] == 150 && same_steps(s1, TT->step), "GARDE le son, CHANGE le tempo");
+    run(1500);
+
+    /* PAS SAUVE, puis le meme geste ; relancer annule ; case vide ; STOP oublie celui qui attend */
+    tox_set(X_PDEP, 0); tox_set(X_PSON, 1);
+    S.cur = 9;
+    tox_set(X_SNOTE, 70);
+    seq_key(1);
+    OK(S.pop == POP_UNSAVED && !tox_nx.next, "PAS SAUVE");
+    shot("29-popup-pas-sauve");
+    wait_step(1);
+    seq_key(1);
+    OK(tox_nx.next == 2, "meme touche : lance quand meme");
+    seq_key(1);
+    OK(!tox_nx.next && S.pcur == 0, "encore : annule");
+    seq_key(9);
+    OK(!tox_nx.next && S.pop == POP_MSG, "case vide");
+    wait_step(1);
+    seq_key(1);
+    seq_key(1);
+    OK(tox_nx.next == 2, "il attend");
+    tox_go(PG_MIX);
+    tap(B_PLAY);
+    run(100);
+    OK(!song.playing && !tox_nx.next && S.pcur == 0, "STOP l'oublie");
+    run(1500);
+
+    /* SAVE hors de PATT : le pattern en cours, meme si PATT montrait une autre case */
+    tox_go(PG_PATT);
+    turn(EN_K1, 6);
+    tox_go(PG_MIX);
+    hold(B_SAVE, 1200);
+    OK(!tox_pats[6].used && !tox_pat_dirty() && S.pcur == 0, "SAVE hors de PATT");
+    run(1200);
+    /* SEQ court fait toujours le tour ; ses touches ne sonnent pas */
+    tap(B_SEQ);
+    OK(S.page == PG_STEP, "SEQ court : page %u", S.page);
+    web_buttons(1u << B_SEQ);
+    run(50);
+    web_keys(1u << 20);
+    run(60);
+    for (i = 0, k = 0; i < NVOICE; i++)
+        k += TT->v[i].gate;
+    web_keys(0);
+    run(40);
+    web_buttons(0);
+    run(60);
+    OK(!k && S.page == PG_STEP, "SEQ + une touche au-dela de 16 : rien");
+
+    /* les 16 cases, lancees vite les unes apres les autres */
+    tox_set(X_PDEP, 1);
+    for (i = 0; i < TOX_NPAT; i++) {
+        S.ti = (uint8_t)(i * 2u % TOX_N);
+        S.tp = 0;
+        S.edited = 0;
+        tox_load();
+        tox_pat_save(i);
+    }
+    tap(B_PLAY);
+    for (i = 0; i < 48; i++) {
+        k = i * 7u % TOX_NPAT;
+        if (k == S.pcur)
+            continue;
+        seq_key(k);
+        for (g = 0; S.pcur != k && g++ < 400u; run(3))
+            ;
+        OK(S.pcur == k && S.ti == k * 2u % TOX_N && peak <= 1.0, "enchainement : %u, algo %u", S.pcur, S.ti);
+    }
+    tap(B_PLAY);
+    run(1500);
+    for (i = 0, k = 0; i < NVOICE; i++)
+        k += TT->v[i].gate;
+    OK(!k, "aucune note tenue");
+    memset(tox_pats, 0, sizeof tox_pats);
+    S.pcur = S.psel = 0;
+}
+
+/* la suite part d'une machine neuve */
+static void boot2(void)
+{
+    trk[TOX_TRK_WORK].p[P_MUTE] = 0;                    /* (plus une session TOXIC : tout revient au depart) */
+    tox_adopt();
+    tox_nx.snd = 1;
+    tox_nx.bpm_on = tox_nx.now = 0;
+    tox_go(PG_HOME);
+    run(600);
+    tap(B_PLAY);
+    run(1500);
+}
+
 int main(int argc, char **argv)
 {
     int algos = argc > 3 && !strcmp(argv[1], "algos");
@@ -541,8 +768,13 @@ int main(int argc, char **argv)
     boot();
     if (algos)
         test_algos((uint32_t)atoi(argv[2]), (uint32_t)atoi(argv[3]));
-    else
-        test_ui();
+    else {
+        test_patterns();
+        if (argc < 2 || strcmp(argv[1], "patterns")) {
+            boot2();
+            test_ui();
+        }
+    }
     printf("%s : %d verifications, %d ratees\n", bad ? "RATE" : "OK", checks, bad);
     return bad != 0;
 }

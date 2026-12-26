@@ -69,7 +69,9 @@ enum {
     M_BPM, M_LEN, M_SWING, M_GATE,                                              /* SEQ */
     M_AMODE, M_ARATE, M_AOCT, M_AGATE,                                          /* ARP */
     M_STEP, M_SNOTE, M_SLONG, M_SFLAG,                                          /* STEP */
-    M_MASTER, M_REC, M_PLAY, M_OCT, M_TRANS, M_KICK, M_NPARAM
+    M_MASTER, M_REC, M_PLAY, M_OCT, M_TRANS, M_KICK,
+    M_PATT, M_PSND, M_PBPM, M_PSTART,                                           /* PATT */
+    M_NPARAM
 };
 static const struct { int16_t lo, hi, def; } M_DESC[M_NPARAM] = {
     {0, 127, 64}, {0, 127, 64}, {0, 127, 0}, {-24, 24, 0}, {0, 127, 64}, {0, 127, 0},
@@ -85,6 +87,7 @@ static const struct { int16_t lo, hi, def; } M_DESC[M_NPARAM] = {
     {0, 14, 0}, {0, 5, 1}, {1, 4, 1}, {5, 100, 60},
     {0, 63, 0}, {-1, 127, -1}, {1, 32, 1}, {0, 3, 0},
     {0, 127, 90}, {0, 1, 0}, {0, 1, 0}, {-3, 3, 0}, {-12, 12, 0}, {0, 1, 0},
+    {0, 15, 0}, {0, 1, 1}, {0, 1, 0}, {0, 1, 0},             /* TEMPO sur GARDE : la boîte à rythmes ne change pas de tempo */
 };
 typedef struct { int16_t note; uint8_t len, flag; } step_t;      /* note -1 = vide ; flag : 1 accent, 2 slide */
 enum { NKEY = 10 };
@@ -255,6 +258,22 @@ static void m_loop(uint32_t l)
     M.v[M_LEN] = LOOPS[l].len;
 }
 
+/* ================================================================ les 16 patterns, en RAM --- */
+/* un pattern garde la boucle (pas, LEN, SWING, GATE, TRANSPOSE), le son retouché et le tempo. L'arpège, l'octave et le volume général restent
+ * où ils sont : ce sont des gestes de jeu. */
+enum { NPAT = 16 };
+typedef struct {
+    step_t st[64];
+    int16_t v[M_NPARAM], e[8];
+    sfx_patch_t pa;
+    const preset2_t *pr;                                /* 0 = case libre */
+    int32_t gain;
+} pat_t;
+static struct {
+    pat_t p[NPAT];
+    int32_t cur, next;                                  /* celui en cours ; celui qui attend, ou -1 */
+} MP;
+
 /* ================================================================ réglages <-> moteur --- */
 static sfx_patch_t m_pa;                                /* la copie de travail du patch */
 static int32_t m_pitch_byte(int32_t s) { return s > 0 ? 64 + (s * 63 + 23) / 24 : 64 - (-s * 63 + 23) / 24; }  /* tronqué par le moteur */
@@ -337,6 +356,7 @@ static void m_set(int32_t id, int32_t v)
     if (id == M_PLAY || id == M_REC) {
         M.v[id] = (int16_t)v;
         if (id == M_PLAY) {
+            MP.next = -1;
             m_all_off();
             M.pos = 0;
             M.step = 0;
@@ -398,9 +418,81 @@ static void m_load(uint32_t i)
     m_loop(p->loop);
     sfx_block(&trk[0]);                                 /* les potards sont à jour tout de suite, même à l'arrêt */
 }
+static void m_pat_save(int32_t n)
+{
+    pat_t *p = &MP.p[n & (NPAT - 1)];
+    uint32_t k;
+    memcpy(p->st, M.st, sizeof p->st);
+    memcpy(p->v, M.v, sizeof p->v);
+    for (k = 0; k < 8; k++)
+        p->e[k] = trk[0].p[P_E0 + k];
+    p->pa = m_pa;
+    p->pr = M.pr;
+    p->gain = M.gain;
+    MP.cur = n & (NPAT - 1);
+    M.edited = 1;                                       /* un preset ne remplace plus cette boucle */
+}
+/* la boucle, puis le son (SON) et le tempo (TEMPO) s'ils sont sur CHANGE */
+static void m_pat_apply(int32_t n)
+{
+    static const uint8_t loop[4] = {M_LEN, M_SWING, M_GATE, M_TRANS};
+    const pat_t *p = &MP.p[n];
+    uint32_t k;
+    MP.cur = n;
+    MP.next = -1;
+    m_release(TAG_SEQ);
+    memcpy(M.st, p->st, sizeof p->st);
+    M.edited = 1;
+    M.rnote = -1;                                       /* une note en cours d'enregistrement était pour l'ancienne boucle */
+    for (k = 0; k < 4; k++)
+        M.v[loop[k]] = p->v[loop[k]];
+    if (M.v[M_PBPM])
+        M.v[M_BPM] = p->v[M_BPM];
+    if (!M.v[M_PSND])
+        return;
+    m_all_off();
+    if (p->pa.wave != m_pa.wave || p->pa.alg != m_pa.alg)
+        for (k = 0; k < NVOICE; k++)                    /* comme m_load : l'état des voix est celui de l'ancien algo */
+            memset(&trk[0].v[k], 0, sizeof trk[0].v[k]);
+    for (k = M_A; k <= M_TAG; k++)
+        M.v[k] = p->v[k];
+    for (k = 0; k < 8; k++)
+        trk[0].p[P_E0 + k] = p->e[k];
+    m_pa = p->pa;
+    M.pr = p->pr;
+    M.gain = p->gain;
+    sfx_patch_write(0, &m_pa);
+    sfx_block(&trk[0]);
+}
+/* à l'arrêt : tout de suite. En lecture : m_clock le lance au bon pas. n < 0 : plus rien n'attend */
+static void m_pat_go(int32_t n)
+{
+    if (n >= NPAT || (n >= 0 && !MP.p[n].pr))
+        return;
+    if (n < 0 || M.v[M_PLAY]) {
+        MP.next = n < 0 ? -1 : n;
+        return;
+    }
+    m_pat_apply(n);
+    m_set(M_PLAY, 1);
+}
+/* des notes seraient perdues ? Un son retouché ne compte pas : en jouant, on tourne les potards sans arrêt */
+static int32_t m_pat_dirty(void)
+{
+    const pat_t *p = &MP.p[MP.cur];
+    int32_t i, any = 0;
+    for (i = 0; i < 64; i++) {
+        any |= M.st[i].note >= 0;
+        if (p->pr && (p->st[i].note != M.st[i].note || p->st[i].len != M.st[i].len || p->st[i].flag != M.st[i].flag))
+            return 1;
+    }
+    return p->pr ? p->v[M_LEN] != M.v[M_LEN] : M.edited && any;
+}
 static void m_init(void)
 {
     uint32_t i;
+    memset(&MP, 0, sizeof MP);
+    MP.next = -1;
     memset(&M, 0, sizeof M);
     for (i = 0; i < M_NPARAM; i++)
         M.v[i] = M_DESC[i].def;
@@ -521,6 +613,11 @@ static void m_clock(void)
             M.pos -= M.slen;
             M.step++;
             M.run++;
+            /* FIN : à la fin de la boucle, au pas 1. DIRECT : dès ce pas, sans revenir au pas 1, donc toujours calé sur la boîte à rythmes */
+            if (MP.next >= 0 && (M.v[M_PSTART] || M.step >= m_seqlen())) {
+                M.step = M.step >= m_seqlen() ? 0 : M.step;
+                m_pat_apply(MP.next);
+            }
         }
         M.slen = m_step_len(M.step);
         len = m_seqlen();
@@ -768,13 +865,25 @@ static void m_block(int16_t *out)
 }
 
 /* ================================================================ ce que l'écran dessine --- */
-/* 2 : le pas qui joue ; 70..85 : les 8 voix, note (0 = éteinte), panoramique. (Le reste du tableau ne sert plus : les animations sont faites en C) */
+/* 2 : le pas qui joue ; 3 : pattern en cours ; 4 : le suivant, ou -1 ; 5 : cases pleines, un bit chacune ; 6 : des notes pas sauvées ;
+ * 7 : le preset joué ; 8..23 : celui de chaque pattern, ou -1 ; 24..39 : sa longueur ; 70..85 : les 8 voix, note (0 = éteinte), panoramique. (Le reste du tableau ne sert plus : les animations sont faites en C) */
 static int32_t m_view[90];
 static int32_t *m_look(void)
 {
     uint32_t k;
     int32_t *c = m_view + 70;
     m_view[2] = M.v[M_PLAY] ? M.step : -1;
+    m_view[3] = MP.cur;
+    m_view[4] = MP.next;
+    m_view[5] = 0;
+    m_view[6] = m_pat_dirty();
+    m_view[7] = (int32_t)(M.pr - PRESETS);
+    for (k = 0; k < NPAT; k++) {
+        const pat_t *p = &MP.p[k];
+        m_view[5] |= p->pr ? 1 << k : 0;
+        m_view[8 + k] = p->pr ? (int32_t)(p->pr - PRESETS) : -1;
+        m_view[24 + k] = 8 << p->v[M_LEN];
+    }
     for (k = 0; k < NVOICE; k++) {
         c[k * 2] = trk[0].v[k].active ? trk[0].v[k].note : 0;
         c[1 + k * 2] = M.pan[k];

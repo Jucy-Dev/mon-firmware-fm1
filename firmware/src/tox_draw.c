@@ -15,7 +15,7 @@ enum { C_BG = 0x0801, C_V1 = 0xC81E, C_ROSE = 0xE21F, C_W = 0xFFFF, C_DIM = 0xC6
 
 /* ================================================================ primitives */
 static struct { int32_t x, y, w, h, cx0, cx1; uint32_t sum; uint8_t dry; } R;     /* la région ; cx0..cx1 : découpe en plus */
-static uint32_t tox_sum[8];                             /* la somme de chaque région à l'écran */
+static uint32_t tox_sum[9];                             /* la somme de chaque région à l'écran */
 
 static void td_mix(uint32_t v) { R.sum = (R.sum ^ v) * 16777619u; R.sum ^= R.sum >> 15; }
 static void td_box(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t c)
@@ -468,6 +468,42 @@ static void top_seq(void)
             td_box(x, y, 11, 13, i == now ? C_W : tox_note_at((uint32_t)i) ? C_V1 : TT->step[i].time == ST_TIE ? C_V2 : C_OFF);
     }
 }
+/* les 16 cases. Pleine : en cours ; bord violet : enregistrée ; sombre : libre ; cadre blanc : choisie ; bord rose : la suivante */
+static void top_patt(void)
+{
+    uint32_t i, sel = S.psel, cur = sel == S.pcur, nx = tox_nx.next;
+    const tox_pat_t *q = &tox_pats[sel];
+    const char *an, *pn, *right;
+    char t[48], num[8];
+    static tox_pr_t r;
+    for (i = 0; i < TOX_NPAT; i++) {
+        int32_t x = 9 + ((int32_t)i & 7) * 28, y = 24 + ((int32_t)i >> 3) * 25;
+        uint32_t on = i == S.pcur, used = tox_pats[i].used;
+        if (i == sel) {
+            td_box(x - 2, y - 2, 29, 26, C_W);
+            td_box(x - 1, y - 1, 27, 24, C_BG);
+        }
+        td_box(x, y, 25, 22, on ? C_V1 : nx == i + 1u ? C_ROSE : used ? C_V2 : C_OFF);
+        if (!on)
+            td_box(x + 1, y + 1, 23, 20, C_BG);
+        tox_dec(num, (int32_t)i + 1, 0);
+        td_text(num, x + 13, y + 16, 16, on || used ? C_W : C_MID, 1);
+    }
+    if (!cur && !q->used) {
+        td_text("LIBRE", 8, 92, 16, C_DIM, 0);
+        return;
+    }
+    tox_find(cur ? S.ti : q->ti, cur ? S.tp : q->tp, &r);
+    an = TOX_ALGOS[cur ? S.ti : q->ti].name;
+    pn = r.name;
+    tox_dec(num, q->loop[0], 0);
+    right = nx == sel + 1u ? "SUIVANT" : !q->used || (cur && tox_pat_dirty()) ? "PAS SAUVE" : num;
+    str_cpy(t, an, 16);
+    str_cpy(t + str_len(t), " / ", 4);
+    str_cpy(t + str_len(t), pn, 16);
+    td_text(right, 232, 92, 16, C_ROSE, 2);
+    td_text(td_w(t, 16) + td_w(right, 16) + 8 > 224 ? pn : t, 8, 92, 16, C_W, 0);
+}
 static void page_top(void)
 {
     uint32_t i, id, n = tox_items(S.page);
@@ -484,6 +520,7 @@ static void page_top(void)
     case PG_PRST: top_prst(); break;
     case PG_ARP: top_arp(); break;
     case PG_STEP: top_step(); break;
+    case PG_PATT: top_patt(); break;
     default: top_seq(); break;
     }
     for (i = 4; i < n; i++) {                           /* les réglages de SELECT + ALGORITHM */
@@ -571,7 +608,9 @@ static void page_pot(uint32_t k)
 #undef PA0
 #undef PSP
     tox_value(id, t);
-    if (td_w(t, 16) > (id == X_LDEST ? 60 : 58))       /* (DEST : 2 px de plus, le vide après la dernière lettre ; BOUCLE reste grand) */
+    if (id == X_PSON)                                   /* CHANGE à côté de CHANGE : un peu d'air entre les deux */
+        x -= 5;
+    if (td_w(t, 16) > (id == X_LDEST || id == X_PSON || id == X_PTEMPO ? 60 : 58))   /* (DEST : 2 px de plus, le vide après la dernière lettre ; BOUCLE reste grand) */
         td_text(t, x, 194, 8, C_W, 1);
     else
         td_text(t, x, 197, 16, C_W, 1);
@@ -649,6 +688,21 @@ static void pop_draw(void)
             td_wrap(S.msg, 120, 116, 190, 16, 18, 3, C_W, 1);
         else
             pop_brace(S.msg, 127, 0);
+    } else if (S.pop == POP_SAVE) {
+        uint32_t to = tox_pat_target();
+        str_cpy(t, "SAVE > ", sizeof t);
+        tox_two(t + 7, (int32_t)to + 1);
+        pop_brace(t, 118, 0);
+        td_box(40, 136, 160, 6, C_OFF);
+        td_box(40, 136, clamp((int32_t)(S.now - S.save_t), 0, 1000) * 160 / 1000, 6, C_V1);
+        if (to != S.pcur && tox_pats[to].used) {        /* un autre pattern est là */
+            str_cpy(t, "REMPLACE ", sizeof t);
+            str_cpy(t + 9, TOX_ALGOS[tox_pats[to].ti].name, 16);
+            td_text(t, 120, 156, 8, C_W, 1);
+        }
+    } else if (S.pop == POP_UNSAVED) {
+        pop_brace("PAS SAUVE", 118, 0);
+        td_text(S.pkey ? "MEME TOUCHE : LANCER QUAND MEME" : "PLAY : LANCER QUAND MEME", 120, 142, 8, C_W, 1);
     } else if (S.pop == POP_CLEAR) {
         pop_brace("CLEAR ?", 118, 0);
         td_box(40, 136, 160, 6, C_OFF);
@@ -714,8 +768,11 @@ static void rg_page(uint32_t k)
         page_foot();
     else if (k == 3)
         page_labels();
-    else
+    else if (k < 8u)
         page_pot(k - 4u);
+    else
+        for (k = 0; k < 4u; k++)                        /* PATT : les 4 valeurs ensemble, l'une déborde de sa colonne */
+            page_pot(k);
 }
 static void rg_uboot(uint32_t left)
 {
@@ -776,8 +833,13 @@ static void tox_draw(void)
     } else {
         tox_region(0, 0, 0, 240, 20, rg_page, 0);
         tox_region(1, 0, 20, 240, 84, rg_page, 1);
+        i = S.page == PG_PATT;
         for (k = 0; k < 4u; k++)
-            tox_region(4u + k, (int32_t)k * 60, 125, 60, 83, rg_page, 4u + k);
+            tox_region(4u + k, (int32_t)k * 60, 125, 60, i ? 55 : 83, rg_page, 4u + k);
+        if (i)
+            tox_region(8, 0, 180, 240, 28, rg_page, 8);
+        else
+            tox_sum[8] = 0;
         tox_region(3, 0, 104, 240, 21, rg_page, 3);
         tox_region(2, 0, 208, 240, 32, rg_page, 2);
     }

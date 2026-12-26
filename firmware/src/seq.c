@@ -1262,6 +1262,14 @@ static void seq_tick(track_t *t, uint32_t n)
         top = t->seq_pos >= 0x7FFFFFFFu;            /* (PLAY, a SONG section: its first step) */
         t->seq_pos = top ? (chain.running ? chain.carry : 0u) : t->seq_pos - cur_len;
         t->seq_idx = (uint16_t)((t->seq_idx + 1u) % len);
+#if FELUCCA_TOXUI
+        if (tox_nx_due(t)) {                            /* un autre pattern commence à ce pas (tox_play.c) */
+            tox_nx_take();
+            period = div_samples((uint32_t)t->p[P_SDIV]);
+            len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 1u;
+            t->seq_idx = (uint16_t)(t->seq_idx % len);
+        }
+#endif
         seq_enter(t, top, len);
         if (t->p[P_SQNT] && !t->nd_fired)
             seq_play_on(t, period);                 /* QUANTIZE ON: every step on its start, as before 1.2 */
