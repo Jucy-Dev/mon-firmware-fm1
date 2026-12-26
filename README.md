@@ -8,7 +8,7 @@
 
 [![Licence : GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-8A2BE2.svg)](LICENSE)
 
-### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/) &nbsp;·&nbsp; ⬇️ [Installer la version 1.0](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/)
+### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/) &nbsp;·&nbsp; ⬇️ [Installer la version 1.2](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/)
 
 [Le projet](#1-le-projet) · [Ce qu'il y a dedans](#2-ce-quil-y-a-dedans) · [Les sonorités](#3-les-sonorités) · [Les écrans](#4-les-écrans) · [L'installer](#5-linstaller)
 
@@ -47,13 +47,10 @@ Un extrait par algo, avec son explication, son année et son auteur. Chaque nom 
 
 | Famille | Ce qu'on entend | Écouter |
 |---|---|---|
-| **Classiques** | l'acid qui couine, les cloches FM, le vent, la vapeur | [ACID](https://jucy-dev.github.io/mon-firmware-fm1/#acid) · [FM](https://jucy-dev.github.io/mon-firmware-fm1/#fm) · [BITMASK](https://jucy-dev.github.io/mon-firmware-fm1/#bitmask) · [NOISE](https://jucy-dev.github.io/mon-firmware-fm1/#noise) |
-| **Numériques** | du métal sale, des bips de vieille console, des calculs qui déraillent, le bruit des Atari | [LOGIC](https://jucy-dev.github.io/mon-firmware-fm1/#logic) · [WALSH](https://jucy-dev.github.io/mon-firmware-fm1/#walsh) · [BYTEBEAT](https://jucy-dev.github.io/mon-firmware-fm1/#bytebeat) · [FBAM](https://jucy-dev.github.io/mon-firmware-fm1/#fbam) · [FEEDFM](https://jucy-dev.github.io/mon-firmware-fm1/#feedfm) · [POKEY](https://jucy-dev.github.io/mon-firmware-fm1/#pokey) |
-| **Brillants** | des sons clairs et tranchants, des balayages résonants, un lead qui déchire | [MODFM](https://jucy-dev.github.io/mon-firmware-fm1/#modfm) · [DSF](https://jucy-dev.github.io/mon-firmware-fm1/#dsf) · [VPS](https://jucy-dev.github.io/mon-firmware-fm1/#vps) · [FOLD](https://jucy-dev.github.io/mon-firmware-fm1/#fold) · [TERRAIN](https://jucy-dev.github.io/mon-firmware-fm1/#terrain) · [ADDITIF](https://jucy-dev.github.io/mon-firmware-fm1/#additif) · [SYNC](https://jucy-dev.github.io/mon-firmware-fm1/#sync) |
-| **Voix** | un robot nasal, une voix cachée dans du vent ou du feu, un oiseau | [VOSIM](https://jucy-dev.github.io/mon-firmware-fm1/#vosim) · [CROISEE](https://jucy-dev.github.io/mon-firmware-fm1/#croisee) · [SYRINX](https://jucy-dev.github.io/mon-firmware-fm1/#syrinx) |
-| **Chaotiques** | des ondes qui se redessinent, qui se bousculent, des grains | [GENDYN](https://jucy-dev.github.io/mon-firmware-fm1/#gendyn) · [RUNGLER](https://jucy-dev.github.io/mon-firmware-fm1/#rungler) · [PULSAR](https://jucy-dev.github.io/mon-firmware-fm1/#pulsar) |
-| **Métal** | barres, bols, cordes, peaux, maracas, ressort, cymbale et larsen | [BANDES](https://jucy-dev.github.io/mon-firmware-fm1/#bandes) · [KARPLUS](https://jucy-dev.github.io/mon-firmware-fm1/#karplus) · [MESH](https://jucy-dev.github.io/mon-firmware-fm1/#mesh) · [PHISEM](https://jucy-dev.github.io/mon-firmware-fm1/#phisem) · [LARSEN](https://jucy-dev.github.io/mon-firmware-fm1/#larsen) · [RESSORT](https://jucy-dev.github.io/mon-firmware-fm1/#ressort) · [HEXA](https://jucy-dev.github.io/mon-firmware-fm1/#hexa) |
-| **Nappes** | des drones lents, qui bougent tout seuls, une montée sans fin | [SUBHARM](https://jucy-dev.github.io/mon-firmware-fm1/#subharm) · [LORENZ](https://jucy-dev.github.io/mon-firmware-fm1/#lorenz) · [LENIA](https://jucy-dev.github.io/mon-firmware-fm1/#lenia) · [SPIRALE](https://jucy-dev.github.io/mon-firmware-fm1/#spirale) |
+| **Leads** | l'acid qui couine, un lead qui déchire, des balayages résonants, un orgue de console, une voix nasale | [ACID](https://jucy-dev.github.io/mon-firmware-fm1/#acid) · [SYNC](https://jucy-dev.github.io/mon-firmware-fm1/#sync) · [VPS](https://jucy-dev.github.io/mon-firmware-fm1/#vps) · [DSF](https://jucy-dev.github.io/mon-firmware-fm1/#dsf) · [MODFM](https://jucy-dev.github.io/mon-firmware-fm1/#modfm) · [FOLD](https://jucy-dev.github.io/mon-firmware-fm1/#fold) · [FBAM](https://jucy-dev.github.io/mon-firmware-fm1/#fbam) · [WALSH](https://jucy-dev.github.io/mon-firmware-fm1/#walsh) · [BITMASK](https://jucy-dev.github.io/mon-firmware-fm1/#bitmask) · [VOSIM](https://jucy-dev.github.io/mon-firmware-fm1/#vosim) |
+| **Nappes** | des drones lents, un accord sous une seule touche, du vent habité, une montée sans fin | [ADDITIF](https://jucy-dev.github.io/mon-firmware-fm1/#additif) · [TERRAIN](https://jucy-dev.github.io/mon-firmware-fm1/#terrain) · [SUBHARM](https://jucy-dev.github.io/mon-firmware-fm1/#subharm) · [LORENZ](https://jucy-dev.github.io/mon-firmware-fm1/#lorenz) · [LENIA](https://jucy-dev.github.io/mon-firmware-fm1/#lenia) · [CROISEE](https://jucy-dev.github.io/mon-firmware-fm1/#croisee) · [SPIRALE](https://jucy-dev.github.io/mon-firmware-fm1/#spirale) |
+| **Métal** | cloches FM, bols, cordes, ressort, peaux, cymbales et maracas | [FM](https://jucy-dev.github.io/mon-firmware-fm1/#fm) · [BANDES](https://jucy-dev.github.io/mon-firmware-fm1/#bandes) · [KARPLUS](https://jucy-dev.github.io/mon-firmware-fm1/#karplus) · [RESSORT](https://jucy-dev.github.io/mon-firmware-fm1/#ressort) · [MESH](https://jucy-dev.github.io/mon-firmware-fm1/#mesh) · [HEXA](https://jucy-dev.github.io/mon-firmware-fm1/#hexa) · [PHISEM](https://jucy-dev.github.io/mon-firmware-fm1/#phisem) |
+| **Bruitages et FX** | moteurs, bips, calculs qui déraillent, larsen strident, insecte, oiseau, vent | [LOGIC](https://jucy-dev.github.io/mon-firmware-fm1/#logic) · [POKEY](https://jucy-dev.github.io/mon-firmware-fm1/#pokey) · [BYTEBEAT](https://jucy-dev.github.io/mon-firmware-fm1/#bytebeat) · [RUNGLER](https://jucy-dev.github.io/mon-firmware-fm1/#rungler) · [PULSAR](https://jucy-dev.github.io/mon-firmware-fm1/#pulsar) · [FEEDFM](https://jucy-dev.github.io/mon-firmware-fm1/#feedfm) · [LARSEN](https://jucy-dev.github.io/mon-firmware-fm1/#larsen) · [GENDYN](https://jucy-dev.github.io/mon-firmware-fm1/#gendyn) · [SYRINX](https://jucy-dev.github.io/mon-firmware-fm1/#syrinx) · [NOISE](https://jucy-dev.github.io/mon-firmware-fm1/#noise) |
 
 ## 4. Les écrans
 
@@ -78,32 +75,32 @@ Tout part de l'**accueil**, et **HOME** y ramène toujours. Chaque autre bouton 
 
 ### Le son : le transformer
 
-Quatre réglages par page, un par potard : **KNOB 1 à 4**.
+Quatre réglages par page, un par potard : **KNOB 1 à 4**. Clique sur le nom d'un écran pour lire ce que fait chacun de ses réglages.
 
 <table>
 <tr>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/05-algo.png" width="190" alt="Écran ALGO"><br><b>ALGO</b><br>bouton <b>SEL</b><br><sub>les réglages propres à l'algo</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/06-mod.png" width="190" alt="Écran MOD"><br><b>MOD</b><br>bouton <b>SEL</b>, 2e appui<br><sub>la hauteur qui bouge</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/07-mix.png" width="190" alt="Écran MIX"><br><b>MIX</b><br>bouton <b>EDIT</b><br><sub>le mélange des couches</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/08-filt.png" width="190" alt="Écran FILT"><br><b>FILT</b><br>bouton <b>EDIT</b>, 2e appui<br><sub>le filtre</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/05-algo.png" width="190" alt="Écran ALGO"><br><b><a href="docs/comment-ca-marche.md#algo--la-matière">ALGO</a></b><br>bouton <b>SEL</b><br><sub>les réglages propres à l'algo</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/06-mod.png" width="190" alt="Écran MOD"><br><b><a href="docs/comment-ca-marche.md#mod--la-note-qui-bouge">MOD</a></b><br>bouton <b>SEL</b>, 2e appui<br><sub>la hauteur qui bouge</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/07-mix.png" width="190" alt="Écran MIX"><br><b><a href="docs/comment-ca-marche.md#mix--les-couches">MIX</a></b><br>bouton <b>EDIT</b><br><sub>le mélange des couches</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/08-filt.png" width="190" alt="Écran FILT"><br><b><a href="docs/comment-ca-marche.md#filt--louverture">FILT</a></b><br>bouton <b>EDIT</b>, 2e appui<br><sub>le filtre</sub></td>
 </tr>
 <tr>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/09-env.png" width="190" alt="Écran ENV"><br><b>ENV</b><br>bouton <b>ENV</b><br><sub>la forme du volume</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/10-lfo.png" width="190" alt="Écran LFO"><br><b>LFO</b><br>bouton <b>LFO</b><br><sub>un mouvement lent</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/11-fx.png" width="190" alt="Écran FX"><br><b>FX</b><br>bouton <b>FX</b><br><sub>saturation, écho, réverbération</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/12-slice.png" width="190" alt="Écran SLICE"><br><b>SLICE</b><br>bouton <b>FX</b>, 2e appui<br><sub>le son découpé en rythme</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/09-env.png" width="190" alt="Écran ENV"><br><b><a href="docs/comment-ca-marche.md#env--la-durée">ENV</a></b><br>bouton <b>ENV</b><br><sub>la forme du volume</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/10-lfo.png" width="190" alt="Écran LFO"><br><b><a href="docs/comment-ca-marche.md#lfo--le-mouvement-lent">LFO</a></b><br>bouton <b>LFO</b><br><sub>un mouvement lent</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/11-fx.png" width="190" alt="Écran FX"><br><b><a href="docs/comment-ca-marche.md#fx--lespace-et-la-saleté">FX</a></b><br>bouton <b>FX</b><br><sub>saturation, écho, réverbération</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/12-slice.png" width="190" alt="Écran SLICE"><br><b><a href="docs/comment-ca-marche.md#slice--le-découpage">SLICE</a></b><br>bouton <b>FX</b>, 2e appui<br><sub>le son découpé en rythme</sub></td>
 </tr>
 </table>
 
-**GLO** ouvre une dernière page, PRST : le volume, le nombre de voix et la largeur stéréo du preset.
+**GLO** ouvre une dernière page, [PRST](docs/comment-ca-marche.md#prst--le-preset) : le volume, le nombre de voix et la largeur stéréo du preset.
 
 ### Le jeu : faire tourner
 
 <table>
 <tr>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/14-arp.png" width="190" alt="Écran ARP"><br><b>ARP</b><br>bouton <b>ARP</b><br><sub>l'arpégiateur</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/16-step.png" width="190" alt="Écran STEP"><br><b>STEP</b><br>bouton <b>SEQ</b><br><sub>les notes de la boucle</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/18-seq.png" width="190" alt="Écran SEQ"><br><b>SEQ</b><br>bouton <b>SEQ</b>, 2e appui<br><sub>tempo, longueur, horloge</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/14-arp.png" width="190" alt="Écran ARP"><br><b><a href="docs/comment-ca-marche.md#arp--larpégiateur">ARP</a></b><br>bouton <b>ARP</b><br><sub>l'arpégiateur</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/16-step.png" width="190" alt="Écran STEP"><br><b><a href="docs/comment-ca-marche.md#step-et-seq--la-boucle">STEP</a></b><br>bouton <b>SEQ</b><br><sub>les notes de la boucle</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/18-seq.png" width="190" alt="Écran SEQ"><br><b><a href="docs/comment-ca-marche.md#step-et-seq--la-boucle">SEQ</a></b><br>bouton <b>SEQ</b>, 2e appui<br><sub>tempo, longueur, horloge</sub></td>
 </tr>
 </table>
 
@@ -113,7 +110,7 @@ Tous les réglages et les gestes : [L'interface](docs/interface/README.md).
 
 ## 5. L'installer
 
-**Version 1.0.** Il faut un FM-1, un câble USB qui transporte les données, et Chrome ou Edge sur un ordinateur.
+**Version 1.2.** Il faut un FM-1, un câble USB qui transporte les données, et Chrome ou Edge sur un ordinateur.
 
 1. Branche le FM-1 directement sur l'ordinateur et allume-le.
 2. Ouvre l'[installeur](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/), appuie sur **Installer** et autorise l'accès MIDI.
@@ -134,7 +131,7 @@ chargement du firmware. **Ctrl + C** arrête le serveur.
 
 ```sh
 pip3 install mido python-rtmidi
-python3 tools/fm1_install.py docs/firmware/toxic-1.0.fwsc
+python3 tools/fm1_install.py docs/firmware/toxic-1.2.fwsc
 ```
 
 Maintenir **HOME** affiche la version installée. TOXIC ne reprend ni les sons ni les boucles d'un autre firmware : sauvegarde d'abord ce que tu veux
@@ -152,7 +149,7 @@ Pour compiler soi-même : [BUILDING.md](BUILDING.md).
 
 | | |
 |---|---|
-| [**Comment ça marche**](docs/comment-ca-marche.md) | ce que chaque réglage fait au son |
+| [**Comment ça marche**](docs/comment-ca-marche.md) | chaque écran expliqué : ce qu'il montre, ce que chaque réglage fait au son |
 | [**Les 34 algos**](docs/algos.md) | l'histoire de chacun, ses potards, un extrait à télécharger |
 | [**Le moteur**](docs/moteur.md) | la chaîne du son, étage par étage |
 | [**L'interface**](docs/interface/README.md) | tous les boutons, gestes et écrans |

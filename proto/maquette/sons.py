@@ -20,8 +20,8 @@ import liste
 SEC = 9
 
 
-def nom(i, a):
-    return "%02d-%s.mp3" % (i + 1, a["name"].lower())
+def nom(a):
+    return "%02d-%s.mp3" % (a["num"], a["name"].lower())
 
 
 def page():
@@ -30,14 +30,18 @@ def page():
     css = re.search(r"<style>.*?</style>", open(os.path.join(liste.ROOT, "proto/maquette/ecoute.html"), encoding="utf-8").read(), re.S).group(0)
     css = css.replace("</style>", "article{grid-template-columns:minmax(0,1fr)}audio{width:100%;max-width:520px;height:40px;margin:4px 0 12px}</style>")
     out = ""
-    for i, a in enumerate(liste.T):
+    fam = ""
+    for a in (liste.T[i] for i in liste.RANGS):
+        if a["fam"] != fam:
+            fam = a["fam"]
+            out += "<h2>%s</h2>\n" % {"LEAD": "Leads", "NAPPE": "Nappes", "METAL": "Métal", "FX": "Bruitages et FX"}[fam]
         c = fiches.F[a["key"]]
         r = next(x for x in a["list"] if x[0] == c["son"])
         son = "Preset %s" % r[0]
         src = "".join("<li>%s</li>" % ('<a href="%s">%s</a>' % (e(u), e(t)) if u else e(t)) for t, u in c["sources"])
         out += ('<article id="%s"><div><h3>%02d %s</h3><p class="who">%s<span>, %s</span></p><audio controls preload="none" src="sons/%s" aria-label="Écouter %s"></audio>'
                            '<p class="txt">%s</p><p class="small">%s. Réglages : %s.</p><ul class="small">%s</ul></div></article>\n') % (
-            a["name"].lower(), i + 1, a["name"], e(c["auteur"]), e(c["an"]), nom(i, a), a["name"], e(c["texte"]), son, ", ".join(a["pots"]), src)
+            a["name"].lower(), a["num"], a["name"], e(c["auteur"]), e(c["an"]), nom(a), a["name"], e(c["texte"]), son, ", ".join(a["pots"]), src)
     s = ('<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
          "<title>Les 34 algos du FM-1</title>\n%s</head><body><main><h1>Les 34 algos du FM-1</h1>"
          '<p class="dim">Un extrait et une explication par algo. <a href="webapp/installer/">Installer sur le FM-1</a></p>\n%s</main>\n'
@@ -53,17 +57,16 @@ def main():
                     os.path.join(liste.ROOT, "proto/maquette/sons.c")], check=True)
     liste.build()
 
-    def one(job):
-        i, a = job
+    def one(a):
         r = next(x for x in a["list"] if x[0] == fiches.F[a["key"]]["son"])
         raw = subprocess.run([exe, str(r[2]), str(SEC)], check=True, stdout=subprocess.PIPE).stdout
-        f = os.path.join(out, nom(i, a))
+        f = os.path.join(out, nom(a))
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "-",
                         "-af", "afade=t=out:st=%s:d=1.2,loudnorm=I=-16:TP=-1.5" % (SEC - 1.2), "-ar", "44100", "-b:a", "128k",
                         "-metadata", "title=%s" % a["name"], f], input=raw, check=True)
         return f
     with ThreadPoolExecutor(6) as ex:
-        fs = list(ex.map(one, enumerate(liste.T)))
+        fs = list(ex.map(one, liste.T))
     for f in set(os.listdir(out)) - set(map(os.path.basename, fs)):     # un algo renommé, déplacé ou retiré
         if re.fullmatch(r"\d\d-\w+\.mp3", f):
             print("à retirer à la main, plus aucun algo ne l'utilise : docs/sons/" + f)

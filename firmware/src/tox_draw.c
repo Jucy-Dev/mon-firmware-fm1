@@ -6,8 +6,10 @@
  *
  * Unités : px, ou Q8 (1/256 de px) quand c'est écrit ; angles en tours, 2^32 = un tour (sine_i : Q15) ; réglages 0 .. 127. */
 
-enum { C_BG = 0x0801, C_V1 = 0xC81E, C_GLOW = 0xB89F, C_V2 = 0x895C, C_ROSE = 0xE21F, C_W = 0xFFFF, C_DIM = 0xC618, C_V2L = 0xA2FE, C_LINE = 0x40AD,
-       C_MID = 0x50D1, C_OFF = 0x2868, C_CELL = 0x1864 };
+/* Le violet principal C_V1 domine partout ; C_LINE, C_MID et C_OFF sont le même, mélangé au fond (45, 60 et 30 %). Le violet secondaire
+ * n'est plus qu'au départ des dégradés (td_grad). Charte, § 1. */
+enum { C_BG = 0x0801, C_V1 = 0xC81E, C_ROSE = 0xE21F, C_W = 0xFFFF, C_DIM = 0xC618, C_LINE = 0x600E,
+       C_MID = 0x7812, C_OFF = 0x4009, C_CELL = 0x1864 };
 #define TURN(a, b) ((uint32_t)((0x100000000ull * (a)) / (b)))       /* a / b de tour, constantes seulement */
 
 /* ================================================================ primitives */
@@ -61,8 +63,9 @@ static uint16_t td_rgb(int32_t r, int32_t g, int32_t b)
     b = clamp(b, 0, 255);
     return (uint16_t)((r >> 3) << 11 | (g >> 2) << 5 | b >> 3);
 }
-static uint16_t td_grad(int32_t m)                      /* du violet secondaire au violet principal, m 0 .. 256 */
+static uint16_t td_grad(int32_t m)                      /* m 0 .. 256 : part du violet secondaire, déjà au principal aux 3/8 */
 {
+    m = m > 96 ? 256 : m * 8 / 3;
     return td_rgb(138 + (65 * m >> 8), 43 - (43 * m >> 8), 226 + (19 * m >> 8));
 }
 static const uint8_t *td_glyph(char ch)
@@ -231,7 +234,7 @@ static void home_foot(void)                             /* le preset choisi, qui
 {
     int32_t i = S.tp, n = tox_count(S.ti), o = S.slide * 14 / 256, w;
     char t[24];
-    td_box(8, 203, 224, 1, C_V2);
+    td_box(8, 203, 224, 1, C_V1);
     tox_nname(t, i);
     w = td_w(t, 16);
     if (o > -14)
@@ -241,7 +244,7 @@ static void home_foot(void)                             /* le preset choisi, qui
         td_text("}", 128 + w / 2, 220, 16, C_V1, 0);
         if (n > 1) {
             tox_nname(t, (i + 1) % n);
-            td_text(t, 120, 234, 8, C_GLOW, 1);
+            td_text(t, 120, 234, 8, C_V1, 1);
         }
     }
 }
@@ -327,9 +330,8 @@ static void top_env(void)
 }
 static void top_lfo(void)
 {
-    static const char *const lo[3] = {"GRAVE", "FERME", "GAUCHE"}, *const hi[3] = {"AIGU", "OUVERT", "DROITE"};
-    int32_t w = tox_get(X_LWAVE), dp = tox_get(X_LDEPTH), n = 127 + tox_get(X_LRATE) * 7, i, v, d = clamp(tox_get(X_LDEST), 0, 2);
-    td_box(8, 52, 224, 1, C_OFF);
+    int32_t w = tox_get(X_LWAVE), dp = tox_get(X_LDEPTH), n = 127 + tox_get(X_LRATE) * 7, i, v;
+    td_box(8, 60, 224, 1, C_OFF);
     td_poly(C_V1);
     for (i = 0; i <= 224; i += 2) {
         uint32_t u = (uint32_t)(i * n) * 256u / (224u * 127u) * 256u + S.now % 10000000u * 65536u / 1000u * 3u / 10u;      /* tours, Q16 */
@@ -341,10 +343,8 @@ static void top_lfo(void)
         case 3: v = p < 32768 ? 32767 : -32767; break;
         default: v = (int32_t)((u >> 16) % 1000u * 7919u % 17u) * 32767 * 2 / 17 - 32767; break;
         }
-        td_to(8 + i, 52 - ((v * 25 >> 8) * dp / 127 >> 7));
+        td_to(8 + i, 60 - ((v * 32 >> 8) * dp / 127 >> 7));
     }
-    td_text(lo[d], 8, 94, 16, C_DIM, 0);
-    td_text(hi[d], 232, 94, 16, C_DIM, 2);
 }
 static void top_fx(void)
 {
@@ -352,7 +352,7 @@ static void top_fx(void)
     int32_t i;
     for (i = 0; i < 4; i++) {
         int32_t x = 8 + i * 58, v = tox_get(id[i]);
-        td_box(x, 34, 50, 36, v ? C_V2 : C_LINE);
+        td_box(x, 34, 50, 36, v ? C_V1 : C_LINE);
         td_box(x + 1, 35, 48, 34, C_BG);
         if (v)
             td_box(x + 1, 69 - v * 33 / 127, 48, v * 33 / 127, C_OFF);
@@ -445,7 +445,7 @@ static void top_seq(void)
             td_box(x, y, 11, 13, C_OFF);
             td_box(x + 1, y + 1, 9, 11, C_BG);
         } else
-            td_box(x, y, 11, 13, i == now ? C_W : tox_note_at((uint32_t)i) ? C_V1 : TT->step[i].time == ST_TIE ? C_V2 : C_OFF);
+            td_box(x, y, 11, 13, i == now ? C_W : tox_note_at((uint32_t)i) ? C_V1 : TT->step[i].time == ST_TIE ? C_MID : C_OFF);
     }
 }
 static void page_top(void)
@@ -470,7 +470,7 @@ static void page_top(void)
         int32_t x = 8 + ((int32_t)i - 4) * 76, w;
         id = tox_item(S.page, i);
         w = td_w(TX[id].label, 8);
-        td_text(TX[id].label, x, 98, 8, S.foc == i ? C_ROSE : C_GLOW, 0);
+        td_text(TX[id].label, x, 98, 8, S.foc == i ? C_ROSE : C_V1, 0);
         if (S.foc == i)
             td_box(x, 101, w, 1, C_ROSE);
         tox_value(id, t);
@@ -511,7 +511,7 @@ static void page_tabs(void)
     }
     if (S.page == PG_STEP)                              /* les 4 pages de 16 pas */
         for (i = 0, len = (int32_t)tox_len(), b = step_bank(); i < 4u; i++)
-            td_box(118 + (int32_t)i * 11, 6, 8, 4, (int32_t)i * 16 >= len ? C_OFF : (int32_t)i * 16 == b ? C_V1 : C_V2);
+            td_box(118 + (int32_t)i * 11, 6, 8, 4, (int32_t)i * 16 >= len ? C_OFF : (int32_t)i * 16 == b ? C_V1 : C_MID);
     if (g && !(song.rec && (S.now / 250u & 1u))) {      /* REC clignote */
         uint32_t c = song.rec || song.playing ? C_V1 : C_LINE;
         td_box(190, 2, 42, 12, c);
@@ -543,7 +543,7 @@ static void page_pot(uint32_t k)
     }
     for (i = 0; i < 40; i++) {
         a = (uint32_t)i * TURN(1, 40);
-        td_dot(xq + (sine_i(a) * 12 >> 7), yq - (sine_i(a + 0x40000000u) * 12 >> 7), 1, on ? C_ROSE : C_V2);
+        td_dot(xq + (sine_i(a) * 12 >> 7), yq - (sine_i(a + 0x40000000u) * 12 >> 7), 1, on ? C_ROSE : C_MID);
     }
     a = PA0 + (uint32_t)fr * PSP;
     td_line((xq + (sine_i(a) * 3 >> 7)) >> 8, (yq - (sine_i(a + 0x40000000u) * 3 >> 7)) >> 8, (xq + (sine_i(a) * 11 >> 7)) >> 8,
@@ -559,7 +559,7 @@ static void page_pot(uint32_t k)
 static void page_foot(void)
 {
     char t[12];
-    td_box(0, 208, 240, 1, C_V2);
+    td_box(0, 208, 240, 1, C_V1);
     tox_two(t, S.tp + 1);
     td_text(t, 8, 229, 16, C_V1, 0);
     td_text(tox_pname(S.tp), 14 + td_w(t, 16), 229, 16, C_W, 0);
@@ -598,11 +598,11 @@ static void pop_draw(void)
     if (S.pop == POP_ALGO) {
         const tox_algo_t *a = &TOX_ALGOS[S.ti];
         pop_frame(34, 172);
-        td_text(TOX_ALGOS[(S.ti + TOX_N - 1) % TOX_N].name, 120, 57, 16, C_GLOW, 1);
-        tox_two(t, S.ti + 1);
+        td_text(TOX_ALGOS[tox_next(-1)].name, 120, 57, 16, C_W, 1);
+        tox_two(t, tox_rank(S.ti) + 1);
         pop_brace(a->name, 88, t);
-        td_text(TOX_ALGOS[(S.ti + 1) % TOX_N].name, 120, 113, 16, C_GLOW, 1);
-        td_box(24, 122, 192, 1, C_V2);
+        td_text(TOX_ALGOS[tox_next(1)].name, 120, 113, 16, C_W, 1);
+        td_box(24, 122, 192, 1, C_V1);
         td_text(a->fam, 120, 140, 16, C_ROSE, 1);
         td_wrap(a->phrase, 120, 160, 200, 16, 17, 3, C_W, 1);
         return;
@@ -638,9 +638,9 @@ static void pop_draw(void)
         n = tox_count(S.ti);
         if (n > 1) {
             tox_nname(t, (i + n - 1) % n);
-            td_text(t, 120, 97, 16, C_GLOW, 1);
+            td_text(t, 120, 97, 16, C_W, 1);
             tox_nname(t, (i + 1) % n);
-            td_text(t, 120, 155, 16, C_GLOW, 1);
+            td_text(t, 120, 155, 16, C_W, 1);
         }
         tox_two(t, i + 1);
         pop_brace(tox_pname(i), 127, t);

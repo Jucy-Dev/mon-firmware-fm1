@@ -25,7 +25,7 @@ Direction retenue (2026-12-23) : **plusieurs algos, choisis avec le potard ALGOR
 - **34 algos** (`docs/algos.md`), tous de **timbre** (ils fabriquent un son). Les 7 **compositions** de la 1.0 sont retirées (2026-12-26) ;
 - **un fichier par algo**, dans `firmware/src/algos/` : `alg_*.c`. En tête de chacun : l'idée, le calcul, l'auteur, **3 sources
   au plus**, les potards, le coût. Registre : `algos.c`, et `T` dans `proto/maquette/liste.py` (**ajout en fin seulement**, pour les deux :
-  l'autosave range la place de l'algo) ;
+  l'autosave range la place de l'algo). L'ordre du potard et la famille affichée (LEAD, NAPPE, METAL, FX) sont dans `ORDRE`, même fichier : libres ;
 - **une chaîne commune** à tous les timbres, le moteur TOXIC (`firmware/src/eng_sfx.c`, noms internes `sfx_`) : ALGO → MIX → FILTRE → DRIVE →
   RING → ROUGH. Spécification complète : `prive/docs/moteur-complet.md` ;
 - **des presets par algo**, plus 8 **presets communs** à tous quand c'est possible. Les 193 presets TOXIC validés sont rangés sous ACID, FM,
@@ -39,10 +39,12 @@ La liste des algos et des presets peut évoluer : c'est moi qui décide.
 
 **Version 1.0 : validée sur le FM-1 le 2026-12-25** (34 algos, presets et interface TOXIC dans le firmware).
 
-**Version 1.1 : en préparation** (7 nouveaux timbres à la place des compositions, horloge INT / USB / TRS), à essayer sur le FM-1 : `prive/docs/test-materiel.md` § 6.
+**Version 1.2 : prête à publier (2026-12-26)**. La 1.1, jamais publiée, est sur le FM-1, essai en cours ; la 1.2 ajoute les algos rangés par famille (7 nouveaux timbres à la place des compositions, horloge INT / USB / TRS, 34 animations refaites dans `firmware/src/tox_anim.c`) : `prive/docs/test-materiel.md` § 6.
+
+Le site de `docs/` et le README proposent la 1.2 depuis le 2026-12-26.
 
 Reste à faire :
-1. Essai de la 1.1 sur la machine, puis publication.
+1. Installer la 1.2 et finir l'essai sur la machine. Une fois la 1.2 poussée, tout changement du firmware part en **1.3** (liste : `prive/JOURNAL.md`).
 2. Place des sons en flash, puis le bouton SAVE (à décider avec moi : règles FLASH).
 
 Publier une version : `./build.sh --release X.Y`, puis `python3 web/make_site.py build/toxic-X.Y.fwsc X.Y docs` (installeur et paquet sur GitHub Pages).
@@ -56,7 +58,7 @@ Points d'attention :
 
 **Maquette jouable** sur le Mac (sans toolchain ni Docker) : `proto/maquette/faire.sh` compile le vrai moteur et les vrais algos en WebAssembly et
 écrit `build/proto/maquette/maquette.html`, un FM-1 dont tous les boutons marchent. `faire.sh essais` essaie chaque preset et des réglages au
-hasard sous sanitizers : à lancer après tout changement du moteur, d'un algo ou d'un preset. `proto/sfx_run.sh` refait les WAV des 193 presets
+hasard sous sanitizers : à lancer après tout changement du moteur, d'un algo ou d'un preset. `python3 proto/maquette/captures.py` refait ensuite les images de `docs/interface/img/`. `proto/sfx_run.sh` refait les WAV des 193 presets
 TOXIC, qui doivent rester **identiques au bit près** : `(cd build/proto/sfx && shasum -c ../../../proto/sfx_empreintes.sha)`.
 
 ## Organisation du dépôt (héritée de Felucca)

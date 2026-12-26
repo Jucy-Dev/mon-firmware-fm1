@@ -23,7 +23,9 @@
 #define SPL_BG 0x0801u
 #define SPL_VIOLET 0xC81Eu
 #define SPL_VIOLET2 0x895Cu
-#define SPL_DARK 0x40ADu
+#define SPL_DARK 0x600Eu
+#define SPL_MID 0x7812u
+#define SPL_ROSE 0xE21Fu
 #define SPL_WHITE 0xFFFFu
 #define SPL_TEXT2 0xC618u
 
@@ -32,10 +34,10 @@ static const uint8_t SPL_NAME[5][5] = {{31, 4, 4, 4, 4}, {14, 17, 17, 17, 14}, {
 static const uint32_t SPL_BY[6][2] = {{0x10003802u, 0x00000050u}, {0x365648A6u, 0x00263652u}, {0x515338AAu, 0x00735555u},
                                       {0x515408AAu, 0x00145555u}, {0x56230846u, 0x00633652u}, {0x00100020u, 0x00001000u}};
 
-/* le dégradé des lignes, une boucle : sombre, moyen, secondaire, variante, lumineux, principal, rose, et retour */
+/* le dégradé des lignes, une boucle : sombre, moyen, secondaire, puis le violet principal, qui domine, le rose, et retour */
 #define SPL_NINK 12u
-static const uint16_t SPL_INK[SPL_NINK] = {SPL_DARK, 0x50D1u, SPL_VIOLET2, 0xA2FEu, 0xB89Fu, SPL_VIOLET,
-                                           0xE21Fu, SPL_VIOLET, 0xB89Fu, 0xA2FEu, SPL_VIOLET2, 0x50D1u};
+static const uint16_t SPL_INK[SPL_NINK] = {SPL_DARK, SPL_MID, SPL_VIOLET2, SPL_VIOLET, SPL_VIOLET, SPL_VIOLET,
+                                           SPL_ROSE, SPL_VIOLET, SPL_VIOLET, SPL_VIOLET, SPL_VIOLET2, SPL_MID};
 
 static int32_t spl_hash(uint32_t a, uint32_t b)         /* 0 .. 255 */
 {

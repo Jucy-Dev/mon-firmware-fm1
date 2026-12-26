@@ -615,6 +615,15 @@ static int32_t tox_find_name(uint32_t ti, const char *n) /* le preset commun de 
     }
     return 0;
 }
+/* l'algo à d crans de celui-ci, dans l'ordre du potard ; tox_rank : son rang. S.ti reste la place dans TOX_ALGOS, celle qu'on enregistre */
+static int32_t tox_rank(uint32_t ti)
+{
+    int32_t r = 0;
+    while (r < TOX_N - 1 && TOX_ORDER[r] != ti)
+        r++;
+    return r;
+}
+static uint8_t tox_next(int32_t d) { return TOX_ORDER[((tox_rank(S.ti) + d) % TOX_N + TOX_N) % TOX_N]; }
 /* ALGORITHM sur l'accueil : un preset commun suit d'algo en algo, tant que dure le geste */
 static void tox_algo(int32_t d)
 {
@@ -623,7 +632,7 @@ static void tox_algo(int32_t d)
         S.oti = S.ti;
         S.otp = S.tp;
     }
-    S.ti = (uint8_t)((((int32_t)S.ti + d) % TOX_N + TOX_N) % TOX_N);
+    S.ti = tox_next(d);
     tox_find(S.oti, S.otp, &o);
     S.tp = (int16_t)(o.common ? tox_find_name(S.ti, o.name) : 0);
     tox_load();

@@ -130,7 +130,7 @@ def page(d):
     src = open(os.path.join(HERE, "machine.c"), encoding="utf-8").read()
     params = re.findall(r"M_(\w+)", re.sub(r"/\*.*?\*/", "", src[src.index("    M_A, M_B"):src.index("M_NPARAM")], flags=re.S))
     eng, par = "firmware/src/eng_sfx.c", "firmware/src/params.c"
-    data = dict(T=[{k: a[k] for k in keep} for a in liste.T], params=params,
+    data = dict(T=[{k: a[k] for k in keep} for a in liste.T], order=liste.RANGS, params=params,
                 pn=dict(A=["A", "B", "C"]), font=json.load(open(os.path.join(HERE, "tiny5.json"), encoding="utf-8")),
                 names=dict(mod=names("N_SFX_MOD", eng), filt=names("N_SFX_FILT", eng), vari=names("N_SFX_ALGO", eng), tag=names("N_SFX_TAG", eng),
                            lfo=names("N_LWAVE", par), arp=names("N_AMODE", par), div=["1/8", "1/16", "1/32", "8T", "16T", "32T"]),
@@ -141,10 +141,10 @@ def page(d):
     print("-> %s (%d Ko, sans connexion ni serveur)" % (out, os.path.getsize(out) // 1024))
     # la page d'écoute : le même moteur, un son et une fiche par algo
     algos = []
-    for i, a in enumerate(liste.T):
+    for a in (liste.T[i] for i in liste.RANGS):
         c = fiches.F[a["key"]]
         r = next(x for x in a["list"] if x[0] == c["son"])
-        algos.append(dict(n=i + 1, name=a["name"], fam=a["fam"].lower(), an=c["an"], auteur=c["auteur"], texte=c["texte"], pots=a["pots"],
+        algos.append(dict(n=a["num"], name=a["name"], fam=a["fam"].lower(), an=c["an"], auteur=c["auteur"], texte=c["texte"], pots=a["pots"],
                           sources=c["sources"], son=r[0], row=r[2]))
     mot = s[s.index("/* ================================================================ le moteur"):s.index("/* ---- fin du moteur")]
     mini = dict(algos=algos, params=params, heap=data["heap"], wasm=data["wasm"])

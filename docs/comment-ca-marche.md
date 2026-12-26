@@ -14,6 +14,13 @@ c'est tout.
 **HOME** ramène à l'accueil. Sur une page, les **KNOB 1 à 4** correspondent aux quatre réglages affichés. **SELECT** passe à un autre réglage,
 **ALGORITHM** change sa valeur.
 
+**Les écrans** : [Accueil](#laccueil--choisir) · [ALGO](#algo--la-matière) · [MOD](#mod--la-note-qui-bouge) · [MIX](#mix--les-couches) ·
+[FILT](#filt--louverture) · [ENV](#env--la-durée) · [LFO](#lfo--le-mouvement-lent) · [FX](#fx--lespace-et-la-saleté) ·
+[SLICE](#slice--le-découpage) · [PRST](#prst--le-preset) · [ARP](#arp--larpégiateur) · [STEP et SEQ](#step-et-seq--la-boucle)
+
+Sur toutes les pages de réglages : les onglets en haut, un dessin qui suit les réglages, les quatre potards, puis le preset et l'algo en bas. Le nom
+**rose et souligné** est le réglage choisi par SELECT.
+
 ## Le trajet du son
 
 <img src="img/sfx/01-chaine-voix.svg" width="720" alt="ALGO, MIX, FILTRE, DRIVE, RING, ROUGH, AMPLI, de gauche à droite">
@@ -23,11 +30,27 @@ baveux et les cris stridents.
 
 ---
 
+## L'accueil : choisir
+
+**HOME**
+
+<img src="interface/img/00-accueil.png" width="240" alt="Accueil de l'algo LOGIC">
+
+**À l'écran** : le nom de l'algo, sa famille et le tempo ; une animation qui bouge avec les notes ; l'explication de l'algo ; le preset en cours entre
+accolades et, en petit, le suivant.
+
+| Potard | Ce qu'il fait |
+|---|---|
+| **ALGORITHM** | change d'algo ; un pop-up le présente en une phrase |
+| **PRESETS** | change de preset |
+
 ## ALGO : la matière
 
 **SEL**
 
 <img src="interface/img/05-algo.png" width="240" alt="Page ALGO">
+
+**À l'écran** : le nom de l'algo, sa famille et une phrase qui le résume. FINE et SCOOP sont sur la ligne au-dessus des potards.
 
 | Réglage | Ce qu'on entend |
 |---|---|
@@ -41,6 +64,8 @@ baveux et les cris stridents.
 **SEL**, 2e appui
 
 <img src="interface/img/06-mod.png" width="240" alt="Page MOD">
+
+**À l'écran** : le trajet de la hauteur pendant la note, de gauche à droite. Une ligne plate : rien ne bouge.
 
 | Réglage | Ce qu'on entend |
 |---|---|
@@ -56,6 +81,8 @@ baveux et les cris stridents.
 
 <img src="interface/img/07-mix.png" width="240" alt="Page MIX">
 
+**À l'écran** : une jauge par couche. Vide : la couche est absente.
+
 | Réglage | Ce qu'on entend |
 |---|---|
 | **OSC** | le volume de l'algo |
@@ -68,6 +95,8 @@ baveux et les cris stridents.
 **EDIT**, 2e appui. C'est la page la plus jouée en live.
 
 <img src="interface/img/08-filt.png" width="240" alt="Page FILT">
+
+**À l'écran** : la courbe du filtre, des graves à gauche aux aigus à droite. Sous la ligne, le son est coupé ; la bosse, c'est RESO.
 
 | Réglage | Ce qu'on entend |
 |---|---|
@@ -85,6 +114,8 @@ baveux et les cris stridents.
 
 <img src="interface/img/09-env.png" width="240" alt="Page ENV">
 
+**À l'écran** : le volume dans le temps. Les trois carrés blancs marquent la fin de l'attaque, celle de la descente et le lâcher de la touche.
+
 | Réglage | Ce qu'on entend |
 |---|---|
 | **ATTACK** | court = percussif, long = le son arrive en fondu |
@@ -97,6 +128,8 @@ baveux et les cris stridents.
 **LFO**
 
 <img src="interface/img/10-lfo.png" width="240" alt="Page LFO">
+
+**À l'écran** : l'onde du mouvement. Plus elle est serrée, plus il est rapide ; plus elle est haute, plus il est fort.
 
 | Réglage | Ce qu'on entend |
 |---|---|
@@ -111,6 +144,8 @@ baveux et les cris stridents.
 
 <img src="interface/img/11-fx.png" width="240" alt="Page FX">
 
+**À l'écran** : les quatre effets dans l'ordre. Une case se remplit avec son réglage ; éteinte, l'effet est à zéro.
+
 | Réglage | Ce qu'on entend |
 |---|---|
 | **DRIVE** | sature : chaud, puis écrasé |
@@ -124,6 +159,8 @@ baveux et les cris stridents.
 
 <img src="interface/img/12-slice.png" width="240" alt="Page SLICE">
 
+**À l'écran** : les 16 pas du motif. Une grande barre laisse passer le son, un petit carré le coupe.
+
 | Réglage | Ce qu'on entend |
 |---|---|
 | **MODE** | GATE coupe le son en rythme, STUT le fait bégayer |
@@ -136,6 +173,8 @@ baveux et les cris stridents.
 **GLO**
 
 <img src="interface/img/13-prst.png" width="240" alt="Page PRST">
+
+**À l'écran** : le nom du preset, puis la place des voix entre la gauche (L) et la droite (R). Un point blanc est une voix qui sonne.
 
 | Réglage | Ce qu'on entend |
 |---|---|
@@ -154,6 +193,8 @@ baveux et les cris stridents.
 
 <img src="interface/img/14-arp.png" width="240" alt="Page ARP">
 
+**À l'écran** : l'ordre des notes, de gauche à droite, les plus aiguës en haut. Un trait pointillé sépare deux octaves.
+
 | Réglage | Ce qu'on entend |
 |---|---|
 | **MODE** | l'ordre des notes : montant, descendant, au hasard... |
@@ -166,6 +207,12 @@ baveux et les cris stridents.
 **SEQ** ouvre STEP, un 2e appui ouvre SEQ. **REC** enregistre ce que tu joues, **PLAY/STOP** lance la boucle.
 
 <img src="interface/img/16-step.png" width="240" alt="Page STEP"> <img src="interface/img/18-seq.png" width="240" alt="Page SEQ">
+
+**À l'écran, STEP** : 16 pas, une barre par note, placée à sa hauteur. Longue : la note est tenue ; épaisse : elle est accentuée ; pointillé : elle
+glisse. La colonne claire est le pas qui joue, le tiret en dessous le pas à régler.
+
+**À l'écran, SEQ** : les 64 pas de la boucle. Vif : une note commence ; plus sombre : elle est tenue ; blanc : le pas qui joue ; case vide : hors de la
+boucle.
 
 | Réglage | Ce qu'on entend |
 |---|---|

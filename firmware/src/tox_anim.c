@@ -1214,12 +1214,13 @@ static void an_invaders(void)
 
 /* ================================================================ une image */
 static uint16_t an_rgb(int32_t r, int32_t g, int32_t b) { return AN_SWAP((uint16_t)((r >> 3) << 11 | (g >> 2) << 5 | b >> 3)); }
-/* la rampe de couleurs (charte, § 1) : fond, violet sombre, violet secondaire, violet principal, rose, blanc. hue 1 : milieu plus bleu */
+/* la rampe de couleurs (charte, § 1) : fond, puis le violet principal, de plus en plus fort, rose, blanc.
+ * hue 1 : la lueur tire vers le violet secondaire ; les traits restent au principal */
 static void an_palette(uint32_t hue)
 {
-    static const uint8_t at[6] = {0, 50, 112, 172, 216, 255};
-    static const uint8_t c[2][6][3] = {{{8, 0, 8}, {50, 12, 84}, {138, 43, 226}, {203, 0, 245}, {224, 64, 251}, {255, 255, 255}},
-                                       {{8, 0, 8}, {42, 14, 90}, {104, 34, 214}, {150, 66, 236}, {206, 120, 251}, {255, 255, 255}}};
+    static const uint8_t at[6] = {0, 50, 104, 150, 220, 255};
+    static const uint8_t c[2][6][3] = {{{8, 0, 8}, {66, 0, 78}, {150, 0, 184}, {203, 0, 245}, {224, 64, 251}, {255, 255, 255}},
+                                       {{8, 0, 8}, {58, 8, 92}, {150, 24, 232}, {203, 0, 245}, {224, 64, 251}, {255, 255, 255}}};
     int32_t i, k = 0;
     for (i = 0; i < 256; i++) {
         int32_t f, n;

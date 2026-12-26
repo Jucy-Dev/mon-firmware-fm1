@@ -1,7 +1,8 @@
 # L'interface : boutons, potards et pages
 
 Interface du firmware pour le M-VAVE FM-1 : **34 algos** ([liste](../algos.md)) choisis avec le potard **ALGORITHM**, un accueil qui explique
-l'algo en cours, et des pages de réglages communes à tous. Ce que chaque réglage fait au son : [Comment ça marche](../comment-ca-marche.md).
+l'algo en cours, et des pages de réglages communes à tous. Ce que montre chaque écran et ce que chaque réglage fait au son :
+[Comment ça marche](../comment-ca-marche.md).
 
 <img src="img/machine.png" width="680" alt="La maquette : le FM-1 dessiné, avec ses 8 potards, ses 14 boutons, ses 27 touches et son écran">
 
@@ -48,7 +49,7 @@ OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1
 
 ## Démarrage
 
-<img src="img/demarrage.gif" width="300" alt="Des lignes plates se déchirent, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
+<img src="img/demarrage.gif" width="300" alt="Des traits montent jusqu'en haut de l'écran en se déchirant, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
 
 À l'allumage, une ligne s'ouvre en traits qui montent jusqu'en haut de l'écran et se déchirent, puis le nom se recale par tranches. L'animation dure 3,6 secondes, dont 2 pour lire le nom ; **n'importe quelle touche la passe**.
 
@@ -63,11 +64,11 @@ avant d'éteindre. Un son retouché, lui, revient à son preset.
 
 **Bouton HOME.** Il sert à **comprendre l'algo en cours d'un coup d'œil**.
 
-<img src="img/00-accueil.png" width="300" alt="Accueil de LOGIC : nom, tempo, NUMERIQUE, un vitrail de bits, l'explication, et en bas le preset 01 4 OPS et le suivant en petit"> <img src="img/01-accueil-nappe.png" width="300" alt="Accueil de LORENZ : le papillon chaotique et son explication"> <img src="img/02-accueil-metal.png" width="300" alt="Accueil de RESSORT : quand chaque hauteur sort du ressort, tour après tour">
+<img src="img/00-accueil.png" width="300" alt="Accueil de LOGIC : nom, tempo, FX, un vitrail de bits, l'explication, et en bas le preset 01 4 OPS et le suivant en petit"> <img src="img/01-accueil-nappe.png" width="300" alt="Accueil de LORENZ : le papillon chaotique et son explication"> <img src="img/02-accueil-metal.png" width="300" alt="Accueil de RESSORT : quand chaque hauteur sort du ressort, tour après tour">
 
 De haut en bas :
 - le **nom** de l'algo et le **tempo**, en grand ;
-- sa **famille** ; à droite, l'horloge USB ou TRS quand elle est choisie ;
+- sa **famille** (LEAD, NAPPE, METAL ou FX) ; à droite, l'horloge USB ou TRS quand elle est choisie ;
 - une **animation propre à l'algo**, sur toute la largeur. Elle montre l'image que le son évoque et bouge avec les notes : le feu de CROISEE, la
   harpe de KARPLUS, les pendules d'ADDITIF, l'oiseau de SYRINX qui écrit son chant, le papillon de LORENZ, la spirale sans fin de SPIRALE... ;
 - une **explication** en une ou deux phrases ;
@@ -77,9 +78,10 @@ L'animation n'est **que** sur l'accueil : les pages de réglages gardent leurs p
 
 ### Choisir un algo
 
-<img src="img/03-popup-algo.png" width="300" alt="Pop-up d'algo : NOISE, { 05 LOGIC }, WALSH, puis NUMERIQUE et la phrase Deux ondes mélangées bit à bit">
+<img src="img/03-popup-algo.png" width="300" alt="Pop-up d'algo : PHISEM, { 25 LOGIC }, POKEY, puis FX et la phrase Deux ondes mélangées bit à bit">
 
-Tourner **ALGORITHM** sur l'accueil change le son tout de suite. Le pop-up montre l'algo choisi, ses voisins, sa famille et **une phrase**. Il reste
+Tourner **ALGORITHM** sur l'accueil change le son tout de suite. Les algos se suivent par usage : les **leads**, les **nappes**, le **métal**, puis les
+**bruitages et FX**. Le pop-up montre l'algo choisi, ses voisins, sa famille et **une phrase**. Il reste
 2,2 s, le temps de lire.
 - Un **preset commun** suit d'un algo à l'autre : on compare. Sinon, l'algo prend son premier preset.
 
@@ -133,17 +135,17 @@ le mouvement (à fond, REL : au lâcher de la touche).
 <img src="img/08-filt.png" width="300" alt="Page FILT : courbe d'un passe-bas résonant, TYPE LP, ACCNT, ALGO">
 
 **CUTOFF**, **RESO**, **ENV** l'ouverture à chaque note, **DECAY** la refermeture ; SELECT : **TYPE** (LP acid, BP cri, HP, **OFF** : l'algo nu),
-**ACCNT** la part due à la force de frappe, **ALGO** la variante d'acid (WOW, GROWL, VOWEL, CRUSH, SING, PING, WAH, COMB).
+**ACCNT** la part due à la force de frappe, **ALGO** la variante d'acid (ACID, WOW, GROWL, VOWEL, CRUSH, SING, PING, WAH, COMB).
 
 ### ENV : l'enveloppe du volume
 
 <img src="img/09-env.png" width="300" alt="Page ENV : courbe ADSR">
 
-**ATTACK**, **DECAY**, **SUST.**, **REL.**.
+**ATTACK** l'attaque, **DECAY** la descente, **SUST.** (sustain) le niveau tenu, **REL.** (release) la traîne après le lâcher.
 
 ### LFO : le mouvement lent
 
-<img src="img/10-lfo.png" width="300" alt="Page LFO : une onde lente entre gauche et droite">
+<img src="img/10-lfo.png" width="300" alt="Page LFO : une onde lente, DEST PAN">
 
 **RATE**, **DEPTH**, **DEST** (PITCH, FILT, PAN pour gauche ↔ droite), **WAVE** (SIN, TRI, SAW, SQR, S&H).
 
@@ -187,7 +189,7 @@ UP+8, CONV, DIVG, PINKY, THUMB, WALK, CHORD), **RATE**, **OCT** 1 à 4, **GATE**
 
 ## Séquenceur
 
-Une boucle de notes sur une seule piste, enregistrée au clavier puis rejouée. 
+Une boucle de notes sur une seule piste, enregistrée au clavier puis rejouée.
 
 | Bouton | Effet |
 |---|---|
@@ -222,8 +224,8 @@ SELECT : **CLOCK**, qui donne le tempo.
 | **USB** | l'ordinateur, par le câble USB |
 | **TRS** | une machine branchée sur l'entrée MIDI TRS, une boîte à rythmes par exemple |
 
-En USB et TRS, le FM-1 suit aussi le départ et l'arrêt de l'autre machine. BPM affiche le tempo reçu et ne se règle plus à la main ; l'accueil écrit
-`USB 128 BPM`. Sans horloge, la lecture s'arrête et l'écran affiche `PAS D'HORLOGE USB` ou `PAS D'HORLOGE TRS`.
+En USB et TRS, le FM-1 suit aussi le départ et l'arrêt de l'autre machine. BPM affiche le tempo reçu et ne se règle plus à la main ; l'accueil l'affiche
+aussi, avec `USB` ou `TRS` dessous. Sans horloge, la lecture s'arrête et l'écran affiche `PAS D'HORLOGE USB` ou `PAS D'HORLOGE TRS`.
 
 ### Effacer la boucle, transposer
 

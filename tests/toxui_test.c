@@ -72,6 +72,22 @@ static void boot(void)
 static void test_algos(uint32_t from, uint32_t step)
 {
     char t[64];
+    uint64_t seen = 0;
+    for (i = 0; i < TOX_N; i++) {                       /* le potard : chaque algo une fois, les familles d'un bloc, et retour au départ */
+        uint32_t was = S.ti;
+        int32_t r = tox_rank(S.ti);
+        seen |= 1ull << S.ti;
+        turn(EN_ALGO, 1);
+        OK(S.ti == TOX_ORDER[(r + 1) % TOX_N], "ordre : %u apres %u", S.ti, was);
+        turn(EN_ALGO, -1);
+        OK(S.ti == was, "un cran en arriere : %u", S.ti);
+        turn(EN_ALGO, 1);
+    }
+    OK(seen == (1ull << TOX_N) - 1u && S.ti == 4, "un tour : tous les algos, retour au depart (%u)", S.ti);
+    for (i = 1, k = 1; i < TOX_N; i++)
+        k += !str_eq(TOX_ALGOS[TOX_ORDER[i]].fam, TOX_ALGOS[TOX_ORDER[i - 1]].fam);
+    OK(k == 4, "%u familles d'un bloc", k);
+    run(2400);
     for (i = from; i < TOX_N; i += step) {
         uint32_t c;
         while (S.ti != i)
@@ -325,14 +341,27 @@ static void test_ui(void)
         run(60);
         OK(!song.playing, "le START de l'autre entree est ignore");
         midi_enqueue(0xFu | 0xFAu << 8, k);
+        /* le tempo se mesure sur 6 impulsions (125 ms) et la simulation livre le MIDI par blocs de 2,9 ms : une mesure seule vaut 120 +- 3 selon
+         * le calage ; leur moyenne, elle, doit etre juste */
+        uint32_t sum = 0, cnt = 0, lo = 999, hi = 0;
         for (i = 0; i < 96; i++) {                      /* 4 temps : 24 impulsions de 20,83 ms par temps */
             midi_enqueue(0xFu | 0xF8u << 8, k);
             run(i % 6 ? 21 : 20);
+            if (i >= 12 && i % 6 == 3) {
+                uint32_t b = (uint32_t)song.g[G_BPM];
+                sum += b;
+                cnt++;
+                lo = b < lo ? b : lo;
+                hi = b > hi ? b : hi;
+            }
         }
-        OK(song.playing && song.g[G_BPM] >= 119 && song.g[G_BPM] <= 121, "horloge %u : %d BPM, joue %d", k, song.g[G_BPM], song.playing);
+        OK(song.playing && lo >= 117 && hi <= 123 && sum >= 119 * cnt && sum <= 121 * cnt, "horloge %u : %u a %u BPM, moyenne %.1f, joue %d", k, lo, hi,
+           (double)sum / cnt, song.playing);
+        printf("  horloge %u : %u a %u BPM, moyenne %.1f\n", k, lo, hi, (double)sum / cnt);
         OK(TT->seq_idx % 16u <= 1u || TT->seq_idx % 16u == 15u, "4 temps = 16 pas : %u", TT->seq_idx);
+        lo = (uint32_t)song.g[G_BPM];
         turn(EN_K1, 5);
-        OK(song.g[G_BPM] <= 121, "BPM ne se regle pas a la main");
+        OK((uint32_t)song.g[G_BPM] == lo, "BPM ne se regle pas a la main");
         run(1100);                                      /* plus rien n'arrive */
         OK(!song.playing && !clock_lost && S.pop == POP_MSG, "horloge perdue");
         shot("25-horloge-perdue");
