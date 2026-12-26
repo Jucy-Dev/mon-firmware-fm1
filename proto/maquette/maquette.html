@@ -79,7 +79,7 @@ const E = (l, n, names) => ({ l, n, f: v => typeof names === "function" ? names(
 /* RATIO de FM (16 rapports) et MASK de BITMASK (32) : un cran = une valeur, sinon l'arrondi la rend et le potard ne bouge pas */
 const RATIO = ["0.5", "1", "1.5", "2", "2.5", "3", "3.5", "4", "5", "6", "7", "8", "9", "11", "13", "1.41"], step1 = () => ({ FM: 8, BITMASK: 4 })[me().name] || 0;
 const PAGES = {
-  algo: { tab: "ALGO", k: () => [...pn.A.map((n, i) => E(me().pots[i], n, !i && step1() === 8 ? v => RATIO[v >> 3] : 0)), E("PITCH", "PITCH", semi)], x: () => [E("FINE", "FINE", v => semi(Math.trunc((v - 64) * 50 / 63))), E("SCOOP", "SCOOP")] },
+  algo: { tab: "ALGO", k: () => [...pn.A.map((n, i) => E(me().pots[i], n, !i && step1() === 8 ? v => RATIO[v >> 3] : 0)), E("PITCH", "PITCH", semi)], x: () => [E("SCOOP", "SCOOP")] },
   mod: { tab: "MOD", k: () => [E("TYPE", "MTYPE", N.mod), E("AMOUNT", "MAMT"), E("SPEED", "MSPEED"), E("SHAPE", "MSHAPE")], x: () => [E("DELAY", "MDELAY", v => v === 127 ? "REL" : String(v))] },
   mix: { tab: "MIX", k: () => [E("OSC", "OSC"), E("NOISE", "NOISE"), E("RING", "RING"), E("ROUGH", "ROUGH")], x: () => [] },
   filt: { tab: "FILT", k: () => [E("CUTOFF", "CUT"), E("RESO", "RESO"), E("ENV", "FENV"), E("DECAY", "FDEC")], x: () => [E("TYPE", "FTYPE", N.filt), E("ACCNT", "ACC"), E("ALGO", "VAR", N.vari)] },
@@ -97,7 +97,7 @@ const all = p => [...PAGES[p].k(), ...PAGES[p].x()];
 function go(p) { S.page = p; S.foc = 0; S.pop = null; }
 const cyc = (...L) => go(L[(L.indexOf(S.page) + 1) % L.length]);
 function turn(k, d) {
-  if (S.page === "home") go("algo"); const L = PAGES[S.page].k(), e = L[k]; if (!e) return; S.foc = k; S.pop = null; bump(e, d);
+  if (S.page === "home") go("algo"); const L = PAGES[S.page].k(), e = L[k]; if (!e) return; if (S.page !== "step") S.foc = k; S.pop = null; bump(e, d);
 }
 function bump(e, d) {
   const r = hi(e.n) - lo(e.n); set(e.n, get(e.n) + (e.n === pn.A[0] && step1() ? Math.sign(d) * step1() : r <= 40 ? Math.sign(d) : d));
@@ -117,7 +117,7 @@ const TAP = {
 };
 /* ================================================================ dessin au pixel, police Tiny5 en table */
 /* v1 = violet principal, il domine ; line, mid, off = le même, mélangé au fond (charte, § 1) */
-const cv = $("#lcd"), g = cv.getContext("2d"), C = { v1: "#CB00F5", rose: "#E040FB", dim: "#C1C0C0", line: "#600170", mid: "#7D0095", off: "#42014C", bg: "#080108", w: "#FFFFFF" };
+const cv = $("#lcd"), g = cv.getContext("2d"), C = { v1: "#CB00F5", v2: "#8A2BE2", rose: "#E040FB", dim: "#C1C0C0", line: "#600170", mid: "#7D0095", off: "#42014C", bg: "#080108", w: "#FFFFFF" };
 /* un dégradé, m 0..1 : part du violet secondaire, déjà au principal aux 3/8 */
 const grad = m => (m = m > .375 ? 1 : m / .375, "rgb(" + (138 + 65 * m | 0) + "," + (43 - 43 * m | 0) + "," + (226 + 19 * m | 0) + ")");
 const tw = (s, z = 8) => { let w = 0; for (const c of s) w += (D.font[c] || D.font["?"])[0]; return w * z / 8; };
@@ -128,13 +128,15 @@ const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math
 const poly = (Q, c) => { for (let i = 1; i < Q.length; i++) line(Q[i - 1][0], Q[i - 1][1], Q[i][0], Q[i][1], c); };
 const look = () => new Int32Array(mem.buffer, W.w_look(), 90), CO = 70;   /* CO : les 8 voix, note puis panoramique */
 /* la courbe du filtre : t LP, BP, HP ; c CUTOFF ; r RESO (0..1) ; 1,0 = u px au-dessus de `base` */
-function curve(t, c, r, x, base, w, u) { const Q = []; for (let i = 0; i <= w; i += 2) { const d = (i / w - c / 127) * 8, pk = r * 1.1 * Math.exp(-d * d * (3 + r * 14)), b = t === 0 ? 1 / (1 + Math.exp(d * 4)) : t === 2 ? 1 / (1 + Math.exp(-d * 4)) : Math.exp(-d * d * .9); Q.push([x + i, base - Math.min(1.25, b * .7 + pk * .55) * u]); } poly(Q, C.v1); }
+/* la trame entre une courbe et sa base, une colonne sur 4, dessinée avant le trait */
+const under = (Q, base) => { for (let i = 1; i < Q.length; i++) for (let [x0, y0] = Q[i - 1], [x1, y1] = Q[i], x = Math.ceil(x0 / 4) * 4; x < x1; x += 4) { const y = Math.floor(y0 + (y1 - y0) * (x - x0) / (x1 - x0)), h = Math.abs(base - y); if (h > 1) box(x, Math.min(y, base) + 1, 1, h - 1, C.v2); } };
+function curve(t, c, r, x, base, w, u) { const Q = []; for (let i = 0; i <= w; i += 2) { const d = (i / w - c / 127) * 8, pk = r * 1.1 * Math.exp(-d * d * (3 + r * 14)), b = t === 0 ? 1 / (1 + Math.exp(d * 4)) : t === 2 ? 1 / (1 + Math.exp(-d * 4)) : Math.exp(-d * d * .9); Q.push([x + i, base - Math.min(1.25, b * .7 + pk * .55) * u]); } under(Q, base + 1); poly(Q, C.v1); }
 /* l'animation de l'accueil : faite en C, le même fichier que le firmware (firmware/src/tox_anim.c) ; 30 images par seconde, arrêtée sous un pop-up */
 const AN = { t: 0, v: -1, img: null };
 function anim(y) {
   const now = performance.now();
   if (AN.v !== S.ti || (!S.pop && now - AN.t >= 30)) {
-    const p = new Uint16Array(mem.buffer, W.w_anim(S.ti, Math.min(100, now - AN.t)), 240 * 88), d = (AN.img = AN.img || g.createImageData(240, 88)).data;
+    const p = new Uint16Array(mem.buffer, W.w_anim(S.ti, Math.min(100, now - AN.t)), 240 * 100), d = (AN.img = AN.img || g.createImageData(240, 100)).data;
     for (let i = 0; i < p.length; i++) { const c = p[i], R = c >> 11, G = c >> 5 & 63, B = c & 31; d[i * 4] = R << 3 | R >> 2; d[i * 4 + 1] = G << 2 | G >> 4; d[i * 4 + 2] = B << 3 | B >> 2; d[i * 4 + 3] = 255; }
     AN.t = now; AN.v = S.ti;
   }
@@ -142,17 +144,17 @@ function anim(y) {
 }
 /* ================================================================ les écrans */
 const pname = i => { const x = me().list[i]; return x ? String(i + 1).padStart(2, "0") + " " + x[0] : ""; };
-/* de haut en bas : l'en-tête, le dessin sur toute la largeur (y 40 à 128), le texte centré dans la place qui reste, les presets (tox_draw.c) */
+/* de haut en bas : l'en-tête, le dessin sur toute la largeur (y 40 à 140), le texte centré dans la place qui reste, le preset (tox_draw.c) */
 function home() {
-  const a = me(), txt = wrap(a.text, 224, 16).slice(0, 4), y0 = 128 + Math.floor((74 - 10 - (txt.length - 1) * 17) / 2) + 10;
+  const a = me(), txt = wrap(a.text, 224, 16).slice(0, 4), y0 = 140 + Math.floor((74 - 10 - (txt.length - 1) * 17) / 2) + 10;
   text(a.name, 8, 21, 24, C.v1); text("BPM", 232, 21, 8, C.dim, 1); text(String(get("BPM")), 232 - tw("BPM") - 3, 21, 24, C.w, 1);
-  text(a.fam, 8, 36, 16, C.rose); if (clock) text(["", "USB", "TRS"][clock], 232, 36, 16, C.rose, 1);
+  text(a.fam, 8, 36, 16, C.v2); if (clock) text(["", "USB", "TRS"][clock], 232, 36, 16, C.rose, 1);
   anim(40);
   txt.forEach((l, i) => text(l, 8, y0 + i * 17, 16, C.w));
-  box(8, 203, 224, 1, C.v1);
-  /* le preset choisi, qui glisse à sa place, et le suivant en petit */
-  const i = S.tp, n = a.list.length, o = S.slide * 14, s = pname(i), w = tw(s, 16);
-  g.save(); g.beginPath(); g.rect(0, 205, 240, 35); g.clip(); text(s, 120, 220 + o, 16, C.w, .5); if (!o) { text("{", 112 - w / 2, 220, 16, C.v1, 1); text("}", 128 + w / 2, 220, 16, C.v1); if (n > 1) text(pname(mod(i + 1, n)), 120, 234, 8, C.v1, .5); } g.restore();
+  box(8, 215, 224, 1, C.v1);
+  /* le preset choisi, qui glisse à sa place */
+  const i = S.tp, o = S.slide * 14, s = pname(i), w = tw(s, 16);
+  g.save(); g.beginPath(); g.rect(0, 217, 240, 23); g.clip(); const n = s.indexOf(" ") + 1, x = 120 - (w >> 1); text(s.slice(0, n), x, 232 + o, 16, C.v2); text(s.slice(n), x + tw(s.slice(0, n), 16), 232 + o, 16, C.w); if (!o) { text("{", 112 - w / 2, 232, 16, C.v1, 1); text("}", 128 + w / 2, 232, 16, C.v1); } g.restore();
   S.slide *= .7; if (Math.abs(S.slide) < .08) S.slide = 0;
 }
 /* les 4 noms des potards, en 16 px sur une ligne : décalés un peu si le voisin est long */
@@ -175,26 +177,26 @@ const steps = () => { const b = new Int16Array(mem.buffer, W.w_steps(), 128); re
 function phrase(t) { const L = wrap(t, 224, 16); if (L.length < 3) L.forEach((l, i) => text(l, 8, 63 + i * 17, 16, C.w)); else wrap(t, 224).forEach((l, i) => text(l, 8, 60 + i * 11, 8, C.w)); }
 /* le haut de chaque page (x 8..232, y 22..98) : ce que le réglage fait au son */
 const TOP = {
-  algo() { const a = me(); text(a.name, 8, 44, 24, C.v1); text(a.fam, 232, 44, 16, C.rose, 1); phrase(a.phrase); },
-  mod() { const t = get("MTYPE"), a = get("MAMT") / 127, sp = get("MSPEED") / 127, sh = get("MSHAPE") / 127, f = u => { const c = v => sh < .5 ? v * v * (1 - 2 * sh) + v * 2 * sh : v * (2 - 2 * sh) + (1 - (1 - v) * (1 - v)) * (2 * sh - 1), w = u * (1 + sp * 7); return [0, c(Math.max(0, 1 - u * (.6 + sp * 5))), 1 - c(Math.max(0, 1 - u * (.6 + sp * 5))), (1 - Math.cos(w * 6.28)) / 2, ((Math.floor(w * 2) * 7919) % 13) / 13, 1 - c(Math.max(0, 1 - u * (.6 + sp * 5))), (1 - Math.cos(w * 3.14)) / 2][t] * a; }, Q = []; for (let i = 0; i <= 224; i += 2) Q.push([8 + i, 76 - f(i / 224) * 48]); box(8, 77, 224, 1, C.off); poly(Q, C.v1); },
+  algo() { const a = me(); text(a.name, 8, 44, 24, C.v1); text(a.fam, 232, 44, 16, C.v2, 1); phrase(a.phrase); },
+  mod() { const t = get("MTYPE"), a = get("MAMT") / 127, sp = get("MSPEED") / 127, sh = get("MSHAPE") / 127, f = u => { const c = v => sh < .5 ? v * v * (1 - 2 * sh) + v * 2 * sh : v * (2 - 2 * sh) + (1 - (1 - v) * (1 - v)) * (2 * sh - 1), w = u * (1 + sp * 7); return [0, c(Math.max(0, 1 - u * (.6 + sp * 5))), 1 - c(Math.max(0, 1 - u * (.6 + sp * 5))), (1 - Math.cos(w * 6.28)) / 2, ((Math.floor(w * 2) * 7919) % 13) / 13, 1 - c(Math.max(0, 1 - u * (.6 + sp * 5))), (1 - Math.cos(w * 3.14)) / 2][t] * a; }, Q = []; for (let i = 0; i <= 224; i += 2) Q.push([8 + i, 76 - f(i / 224) * 48]); box(8, 77, 224, 1, C.off); under(Q, 77); poly(Q, C.v1); },
   mix() { [["OSC", "OSC"], ["NOISE", "NOISE"], ["RING", "RING"], ["ROUGH", "ROUGH"]].forEach(([l, n], i) => { const y = 26 + i * 15, v = get(n) / 127; text(l, 8, y + 9, 16, C.w); box(64, y, 168, 8, C.off); for (let k = 0; k < 168 * v; k += 4) { const m = k / 168; box(64 + k, y, 3, 8, grad(m)); } }); },
   filt() { const t = get("FTYPE"); if (t === 3) { text("SANS FILTRE", 120, 50, 16, C.dim, .5); box(8, 60, 224, 1, C.v1); return; } box(8, 77, 224, 1, C.off); curve(t, get("CUT"), get("RESO") / 127, 8, 76, 224, 40); },
-  env() { const q = n => 6 + get(n) / 127 * 48, a = q("ATK"), d = q("DEC"), r = q("REL"), s = 80 - get("SUS") / 127 * 52, x = 8 + a, y = x + d, z = Math.max(y + 10, 226 - r); poly([[8, 80], [x, 26], [y, s], [z, s], [Math.min(232, z + r), 80]], C.v1); for (const [X, Y] of [[x, 26], [y, s], [z, s]]) box(X - 2, Y - 2, 5, 5, C.w); box(8, 81, 224, 1, C.off); },
-  lfo() { const w = get("LWAVE"), dp = get("LDEPTH") / 127, n = 1 + get("LRATE") / 127 * 7, Q = [], t = performance.now() / 1000; for (let i = 0; i <= 224; i += 2) { const u = i / 224 * n + t * .3, p = u % 1, v = [Math.sin(p * 6.28), 1 - 4 * Math.abs(p - .5), 1 - 2 * p, p < .5 ? 1 : -1, (((Math.floor(u) * 7919) % 17) / 8.5) - 1][w]; Q.push([8 + i, 60 - v * dp * 32]); } box(8, 60, 224, 1, C.off); poly(Q, C.v1); },
-  fx() { ["DRIVE", "CRUSH", "DELAY", "REVERB"].forEach((n, i) => { const x = 8 + i * 58, v = get(n), on = v > 0; box(x, 34, 50, 36, on ? C.v1 : C.line); box(x + 1, 35, 48, 34, C.bg); if (on) box(x + 1, 69 - v / 127 * 33, 48, v / 127 * 33, C.off); text(n, x + 25, 55, 8, on ? C.w : C.dim, .5); if (i < 3) box(x + 51, 51, 6, 2, C.mid); }); },
-  slice() { const p = SL[get("SLPAT") - 1], on = get("SLMODE"); for (let i = 0; i < 16; i++) p >> i & 1 ? box(9 + i * 14, 30, 11, 44, on ? C.v1 : C.mid) : box(9 + i * 14, 63, 11, 11, C.off); if (!on) text("OFF", 232, 92, 16, C.dim, 1); },
-  prst() { const x = me().list[S.tp], s = get("SPREAD") / 127, v = look(); text(x[0], 8, 44, 24, C.w); text("L", 6, 83, 16, C.dim); text("R", 234, 83, 16, C.dim, 1); box(20, 78, 200, 1, C.off); for (let i = 0; i < 8; i++) { const on = v[CO + i * 2]; box(120 + (i & 1 ? 1 : -1) * s * 96 - 2 + (i >> 1) * 2 - 3, 74 - (i >> 1) * 3, 5, 5, on ? C.w : get("VMODE") || !i ? C.v1 : C.off); } },
-  arp() { const m = get("AMODE"), o = get("AOCT"), seq = [0, 1, 2, 3], n = 4 * o, gt = get("AGATE") / 100; if (!m) { text("OFF", 120, 56, 16, C.dim, .5); return; } for (let i = 0; i < 16; i++) { const sp = 2 * n - 2, k = m === 2 ? n - 1 - i % n : m === 3 ? (i % sp < n ? i % sp : sp - i % sp) : m === 7 ? n - 1 - (i % sp < n ? i % sp : sp - i % sp) : m === 4 || m === 13 ? (i * 7 + 3) % n : m === 6 ? 0 : i % n; box(8 + i * 14, 74 - k * 46 / n, 12 * gt + 1, 4, C.v1); } for (let i = 1; i < o; i++) for (let x = 8; x < 232; x += 6) box(x, 76 - i * 46 / o, 2, 1, C.mid); },
-  step() { const st = steps(), len = 8 << get("LEN"), cs = get("STEP"), b = Math.floor((ps() >= 0 ? ps() : cs) / 16) * 16, now = ps(), ns = st.filter(s => s.n >= 0).map(s => s.n), lo = Math.min(...ns, 60), hi = Math.max(...ns, lo + 12), Y = n => 86 - (n - lo) / (hi - lo) * 54; for (let i = 0; i < 16; i++) { const k = b + i, x = 8 + i * 14; if (k === now) box(x, 28, 13, 62, C.off); if (!(i & 3)) { box(x, 28, 1, 62, C.line); } if (k >= len) box(x + 3, 58, 7, 1, C.off); } st.forEach((s, k) => { if (s.n < 0 || k < b || k >= b + 16) return; const x = 8 + (k - b) * 14, h = s.f & 1 ? 7 : 4, on = now >= k && now < k + s.l; box(x + 1, Y(s.n) - h / 2, Math.min(s.l, 16 - (k - b)) * 14 - 3, h, on ? C.w : C.v1); if (s.f & 2) for (let i = 0; i < 4; i++) box(x + s.l * 14 + i * 3 - 2, Y(s.n), 1, 2, C.dim); }); if (cs >= b && cs < b + 16) box(8 + (cs - b) * 14, 92, 12, 3, C.v1); for (let i = 0; i < 4; i++) box(118 + i * 11, 6, 8, 4, i * 16 >= len ? C.off : i * 16 === b ? C.v1 : C.mid); },
-  seq() { const st = steps(), len = 8 << get("LEN"), now = ps(), f = new Array(64).fill(0); st.forEach((s, k) => { if (s.n >= 0) { f[k] = 1; for (let i = 1; i < s.l && k + i < 64; i++) f[k + i] = f[k + i] || 2; } }); for (let i = 0; i < 64; i++) { const x = 9 + (i & 15) * 14, y = 23 + (i >> 4) * 17; if (i >= len) { box(x, y, 11, 13, C.off); box(x + 1, y + 1, 9, 11, C.bg); } else box(x, y, 11, 13, i === now ? C.w : f[i] === 1 ? C.v1 : f[i] ? C.mid : C.off); } },
+  env() { const q = n => 6 + get(n) / 127 * 48, a = q("ATK"), d = q("DEC"), r = q("REL"), s = 80 - get("SUS") / 127 * 52, x = 8 + a, y = x + d, z = Math.max(y + 10, 226 - r), Q = [[8, 80], [x, 26], [y, s], [z, s], [Math.min(232, z + r), 80]]; under(Q, 81); poly(Q, C.v1); for (const [X, Y] of [[x, 26], [y, s], [z, s]]) box(X - 2, Y - 2, 5, 5, C.w); box(8, 81, 224, 1, C.off); },
+  lfo() { const w = get("LWAVE"), dp = get("LDEPTH") / 127, n = 1 + get("LRATE") / 127 * 7, Q = [], t = performance.now() / 1000; for (let i = 0; i <= 224; i += 2) { const u = i / 224 * n + t * .3, p = u % 1, v = [Math.sin(p * 6.28), 1 - 4 * Math.abs(p - .5), 1 - 2 * p, p < .5 ? 1 : -1, (((Math.floor(u) * 7919) % 17) / 8.5) - 1][w]; Q.push([8 + i, 60 - v * dp * 32]); } box(8, 60, 224, 1, C.off); under(Q, 60); poly(Q, C.v1); },
+  fx() { ["DRIVE", "CRUSH", "DELAY", "REVERB"].forEach((n, i) => { const x = 8 + i * 58, v = get(n), on = v > 0; box(x, 34, 50, 36, on ? C.v1 : C.line); box(x + 1, 35, 48, 34, C.bg); if (on) box(x + 1, 69 - v / 127 * 33, 48, v / 127 * 33, C.v2); text(n, x + 25, 55, 8, on ? C.w : C.dim, .5); if (i < 3) box(x + 51, 51, 6, 2, C.mid); }); },
+  slice() { const p = SL[get("SLPAT") - 1], on = get("SLMODE"); for (let i = 0; i < 16; i++) p >> i & 1 ? box(9 + i * 14, 30, 11, 44, on ? C.v1 : C.mid) : box(9 + i * 14, 63, 11, 11, on ? C.v2 : C.off); if (!on) text("OFF", 232, 92, 16, C.dim, 1); },
+  prst() { const x = me().list[S.tp], s = get("SPREAD") / 127, v = look(); text(x[0], 8, 44, 24, C.w); text("L", 6, 83, 16, C.v2); text("R", 234, 83, 16, C.v2, 1); box(20, 78, 200, 1, C.v2); for (let i = 0; i < 8; i++) { const on = v[CO + i * 2]; box(120 + (i & 1 ? 1 : -1) * s * 96 - 2 + (i >> 1) * 2 - 3, 74 - (i >> 1) * 3, 5, 5, on ? C.w : get("VMODE") || !i ? C.v1 : C.off); } },
+  arp() { const m = get("AMODE"), o = get("AOCT"), seq = [0, 1, 2, 3], n = 4 * o, gt = get("AGATE") / 100; if (!m) { text("OFF", 120, 56, 16, C.dim, .5); return; } for (let i = 0; i < 16; i++) { const sp = 2 * n - 2, k = m === 2 ? n - 1 - i % n : m === 3 ? (i % sp < n ? i % sp : sp - i % sp) : m === 7 ? n - 1 - (i % sp < n ? i % sp : sp - i % sp) : m === 4 || m === 13 ? (i * 7 + 3) % n : m === 6 ? 0 : i % n; box(8 + i * 14, 74 - k * 46 / n, 12 * gt + 1, 4, C.v1); } for (let i = 1; i < o; i++) for (let x = 8; x < 232; x += 6) box(x, 76 - i * 46 / o, 2, 1, C.v2); },
+  step() { const st = steps(), len = 8 << get("LEN"), cs = get("STEP"), b = Math.floor((ps() >= 0 ? ps() : cs) / 16) * 16, now = ps(), ns = st.filter(s => s.n >= 0).map(s => s.n), lo = Math.min(...ns, 60), hi = Math.max(...ns, lo + 12), Y = n => 86 - (n - lo) / (hi - lo) * 54; for (let i = 0; i < 16; i++) { const k = b + i, x = 8 + i * 14; if (k === now) box(x, 28, 13, 62, C.off); if (!(i & 3)) { box(x, 28, 1, 62, C.line); } if (k >= len) box(x + 3, 58, 7, 1, C.off); } st.forEach((s, k) => { if (s.n < 0 || k < b || k >= b + 16) return; const x = 8 + (k - b) * 14, h = s.f & 1 ? 7 : 4, on = now >= k && now < k + s.l; box(x + 1, Y(s.n) - h / 2, Math.min(s.l, 16 - (k - b)) * 14 - 3, h, on ? C.w : C.v2); if (!on) box(x + 1, Y(s.n) - h / 2, 11, h, C.v1); if (s.f & 2) for (let i = 0; i < 4; i++) box(x + s.l * 14 + i * 3 - 2, Y(s.n), 1, 2, C.dim); }); if (cs >= b && cs < b + 16) box(8 + (cs - b) * 14, 92, 12, 3, C.v1); for (let i = 0; i < 4; i++) box(118 + i * 11, 6, 8, 4, i * 16 >= len ? C.off : i * 16 === b ? C.v1 : C.v2); },
+  seq() { const st = steps(), len = 8 << get("LEN"), now = ps(), f = new Array(64).fill(0); st.forEach((s, k) => { if (s.n >= 0) { f[k] = 1; for (let i = 1; i < s.l && k + i < 64; i++) f[k + i] = f[k + i] || 2; } }); for (let i = 0; i < 64; i++) { const x = 9 + (i & 15) * 14, y = 23 + (i >> 4) * 17; if (i >= len) { box(x, y, 11, 13, C.off); box(x + 1, y + 1, 9, 11, C.bg); } else box(x, y, 11, 13, i === now ? C.w : f[i] === 1 ? C.v1 : f[i] ? C.v2 : C.off); } },
 };
 const ps = () => look()[2];
 function state() { const rec = get("REC"), pl = playing(), s = rec ? "REC" : pl ? "PLAY" : "STOP", c = rec || pl ? C.v1 : C.line; if (rec && (performance.now() / 250 & 1)) return; box(190, 2, 42, 12, c); box(191, 3, 40, 10, C.bg); if (rec) box(194, 6, 5, 5, c); else if (pl) { for (let i = 0; i < 4; i++) box(195 + i, 5 + i, 1, 7 - i * 2, c); } else box(195, 6, 5, 5, C.dim); text(s, 203, 11, 8, rec || pl ? C.w : C.dim); }
 function page() {
   const p = PAGES[S.page], G = GROUP[p.grp] || SOUND, L = p.k(), X = p.x(); let x = 8;
-  G.forEach(t => { const on = t === S.page || (t === "fx" && S.page === "slice"), l = t === "fx" && S.page === "slice" ? "SLICE" : PAGES[t].tab; const z = on || p.grp ? 16 : 8; text(l, x, 13, z, on ? C.w : C.v1); if (on) box(x, 16, tw(l, z) - 2, 1, C.rose); x += tw(l, z) + (p.grp ? 12 : 8); }); if (p.grp) state();
+  G.forEach(t => { const on = t === S.page || (t === "fx" && S.page === "slice"), l = t === "fx" && S.page === "slice" ? "SLICE" : PAGES[t].tab; const z = on || p.grp ? 16 : 8; text(l, x, 13, z, on ? C.w : C.v2); if (on) box(x, 16, tw(l, z) - 2, 1, C.rose); x += tw(l, z) + (p.grp ? 12 : 8); }); if (p.grp) state();
   TOP[S.page]();
-  X.forEach((e, i) => { const on = S.foc === 4 + i, xx = 8 + i * 76; text(e.l, xx, 98, 8, on ? C.rose : C.v1); if (on) box(xx, 101, tw(e.l), 1, C.rose); text(e.f(get(e.n)), xx + tw(e.l) + 5, 99, 16, C.w); });
+  X.forEach((e, i) => { const on = S.foc === 4 + i, xx = 8 + i * 76; text(e.l, xx, 98, 8, on ? C.rose : C.v2); if (on) box(xx, 101, tw(e.l), 1, C.rose); text(e.f(get(e.n)), xx + tw(e.l) + 5, 99, 16, C.w); });
   labels(L); L.forEach((e, k) => pot(k, e, S.foc === k));
   box(0, 208, 240, 1, C.v1); const i = S.tp, n = String(i + 1).padStart(2, "0"); text(n, 8, 229, 16, C.v1); text(me().list[i][0], 14 + tw(n, 16), 229, 16, C.w); text(me().name, 232, 229, 16, C.rose, 1);
 }

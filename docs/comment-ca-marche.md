@@ -37,7 +37,7 @@ baveux et les cris stridents.
 <img src="interface/img/00-accueil.png" width="240" alt="Accueil de l'algo LOGIC">
 
 **À l'écran** : le nom de l'algo, sa famille et le tempo ; une animation qui bouge avec les notes ; l'explication de l'algo ; le preset en cours entre
-accolades et, en petit, le suivant.
+accolades.
 
 | Potard | Ce qu'il fait |
 |---|---|
@@ -50,13 +50,12 @@ accolades et, en petit, le suivant.
 
 <img src="interface/img/05-algo.png" width="240" alt="Page ALGO">
 
-**À l'écran** : le nom de l'algo, sa famille et une phrase qui le résume. FINE et SCOOP sont sur la ligne au-dessus des potards.
+**À l'écran** : le nom de l'algo, sa famille et une phrase qui le résume. SCOOP est sur la ligne au-dessus des potards.
 
 | Réglage | Ce qu'on entend |
 |---|---|
 | **KNOB 1 à 3** | les réglages de l'algo ; leur nom change avec lui ([la liste](algos.md)) |
 | **PITCH** | plus grave ou plus aigu, jusqu'à 2 octaves |
-| **FINE** | désaccorde très légèrement |
 | **SCOOP** | la note part d'en bas et glisse à sa place : un petit « wou » à l'attaque |
 
 ## MOD : la note qui bouge
@@ -96,7 +95,7 @@ accolades et, en petit, le suivant.
 
 <img src="interface/img/08-filt.png" width="240" alt="Page FILT">
 
-**À l'écran** : la courbe du filtre, des graves à gauche aux aigus à droite. Sous la ligne, le son est coupé ; la bosse, c'est RESO.
+**À l'écran** : la courbe du filtre, des graves à gauche aux aigus à droite. La partie rayée est ce que le filtre laisse passer ; la bosse, c'est RESO.
 
 | Réglage | Ce qu'on entend |
 |---|---|
@@ -208,15 +207,15 @@ accolades et, en petit, le suivant.
 
 <img src="interface/img/16-step.png" width="240" alt="Page STEP"> <img src="interface/img/18-seq.png" width="240" alt="Page SEQ">
 
-**À l'écran, STEP** : 16 pas, une barre par note, placée à sa hauteur. Longue : la note est tenue ; épaisse : elle est accentuée ; pointillé : elle
-glisse. La colonne claire est le pas qui joue, le tiret en dessous le pas à régler.
+**À l'écran, STEP** : 16 pas, une barre par note, placée à sa hauteur. Longue, et plus sombre après le premier pas : la note est
+tenue ; épaisse : elle est accentuée ; pointillé : elle glisse. La colonne claire est le pas qui joue, le tiret en dessous le pas à régler.
 
 **À l'écran, SEQ** : les 64 pas de la boucle. Vif : une note commence ; plus sombre : elle est tenue ; blanc : le pas qui joue ; case vide : hors de la
 boucle.
 
 | Réglage | Ce qu'on entend |
 |---|---|
-| **STEP**, **NOTE**, **LONG** | le pas à régler, sa note, sa durée |
+| **STEP**, **NOTE**, **LONG** | le pas à régler (potard 1 ou ALGORITHM), sa note, sa durée |
 | **FLAG** | ACC joue la note plus fort, SLD la fait glisser vers la suivante |
 | **BPM** | le tempo, de 40 à 240 |
 | **LEN** | la longueur de la boucle : 8, 16, 32 ou 64 pas |

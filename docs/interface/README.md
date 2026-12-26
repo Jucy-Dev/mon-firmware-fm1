@@ -64,7 +64,7 @@ avant d'éteindre. Un son retouché, lui, revient à son preset.
 
 **Bouton HOME.** Il sert à **comprendre l'algo en cours d'un coup d'œil**.
 
-<img src="img/00-accueil.png" width="300" alt="Accueil de LOGIC : nom, tempo, FX, un vitrail de bits, l'explication, et en bas le preset 01 4 OPS et le suivant en petit"> <img src="img/01-accueil-nappe.png" width="300" alt="Accueil de LORENZ : le papillon chaotique et son explication"> <img src="img/02-accueil-metal.png" width="300" alt="Accueil de RESSORT : quand chaque hauteur sort du ressort, tour après tour">
+<img src="img/00-accueil.png" width="300" alt="Accueil de LOGIC : nom, tempo, FX, un vitrail de bits, l'explication, et en bas le preset 01 4 OPS"> <img src="img/01-accueil-nappe.png" width="300" alt="Accueil de LORENZ : le papillon chaotique et son explication"> <img src="img/02-accueil-metal.png" width="300" alt="Accueil de RESSORT : quand chaque hauteur sort du ressort, tour après tour">
 
 De haut en bas :
 - le **nom** de l'algo et le **tempo**, en grand ;
@@ -72,13 +72,13 @@ De haut en bas :
 - une **animation propre à l'algo**, sur toute la largeur. Elle montre l'image que le son évoque et bouge avec les notes : le feu de CROISEE, la
   harpe de KARPLUS, les pendules d'ADDITIF, l'oiseau de SYRINX qui écrit son chant, le papillon de LORENZ, la spirale sans fin de SPIRALE... ;
 - une **explication** en une ou deux phrases ;
-- tout en bas, le preset choisi entre accolades et, en plus petit, le suivant.
+- tout en bas, le preset choisi entre accolades, son numéro en violet.
 
 L'animation n'est **que** sur l'accueil : les pages de réglages gardent leurs propres dessins.
 
 ### Choisir un algo
 
-<img src="img/03-popup-algo.png" width="300" alt="Pop-up d'algo : PHISEM, { 25 LOGIC }, POKEY, puis FX et la phrase Deux ondes mélangées bit à bit">
+<img src="img/03-popup-algo.png" width="300" alt="Pop-up d'algo : PHISEM, { 25 LOGIC }, POKEY, puis FX et la phrase Du métal sale de vieille console">
 
 Tourner **ALGORITHM** sur l'accueil change le son tout de suite. Les algos se suivent par usage : les **leads**, les **nappes**, le **métal**, puis les
 **bruitages et FX**. Le pop-up montre l'algo choisi, ses voisins, sa famille et **une phrase**. Il reste
@@ -97,19 +97,19 @@ derrière.
 ## Les pages de réglages
 
 En haut, les onglets : la page ouverte est en blanc, soulignée en rose. En bas : le preset et l'algo. Les réglages en une
-ligne au-dessus des potards (FINE, TYPE, DELAY...) se choisissent avec SELECT et se changent avec ALGORITHM.
+ligne au-dessus des potards (SCOOP, TYPE, DELAY...) se choisissent avec SELECT et se changent avec ALGORITHM.
 
 ### ALGO : les réglages de l'algo
 
 **SEL**, 1er appui. La seule page qui **change avec l'algo** : ses trois premiers potards portent les noms de ses réglages.
 
-<img src="img/05-algo.png" width="300" alt="Page ALGO de LOGIC : RAPPORT, OPERAT., BITS, PITCH, et FINE, SCOOP au-dessus">
+<img src="img/05-algo.png" width="300" alt="Page ALGO de LOGIC : RAPPORT, OPERAT., BITS, PITCH, et SCOOP au-dessus">
 
 | Réglage | Sens |
 |---|---|
 | KNOB 1 à 3 | les 3 réglages de l'algo ([liste](../algos.md)) |
 | KNOB 4 | **PITCH** : hauteur, ±24 demi-tons |
-| SELECT | **FINE** : accord fin, ±50 centièmes ; **SCOOP** : la note part plus bas et remonte |
+| SELECT | **SCOOP** : la note part plus bas et remonte |
 
 ### MOD : le mouvement de la hauteur
 
@@ -204,8 +204,9 @@ Les LED des touches s'allument quand leur note sonne.
 
 <img src="img/16-step.png" width="300" alt="Page STEP en lecture : une barre par note, le pas joué en clair, un tiret sous le pas 3"> <img src="img/17-step-rec.png" width="300" alt="Page STEP à l'arrêt : le tiret sous le pas 8">
 
-Une grille de 16 pas (64 au plus, sur 4 pages). Barre longue = note tenue ; barre épaisse = accent ; pointillé = slide ; colonne claire = le pas
+Une grille de 16 pas (64 au plus, sur 4 pages). Barre longue, plus sombre après le premier pas = note tenue ; barre épaisse = accent ; pointillé = slide ; colonne claire = le pas
 qui joue ; tiret violet = le pas qu'on règle ou qu'on enregistre. **STEP** le pas, **NOTE**, **LONG** la durée en pas, **FLAG** (NONE, ACC, SLD, A+S).
+**ALGORITHM** passe d'un pas à l'autre, même après avoir réglé une note avec les potards.
 
 ### SEQ : les réglages de la boucle
 

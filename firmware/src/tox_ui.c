@@ -140,12 +140,12 @@ static tox_pr_t tox_pr;                                 /* le preset en cours */
 
 /* ================================================================ les réglages */
 enum {
-    X_A, X_B, X_C, X_PITCH, X_FINE, X_SCOOP, X_MTYPE, X_MAMT, X_MSPEED, X_MSHAPE, X_MDELAY, X_OSC, X_NOISE, X_RING, X_ROUGH,
+    X_A, X_B, X_C, X_PITCH, X_SCOOP, X_MTYPE, X_MAMT, X_MSPEED, X_MSHAPE, X_MDELAY, X_OSC, X_NOISE, X_RING, X_ROUGH,
     X_CUT, X_RESO, X_FENV, X_FDEC, X_FTYPE, X_ACC, X_VAR, X_ATK, X_DEC, X_SUS, X_REL, X_LRATE, X_LDEPTH, X_LDEST, X_LWAVE,
     X_DRIVE, X_CRUSH, X_DELAY, X_REVERB, X_SLMODE, X_SLPAT, X_SLRATE, X_SLDEPTH, X_VOLUME, X_VMODE, X_SPREAD, X_TAG,
     X_BPM, X_LEN, X_SWING, X_GATE, X_CLOCK, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_STEP, X_SNOTE, X_SLONG, X_SFLAG, X_N
 };
-enum { F_NUM, F_SGN, F_PC, F_FINE, F_REL, F_VPOLY, F_LENS, F_STEPN, F_NOTES };   /* comment une valeur s'écrit */
+enum { F_NUM, F_SGN, F_PC, F_REL, F_VPOLY, F_LENS, F_STEPN, F_NOTES };   /* comment une valeur s'écrit */
 static const char *const N_TLDEST[] = {"PITCH", "FILT", "PAN"};
 static const char *const N_TVMODE[] = {"MONO", "POLY"};
 static const char *const N_TARATE[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T"};
@@ -155,8 +155,7 @@ static const char *const N_TFLAG[] = {"NONE", "ACC", "SLD", "A+S"};
 #define NM(n) n, 0, NELEM(n) - 1
 static const struct { const char *label, *const *names; int16_t lo, hi; uint16_t at; uint8_t fmt; } TX[X_N] = {
     [X_A] = {"A", 0, 0, 127, TV_SPEC, 0}, [X_B] = {"B", 0, 0, 127, TV_SPEC, 0}, [X_C] = {"C", 0, 0, 127, TV_SPEC, 0},
-    [X_PITCH] = {"PITCH", 0, -24, 24, TV_SPEC, F_SGN}, [X_FINE] = {"FINE", 0, 0, 127, TV_PATCH(fine), F_FINE},
-    [X_SCOOP] = {"SCOOP", 0, 0, 127, P_E4, 0},
+    [X_PITCH] = {"PITCH", 0, -24, 24, TV_SPEC, F_SGN}, [X_SCOOP] = {"SCOOP", 0, 0, 127, P_E4, 0},
     [X_MTYPE] = {"TYPE", NM(N_SFX_MOD), TV_PATCH(mod_type), 0}, [X_MAMT] = {"AMOUNT", 0, 0, 127, P_E6, 0},
     [X_MSPEED] = {"SPEED", 0, 0, 127, P_E7, 0}, [X_MSHAPE] = {"SHAPE", 0, 0, 127, TV_PATCH(mod_shape), 0},
     [X_MDELAY] = {"DELAY", 0, 0, 127, TV_PATCH(mod_delay), F_REL},
@@ -189,7 +188,7 @@ static const struct { const char *label, *const *names; int16_t lo, hi; uint16_t
 #define NOX {X_N, X_N, X_N}
 static const struct { const char *tab; uint8_t grp, btn, k[4], x[3]; } TPG[PG_N] = {
     [PG_HOME] = {"", 0, B_HOME, {X_N, X_N, X_N, X_N}, NOX},
-    [PG_ALGO] = {"ALGO", 0, B_SCL, {X_A, X_B, X_C, X_PITCH}, {X_FINE, X_SCOOP, X_N}},
+    [PG_ALGO] = {"ALGO", 0, B_SCL, {X_A, X_B, X_C, X_PITCH}, {X_SCOOP, X_N, X_N}},
     [PG_MOD] = {"MOD", 0, B_SCL, {X_MTYPE, X_MAMT, X_MSPEED, X_MSHAPE}, {X_MDELAY, X_N, X_N}},
     [PG_MIX] = {"MIX", 0, B_EDIT, {X_OSC, X_NOISE, X_RING, X_ROUGH}, NOX},
     [PG_FILT] = {"FILT", 0, B_EDIT, {X_CUT, X_RESO, X_FENV, X_FDEC}, {X_FTYPE, X_ACC, X_VAR}},
@@ -688,7 +687,8 @@ static void tox_turn(uint32_t k, int32_t d)
 {
     if (S.page == PG_HOME)
         tox_go(PG_ALGO);
-    S.foc = (uint8_t)k;
+    if (S.page != PG_STEP)                              /* STEP : changer la note ne prend pas ALGORITHM, qui continue de choisir le pas */
+        S.foc = (uint8_t)k;
     S.pop = POP_NONE;
     tox_bump(tox_item(S.page, k), d);
 }
@@ -843,7 +843,7 @@ static void tox_input(void)
         if (!(down >> B_REC & 1u) || (S.clr_ms == 1000u ? !(down >> B_PLAY & 1u) : notes != 0u)) {
             S.clr_t = 0;
             S.pop = POP_NONE;
-        } else if (now - S.clr_t >= S.clr_ms) {
+        } else if ((int32_t)(now - S.clr_t) >= (int32_t)S.clr_ms) {    /* (signé : now | 1 peut être 1 ms en avance) */
             S.clr_t = 0;
             tox_clear();
             tox_msg("CLEAR", 1000);

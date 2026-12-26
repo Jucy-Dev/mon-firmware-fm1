@@ -159,6 +159,31 @@ static void test_ui(void)
     }
     tox_load();
 
+    /* STEP : regler la note, la duree ou le FLAG d'un pas ne prend pas ALGORITHM, qui continue de choisir le pas ; SELECT garde son role */
+    tap(B_SEQ);
+    if (S.page != PG_STEP)
+        tap(B_SEQ);
+    S.cur = 0;
+    turn(EN_ALGO, 3);
+    OK(S.page == PG_STEP && S.cur == 3, "STEP : ALGORITHM va au pas %d", S.cur + 1);
+    for (k = 1; k < 4u; k++) {
+        int32_t note;
+        turn(EN_K1 + k, 2);
+        note = tox_get(X_SNOTE);
+        turn(EN_ALGO, 1);
+        OK(S.cur == (int32_t)(3 + k), "STEP : apres le potard %u, ALGORITHM va au pas %d", k + 1, S.cur + 1);
+        turn(EN_ALGO, -1);
+        OK(tox_get(X_SNOTE) == note, "STEP : ALGORITHM n'a pas change la note");
+        turn(EN_K1, 1);
+    }
+    k = (uint32_t)S.cur;
+    turn(EN_SELECT, 1);
+    turn(EN_ALGO, 1);
+    OK(S.foc == 1 && S.cur == (int32_t)k, "STEP : SELECT donne NOTE a ALGORITHM");
+    tox_go(PG_HOME);
+    S.edited = 0;                                       /* (la suite part de la boucle de demonstration) */
+    tox_load();
+
     /* ARP n'a plus qu'une page ; les pistes 2 a 4 se taisent ; STOP ne laisse aucune note */
     tap(B_ARP);
     tap(B_ARP);
@@ -180,6 +205,17 @@ static void test_ui(void)
     for (i = 0, k = 0; i < NVOICE; i++)
         k += TT->v[i].gate;
     OK(!k, "aucune note tenue apres STOP");
+
+    /* REC + PLAY relaches trop tot : rien n'est efface, que l'appui tombe sur une milliseconde paire ou impaire */
+    for (i = 0; i < 8; i++) {
+        run(101);
+        web_buttons(1u << B_REC | 1u << B_PLAY);
+        run(300);
+        OK(!S.edited && S.clr_t, "CLEAR trop tot, essai %u", i);
+        web_buttons(0);
+        run(100);
+        OK(!S.edited && !song.rec && !song.playing, "CLEAR annule, essai %u", i);
+    }
 
     /* REC a l'arret : les notes vont dans les pas */
     web_buttons(1u << B_REC | 1u << B_PLAY);

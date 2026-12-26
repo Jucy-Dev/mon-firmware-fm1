@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Julien Salies */
-/* Les animations de l'accueil : une scène par algo, sur 240 x 88 px. Le MÊME fichier sert au firmware (inclus par tox_draw.c) et à la maquette
+/* Les animations de l'accueil : une scène par algo, sur 240 x 100 px. Le MÊME fichier sert au firmware (inclus par tox_draw.c) et à la maquette
  * (inclus par proto/maquette/web.c) : une animation ne s'écrit qu'une fois.
  *
  * Une scène montre l'image que le son évoque (un ressort, un feu, un oiseau), pas un graphique. Elle suit ce qu'on entend :
@@ -18,7 +18,7 @@
  *
  * L'hôte définit : AN_SWAP(c), l'ordre des octets de l'écran. */
 
-enum { AN_W = 240, AN_H = 88, GL_W = AN_W / 2, GL_H = AN_H / 2, AN_CX = 120, AN_CY = 44, AN_SCOPE_N = 2048 };
+enum { AN_W = 240, AN_H = 100, GL_W = AN_W / 2, GL_H = AN_H / 2, AN_CX = 120, AN_CY = AN_H / 2, AN_SCOPE_N = 2048 };
 typedef struct { int16_t x, y, vx, vy; } an_dot_t;
 static struct {
     uint32_t t, dt, age;                                /* ms depuis le début de la scène, ms depuis l'image d'avant, l'âge de la voix */
@@ -245,7 +245,7 @@ static void an_acid(void)
     AN.m.o.v[0] = an_ease(AN.m.o.v[0], AN.a + (AN.fe * 50 >> 12), 70);
     AN.m.o.p[0] += AN.dt * (uint32_t)(20 + AN.e / 5);
     f = 130 + AN.m.o.v[0] * 7;                          /* tours par demi-écran, Q8 */
-    amp = 19 + (AN.e * 22 >> 8);
+    amp = 22 + (AN.e * 25 >> 8);
     an_fade(200);
     an_blur();
     an_up();
@@ -266,7 +266,7 @@ static void an_acid(void)
 /* FM : une fleur. RATIO donne le nombre de pétales, INDEX leur longueur ; ils s'ouvrent à chaque note */
 static void an_fm(void)
 {
-    static const uint8_t R[3] = {31, 21, 11};
+    static const uint8_t R[3] = {35, 24, 13};
     int32_t n = clamp((SFX_RATIO_Q12[(AN.a >> 3) & 15] * 3 + 2048) >> 12, 3, 14), i, k, x0 = 0, y0 = 0;
     int32_t in = (3 + AN.b * 11 / 127) * (70 + (AN.e * 3 >> 2)) >> 8;
     AN.m.o.v[0] = an_ease(AN.m.o.v[0], in * 256, 60);
@@ -278,7 +278,7 @@ static void an_fm(void)
         for (i = 0; i <= 126; i++) {
             uint32_t th = (uint32_t)i * 65536u / 126u;
             int32_t r = R[k] * 256 + ((an_s(th * (uint32_t)n + AN.m.o.p[0] * (k & 1 ? (uint32_t)-3 : 3u)) >> 5) * (AN.m.o.v[0] >> 4) >> 6) * (3 - k) / 3;
-            int32_t x = AN_CX * 256 + ((an_c(th + AN.m.o.p[0]) >> 5) * (r >> 3) >> 7) * 5 / 2;
+            int32_t x = AN_CX * 256 + ((an_c(th + AN.m.o.p[0]) >> 5) * (r >> 3) >> 7) * 9 / 4;
             int32_t y = AN_CY * 256 + ((an_s(th + AN.m.o.p[0]) >> 5) * (r >> 3) >> 7);
             if (i)
                 an_neon(x0, y0, x, y, an_l(k == 0 ? 245 : k == 1 ? 180 : 130), k ? 1 : 2);
@@ -286,7 +286,7 @@ static void an_fm(void)
             y0 = y;
         }
     an_disc(AN_CX * 256, AN_CY * 256, 3 * 256 + AN.hit * 6, an_l(256), 0, 0);
-    an_disc(AN_CX * 256, AN_CY * 256, 26 * 256, AN.hit / 2, 1, 1);
+    an_disc(AN_CX * 256, AN_CY * 256, 30 * 256, AN.hit / 2, 1, 1);
 }
 /* BITMASK : les 16 tranches de l'onde, 16 colonnes de lumière au-dessus de l'eau */
 static void an_mask(void)
@@ -299,17 +299,17 @@ static void an_mask(void)
         int32_t s = 0, h, k;
         for (k = 0; k < 4; k++)
             s += an_wave(i * 4 + k, 64) >> 2;
-        AN.m.o.v[i] = an_ease(AN.m.o.v[i], (6 << 8) + ((s + 32768) >> 8) * (12 + (AN.e * 36 >> 8)), 60);
-        h = clamp(AN.m.o.v[i] >> 8, 3, 56);
+        AN.m.o.v[i] = an_ease(AN.m.o.v[i], (6 << 8) + ((s + 32768) >> 8) * (12 + (AN.e * 42 >> 8)), 60);
+        h = clamp(AN.m.o.v[i] >> 8, 3, 64);
         for (y = 0; y < h; y++) {
             int32_t v = y >= h - 2 ? an_l(256) : an_l(34 + y * y * 150 / (h * h)), r = y * 2 / 3;
             for (x = i * 15 + 1; x < i * 15 + 14; x++) {
-                an_put(x, 60 - y, v);
-                if (y % 3 && 62 + r < AN_H)             /* le reflet, plus court et plus sombre */
-                    an_put(x, 62 + r, v * (26 - r) / 70);
+                an_put(x, 68 - y, v);
+                if (y % 3 && 70 + r < AN_H)             /* le reflet, plus court et plus sombre */
+                    an_put(x, 70 + r, v * (30 - r) / 80);
             }
         }
-        an_disc(i * 3840 + 1920, (60 - h) * 256, 12 * 256, AN.hit / 5 + 12, 1, 1);
+        an_disc(i * 3840 + 1920, (68 - h) * 256, 12 * 256, AN.hit / 5 + 12, 1, 1);
     }
 }
 /* NOISE : le vent. CUTOFF lui donne sa vitesse, la note sa force */
@@ -344,15 +344,15 @@ static void an_logic(void)
     uint32_t s = 1u + (uint32_t)AN.note % 7u;
     an_fade(0);
     an_up();
-    for (j = 0; j < 11; j++)
+    for (j = 0; j < 13; j++)                            /* (2 px de la 1re et de la dernière rangée dépassent) */
         for (i = 0; i < 30; i++) {
-            uint32_t a = (uint32_t)(i < 15 ? 14 - i : i - 15), b = (uint32_t)an_abs(j - 5) + s;
+            uint32_t a = (uint32_t)(i < 15 ? 14 - i : i - 15), b = (uint32_t)an_abs(j - 6) + s;
             int32_t q = (int32_t)((((uint32_t)alg_logic_op((uint32_t)op, a, b) & 15u) * 16u + AN.t / 9u) & 255u), v;      /* (la lumière parcourt les 16 valeurs) */
             v = q < 128 ? q * 2 : (255 - q) * 2;
             v = an_l(28 + v * 3 / 4 + (AN.hit >> 3));
             for (y = 0; y < 7; y++)
                 for (x = 0; x < 7; x++)
-                    an_put(i * 8 + x, j * 8 + y, x == 0 || y == 0 ? v : v * 3 / 4);
+                    an_put(i * 8 + x, j * 8 + y - 2, x == 0 || y == 0 ? v : v * 3 / 4);
         }
 }
 /* WALSH : un tissu d'ondes carrées. NUMERO change le motif (deux vraies fonctions de Walsh croisées), DANSE le fait glisser */
@@ -423,7 +423,7 @@ static void an_fbam(void)
             int32_t q = 256 + (an_s(th * 3u + (uint32_t)r * 260u + AN.t * 9u) * wob >> 15), x, y;
             q = q * (r + 18) >> 8;
             x = AN_CX * 256 + (an_c(th) * q >> 7) * 47 / 100;
-            y = AN_CY * 256 + (an_s(th) * q >> 7) * 18 / 100;
+            y = AN_CY * 256 + (an_s(th) * q >> 7) * 20 / 100;
             if (i)
                 an_line(x0, y0, x, y, v, 1);
             x0 = x;
@@ -431,20 +431,20 @@ static void an_fbam(void)
         }
     }
     an_disc(AN_CX * 256, AN_CY * 256, 6 * 256 + AN.e * 14 + (an_s(AN.t * 40u) >> 7), an_l(256), 1, 0);
-    an_disc(AN_CX * 256, AN_CY * 256, 40 * 256, 20 + AN.e / 5, 1, 1);
+    an_disc(AN_CX * 256, AN_CY * 256, 45 * 256, 20 + AN.e / 5, 1, 1);
 }
 /* FEEDFM : une caméra qui filme son propre écran. L'image d'avant revient, agrandie et tournée : la vraie rétroaction. RETRO la fait dérailler */
 static void an_feed(void)
 {
     int32_t x, y, i, n = 3 + (AN.note & 3), a = AN.a > 80 ? (AN.a - 80) * ((int32_t)(an_rnd() & 255u) - 128) / 14 : 0;
-    int32_t w = 330 + AN.a * 5 + a, cz = (an_c((uint32_t)w) >> 7) * 238 >> 8, sz = (an_s((uint32_t)w) >> 7) * 238 >> 8, r = 9 + (AN.e * 5 >> 8);
+    int32_t w = 330 + AN.a * 5 + a, cz = (an_c((uint32_t)w) >> 7) * 238 >> 8, sz = (an_s((uint32_t)w) >> 7) * 238 >> 8, r = 10 + (AN.e * 5 >> 8);
     int32_t x0 = 0, y0 = 0;
     AN.m.o.p[0] += AN.dt * (uint32_t)(14 + AN.b / 8);
     for (i = 0; i < GL_W * GL_H; i++)                   /* (l'image nette sert de copie : on la refait juste après) */
         an_px[i] = an_g[i];
     for (y = 0; y < GL_H; y++)
         for (x = 0; x < GL_W; x++) {
-            int32_t u = (x - 60) * cz - (y - 22) * sz + 60 * 256, v = (x - 60) * sz + (y - 22) * cz + 22 * 256, U = u >> 8, V = v >> 8, p, q;
+            int32_t u = (x - 60) * cz - (y - GL_H / 2) * sz + 60 * 256, v = (x - 60) * sz + (y - GL_H / 2) * cz + GL_H / 2 * 256, U = u >> 8, V = v >> 8, p, q;
             if ((uint32_t)U >= GL_W - 1 || (uint32_t)V >= GL_H - 1) {
                 an_g[y * GL_W + x] = 0;
                 continue;
@@ -471,14 +471,14 @@ static void an_feed(void)
 static void an_modfm(void)
 {
     int32_t x, y, k, rise;
-    AN.m.o.v[0] = an_ease(AN.m.o.v[0], 9000 + AN.b * 50 + AN.e * 24, 140);
-    rise = AN.m.o.v[0] >> 8;                            /* 35 .. 84 px */
+    AN.m.o.v[0] = an_ease(AN.m.o.v[0], 10000 + AN.b * 57 + AN.e * 27, 140);
+    rise = AN.m.o.v[0] >> 8;                            /* 39 .. 94 px */
     an_fade(0);
     an_up();
     for (k = 0; k < 3; k++)
         for (x = 0; x < AN_W; x++) {
             uint32_t q = (uint32_t)x * (uint32_t)(210 + k * 70) + (uint32_t)k * 21000u;
-            int32_t bend = an_s(q + AN.t * (uint32_t)(5 + k * 2)), yb = (76 - k * 11) * 256 + (bend >> 5) + (an_s(q * 3u - AN.t * 7u) >> 6), h, st;
+            int32_t bend = an_s(q + AN.t * (uint32_t)(5 + k * 2)), yb = (87 - k * 12) * 256 + (bend >> 5) + (an_s(q * 3u - AN.t * 7u) >> 6), h, st;
             h = rise * (180 + (an_s(q * 2u + 9000u + AN.t * 4u) >> 9)) >> 8;
             st = 150 + (an_s((uint32_t)x * 2300u + (uint32_t)(bend >> 1) + AN.t * 13u) >> 8) * 100 / 128;
             st = an_l(st * (k == 1 ? 256 : 190) >> 8);
@@ -514,7 +514,7 @@ static void an_dsf(void)
             x = (c * X >> 3) * 5 / 4 - (n * Y >> 4);    /* le cadre penche un peu */
             y = (n * X >> 5) + (c * Y >> 4);
             x = AN_CX * 256 + (x * (s >> 5) >> 7) * 5;
-            y = AN_CY * 256 + (y * (s >> 5) >> 7) * 5;
+            y = AN_CY * 256 + (y * (s >> 5) >> 7) * 17 / 3;
             if (i)
                 an_neon(px, py, x, y, v, k < 3 ? 2 : 1);
             px = x;
@@ -533,7 +533,7 @@ static uint32_t an_vps_ph(uint32_t p, int32_t d, int32_t v)                  /* 
 }
 static void an_vps(void)
 {
-    int32_t i, d = (120 + AN.a * 3856 / 127) * 16, v = 1024 + AN.b * 24576 / 127, a1 = 0, b1 = 0, amp = 17 + (AN.e * 18 >> 8);
+    int32_t i, d = (120 + AN.a * 3856 / 127) * 16, v = 1024 + AN.b * 24576 / 127, a1 = 0, b1 = 0, amp = 20 + (AN.e * 20 >> 8);
     AN.m.o.p[0] += AN.dt * (uint32_t)(9 + AN.e / 24);
     an_fade(180);
     an_blur();
@@ -567,28 +567,28 @@ static void an_fold(void)
             s = sine_i((uint32_t)mul_wrap(s, g) + ((uint32_t)AN.b << 23));
             h = (s + 32768) >> 5;                       /* 0 .. 2048 : 8 px */
             h = h * (100 + AN.e * 3 / 4) / 100 * w >> 8;
-            y[i] = (22 + k * 8) * 256 - h * (4 + an_abs(4 - k) / 2) / 3 + (w >> 1);
+            y[i] = (24 + k * 9) * 256 - h * (4 + an_abs(4 - k) / 2) / 3 + (w >> 1);
         }
-        an_ridge(y, 26, an_l(90 + k * 20), 10 + k * 3, k > 5 ? 2 : 1);
+        an_ridge(y, 30, an_l(90 + k * 20), 10 + k * 3, k > 5 ? 2 : 1);
     }
 }
 /* TERRAIN : on survole le vrai relief, sin(x + sin y). RAYON écarte les collines ; la bille est le point qui sonne */
 static int32_t an_hill(int32_t x, int32_t z) { return an_s((uint32_t)x + (uint32_t)(an_s((uint32_t)z) * (20 + AN.a / 3) >> 7)); }
 static void an_terrain(void)
 {
-    int32_t k, i, y[81], bx, by, sc = 5 + AN.e / 40;
+    int32_t k, i, y[81], bx, by, sc = 6 + AN.e / 36;
     AN.m.o.p[0] += AN.dt * (uint32_t)(2 + AN.c / 20 + AN.e / 64);
     an_fade(0);
-    an_disc(AN_CX * 256, 22 * 256, 40 * 256, 70 + AN.hit / 4, 1, 1);
+    an_disc(AN_CX * 256, 25 * 256, 45 * 256, 70 + AN.hit / 4, 1, 1);
     an_up();
     for (k = 11; k >= 0; k--) {
-        int32_t d = k * 256 + 512 - (int32_t)(AN.m.o.p[0] & 255u), z = (k - 1 + (int32_t)(AN.m.o.p[0] >> 8)) * 5200, sy = (17 << 8) + 6400000 / (d + 60);
+        int32_t d = k * 256 + 512 - (int32_t)(AN.m.o.p[0] & 255u), z = (k - 1 + (int32_t)(AN.m.o.p[0] >> 8)) * 5200, sy = (20 << 8) + 7300000 / (d + 60);
         for (i = 0; i <= 80; i++)
             y[i] = sy - ((an_hill((i * 3 - 120) * (d + 200) / 2, z) >> 4) + 1200) * 256 / (d + 60) * sc / 4;
-        an_ridge(y, 30, an_l(clamp(250 - k * 17, 40, 256)), 12 - k, k < 4 ? 2 : 1);
+        an_ridge(y, 34, an_l(clamp(250 - k * 17, 40, 256)), 12 - k, k < 4 ? 2 : 1);
     }
     bx = AN_CX * 256 + (an_c(AN.t * 22u) * (30 + AN.a / 2) >> 7);
-    by = 46 * 256 + (an_s(AN.t * 22u * (1u + (uint32_t)AN.b / 26u)) * 11 >> 7);
+    by = 52 * 256 + (an_s(AN.t * 22u * (1u + (uint32_t)AN.b / 26u)) * 13 >> 7);
     an_disc(bx, by, 14 * 256, 90, 1, 0);
     an_disc(bx, by, 4 * 256, 256, 0, 0);
 }
@@ -604,7 +604,7 @@ static void an_addi(void)
         AN.m.o.p[k] += AN.dt * (uint32_t)(24 + k * (2 + AN.a / 26));
         AN.m.o.v[k] = an_ease(AN.m.o.v[k], 40 + (lv * tilt * (90 + (AN.e * 166 >> 8)) >> 16), 120);
         a = AN.m.o.v[k];
-        y = AN_CY * 256 + (an_s(AN.m.o.p[k]) * (a * 36 >> 8) >> 7);
+        y = AN_CY * 256 + (an_s(AN.m.o.p[k]) * (a * 41 >> 8) >> 7);
         if (k)
             an_line(x0, y0, x, y, an_l(80), 1);
         an_disc(x, y, 12 * 256, a / 3 + 20, 1, 1);
@@ -633,23 +633,23 @@ static void an_vosim(void)
         if (AN.born)
             sm[k] = 0;
         h = (b * dec >> 8) * talk >> 8;
-        sm[k] = (int16_t)an_ease(sm[k], h * 40 / 256 * 16, h * 40 / 256 * 16 > sm[k] ? 30 : 110);
+        sm[k] = (int16_t)an_ease(sm[k], h * 44 / 256 * 16, h * 44 / 256 * 16 > sm[k] ? 30 : 110);
         n = 1 + (sm[k] >> 4) / 4;
         dec = dec * (250 - AN.c / 5) >> 8;
         for (j = 0; j < n; j++) {
             int32_t v = an_l(clamp(130 + j * 126 / 10, 0, 256));
             for (y = 0; y < 3; y++)
                 for (x = 0; x < 6; x++) {
-                    an_put(120 + k * 8 + 1 + x, 45 + j * 4 + y, v);
-                    an_put(119 - k * 8 - 1 - x, 45 + j * 4 + y, v);
+                    an_put(120 + k * 8 + 1 + x, 51 + j * 4 + y, v);
+                    an_put(119 - k * 8 - 1 - x, 51 + j * 4 + y, v);
                     if (j) {
-                        an_put(120 + k * 8 + 1 + x, 45 - j * 4 + y, v);
-                        an_put(119 - k * 8 - 1 - x, 45 - j * 4 + y, v);
+                        an_put(120 + k * 8 + 1 + x, 51 - j * 4 + y, v);
+                        an_put(119 - k * 8 - 1 - x, 51 - j * 4 + y, v);
                     }
                 }
         }
-        an_disc((120 + k * 8 + 4) * 256, 46 * 256, (n * 4 + 6) * 256, 34, 1, 1);
-        an_disc((119 - k * 8 - 4) * 256, 46 * 256, (n * 4 + 6) * 256, 34, 1, 1);
+        an_disc((120 + k * 8 + 4) * 256, 52 * 256, (n * 4 + 6) * 256, 34, 1, 1);
+        an_disc((119 - k * 8 - 4) * 256, 52 * 256, (n * 4 + 6) * 256, 34, 1, 1);
     }
 }
 /* CROISEE : un feu que la voix sculpte. Chaque foyer est un des 8 vrais filtres : on voit la bouche dans les flammes */
@@ -670,7 +670,7 @@ static void an_cross(void)
             int32_t sway = an_s((uint32_t)y * 1500u + AN.t * 40u) > 12000 ? 1 : an_s((uint32_t)y * 1100u - AN.t * 31u) < -14000 ? -1 : 0;
             for (x = 0; x < GL_W; x++) {
                 int32_t i = clamp(x + sway, 1, GL_W - 2), v = q[i - 1] + q[i] * 2 + q[i + 1] + r[i] * 2;
-                v = v * 41 / 250 - 2 - (int32_t)(an_rnd() & 3u);
+                v = v * 41 / 249 - 2 - (int32_t)(an_rnd() & 3u);
                 p[x] = (uint8_t)(v < 0 ? 0 : v);
             }
         }
@@ -690,7 +690,7 @@ static void an_gendyn(void)
         for (i = 1; i <= n + 1; i++) {
             int32_t x1 = (8 + 224 * i / (n + 1)) * 256, y1 = AN_CY * 256, px = x0, py = y0;
             if (i <= n && s)
-                y1 += (s->amp[i - 1] * (12 + (AN.e * 24 >> 8)) >> 7) * (3 - k) / 3;
+                y1 += (s->amp[i - 1] * (14 + (AN.e * 27 >> 8)) >> 7) * (3 - k) / 3;
             AN.m.o.v[i - 1] = k ? AN.m.o.v[i - 1] : an_ease(AN.m.o.v[i - 1], y1, 70);
             y1 = k ? y1 : AN.m.o.v[i - 1];
             for (j = 1; j <= 4; j++) {
@@ -729,7 +729,7 @@ static void an_rungler(void)
             h[i] = h[i - 1];
         h[0] = now;
         AN.m.reg.wait = 0;
-        AN.m.reg.off += 11 * 256;
+        AN.m.reg.off += 12 * 256;
     }
     AN.m.reg.off = an_ease(AN.m.reg.off, 0, 70);
     an_fade(150);
@@ -737,12 +737,12 @@ static void an_rungler(void)
     an_up();
     for (i = 0; i < 24; i++)
         for (j = 0; j < 8; j++) {
-            int32_t x = 231 * 256 - i * 11 * 256 + AN.m.reg.off, y = (6 * 256 + j * 11 * 256), on = h[i] >> j & 1, v = an_l(250 - i * 8);
+            int32_t x = 231 * 256 - i * 12 * 256 + AN.m.reg.off, y = (8 * 256 + j * 12 * 256), on = h[i] >> j & 1, v = an_l(250 - i * 8);
             if (!on) {
                 an_disc(x, y, 300, 60, 0, 0);
                 continue;
             }
-            an_disc(x, y, i ? 1050 : 1250, i ? v : 256, 0, 0);
+            an_disc(x, y, i ? 1150 : 1350, i ? v : 256, 0, 0);
             if (i < 8)
                 an_disc(x, y, 9 * 256, (i ? 60 : 200) - i * 6, 1, 1);
         }
@@ -762,13 +762,13 @@ static void an_pulsar(void)
     an_up();
     for (i = 0; i < 34; i++) {                          /* le ciel */
         int32_t q = 90 + (an_s((uint32_t)i * 9973u + AN.t * (uint32_t)(9 + i % 7)) >> 9);
-        an_put(i * 97 % 239, i * 53 % 87, i % 5 ? q : q + 90);
+        an_put(i * 97 % 239, i * 53 % 99, i % 5 ? q : q + 90);
     }
     for (k = 1; k < 5; k++)                             /* les ondes des derniers battements */
         if (AN.m.o.v[k]) {
             int32_t r = AN.m.o.v[k], x0 = 0, y0 = 0;
             for (i = 0; i <= 48; i++) {
-                int32_t x = AN_CX * 256 + (an_c((uint32_t)i * 1365u) * r >> 7), y = AN_CY * 256 + (an_s((uint32_t)i * 1365u) * r >> 9);
+                int32_t x = AN_CX * 256 + (an_c((uint32_t)i * 1365u) * r >> 7), y = AN_CY * 256 + (an_s((uint32_t)i * 1365u) * r >> 9) * 9 / 8;
                 if (i)
                     an_line(x0, y0, x, y, an_l(clamp(200 - r * 3 / 2, 0, 256)), 1);
                 x0 = x;
@@ -778,7 +778,7 @@ static void an_pulsar(void)
         }
     for (k = -1; k < 2; k += 2)
         for (i = -3; i <= 3; i++) {
-            int32_t x = AN_CX * 256 + k * ((c * 140 >> 7) - s * i / 26), y = AN_CY * 256 + k * ((s * 34 >> 7) + c * i / 9), v = an_l(200 - an_abs(i) * 45);
+            int32_t x = AN_CX * 256 + k * ((c * 140 >> 7) - s * i / 26), y = AN_CY * 256 + k * ((s * 39 >> 7) + c * i / 9), v = an_l(200 - an_abs(i) * 45);
             an_line(AN_CX * 256, AN_CY * 256, x, y, v / 2, 0);
             if (!i)
                 an_line(AN_CX * 256, AN_CY * 256, x, y, v, 1);
@@ -830,7 +830,7 @@ static void an_string(void)
     an_blur();
     an_up();
     for (k = 0; k < 7; k++) {
-        int32_t a = AN.m.o.v[k], y = (8 + k * 12) * 256, n = a > 6 ? 5 : 1;
+        int32_t a = AN.m.o.v[k], y = (8 + k * 14) * 256, n = a > 6 ? 5 : 1;
         for (c = 0; c < n; c++) {
             int32_t x0 = 0, y0 = y, q = a * (an_c(AN.t * 70u + (uint32_t)c * 7000u) >> 7) >> 8, r = a * a / 256 * (an_c(AN.t * 190u + (uint32_t)c * 9000u) >> 7) >> 9;
             for (i = 1; i <= 40; i++) {
@@ -863,7 +863,7 @@ static void an_skin(void)
             z = an_s(AN.m.o.p[0] - (uint32_t)j * 9000u) * (A * (12 - j) / 12) >> 11;                     /* Q8, 16 px au plus */
         v = j == 11 ? an_l(250) : an_l(70 + an_abs(z) / 16);
         for (i = 0; i <= 48; i++) {
-            int32_t x = AN_CX * 256 + (an_c((uint32_t)i * 1365u) * j * 10 >> 7), y = 48 * 256 + (an_s((uint32_t)i * 1365u) * j * 3 >> 7) - z;
+            int32_t x = AN_CX * 256 + (an_c((uint32_t)i * 1365u) * j * 10 >> 7), y = 54 * 256 + (an_s((uint32_t)i * 1365u) * j * 10 / 3 >> 7) - z;
             if (i && j == 11) {
                 an_neon(x0, y0, x, y, v, 2);
                 an_line(x0, y0 + 1500, x, y + 1500, i <= 24 ? v / 2 : 0, 1);
@@ -873,7 +873,7 @@ static void an_skin(void)
             y0 = y;
         }
     }
-    an_disc(AN_CX * 256, 48 * 256, 40 * 256, AN.hit / 7, 1, 1);
+    an_disc(AN_CX * 256, 54 * 256, 45 * 256, AN.hit / 7, 1, 1);
 }
 /* PHISEM : des grains secoués dans un bol. DENSITE = leur nombre ; ils sautent avec la vraie énergie de la secousse, et brillent en se cognant */
 static void an_grains(void)
@@ -887,13 +887,13 @@ static void an_grains(void)
         int32_t fl, q = (int32_t)AN.dt * 8, r = 1 + i % 3;
         if (AN.born) {
             d->x = (int16_t)((an_rnd() % 220u + 10u) * 16u);
-            d->y = 70 * 16;
+            d->y = 80 * 16;
         }
         d->vy = (int16_t)(d->vy + q / 33 + 1);
         d->x = (int16_t)(d->x + d->vx * q / 264);
         d->y = (int16_t)(d->y + d->vy * q / 264);
         fl = (d->x / 16 - 120) * (d->x / 16 - 120) / 16;                                                     /* le fond du bol, Q4 */
-        fl = 82 * 16 - fl * 13 / 10;
+        fl = 94 * 16 - fl * 13 / 10;
         AN.m.d.f[i] = (uint8_t)(AN.m.d.f[i] * 200 >> 8);
         if (d->y > fl) {
             d->y = (int16_t)fl;
@@ -902,7 +902,7 @@ static void an_grains(void)
             d->vx = (int16_t)(d->vx * 3 / 4 - (d->x / 16 - 120) / 12);
             d->vy = (int16_t)(-d->vy * 2 / 5);
             if ((int32_t)(an_rnd() & 255u) < en) {
-                d->vy = (int16_t)(-(int32_t)(40u + an_rnd() % 95u));
+                d->vy = (int16_t)(-(int32_t)(43u + an_rnd() % 101u));
                 d->vx = (int16_t)(d->vx + (int32_t)(an_rnd() % 90u) - 45);
             }
         }
@@ -922,18 +922,18 @@ static void an_divs(void)
 {
     int32_t k, i, y[81];
     an_fade(0);
-    an_disc(AN_CX * 256, 24 * 256, 46 * 256, 60 + AN.e / 5, 1, 1);
+    an_disc(AN_CX * 256, 27 * 256, 52 * 256, 60 + AN.e / 5, 1, 1);
     an_up();
-    an_disc(AN_CX * 256, 24 * 256, 19 * 256, an_l(200), 0, 0);
+    an_disc(AN_CX * 256, 27 * 256, 21 * 256, an_l(200), 0, 0);
     for (k = 0; k < 6; k++) {
         int32_t d = AN.st && k < (int32_t)ALG_NSUB ? clamp(alg_sub_view[k * 2], 1, 14) : k + 1, am = AN.st && k < (int32_t)ALG_NSUB ? alg_sub_view[k * 2 + 1] >> 4 : 0;
         AN.m.o.v[k] = an_ease(AN.m.o.v[k], am, 200);
         AN.m.o.p[k] += AN.dt * 90u / (uint32_t)(d + 1);
         for (i = 0; i <= 80; i++) {
             int32_t s = an_s((uint32_t)(i * 5600 / d) + AN.m.o.p[k] + (uint32_t)k * 11000u) + (an_s((uint32_t)(i * 2100 / d) - AN.m.o.p[k] / 2u) >> 1);
-            y[i] = (33 + k * 10) * 256 - (s >> 8) * (300 + AN.m.o.v[k] * (5 + k) / 2 + AN.e) / 128;
+            y[i] = (37 + k * 11) * 256 - (s >> 8) * (300 + AN.m.o.v[k] * (5 + k) / 2 + AN.e) / 128;
         }
-        an_ridge(y, 40, an_l(90 + AN.m.o.v[k] * 150 / 256), 46 + k * 7, AN.m.o.v[k] > 90 ? 2 : 1);
+        an_ridge(y, 45, an_l(90 + AN.m.o.v[k] * 150 / 256), 46 + k * 7, AN.m.o.v[k] > 90 ? 2 : 1);
     }
 }
 /* LORENZ : le papillon entier, tracé par deux lucioles ; le point blanc est le vrai pilote de la nappe, bien plus lent */
@@ -955,8 +955,8 @@ static void an_butterfly(void)
             AN.m.lz.x[k] += (10 * (y - x) * 400) >> 4;
             AN.m.lz.y[k] += ((((x * ((28 * 256 - z) >> 2)) >> 6) - y) * 400) >> 4;
             AN.m.lz.z[k] += ((((x * (y >> 2)) >> 6) - z * 8 / 3) * 400) >> 4;
-            X = AN_CX * 16 + x * 100 / 325;
-            Y = 87 * 16 - z * 84 / 770;
+            X = AN_CX * 16 + x * 110 / 325;
+            Y = 99 * 16 - z * 96 / 770;
             if (AN.m.lz.n) {
                 i = (j + 39) % 40;
                 an_line(AN.m.lz.px[k][i] * 16, AN.m.lz.py[k][i] * 16, X * 16, Y * 16, k ? 95 : 140, 0);
@@ -971,8 +971,8 @@ static void an_butterfly(void)
             an_line(AN.m.lz.px[k][p] * 16, AN.m.lz.py[k][p] * 16, AN.m.lz.px[k][q] * 16, AN.m.lz.py[k][q] * 16, an_l(i * 6), i > 26 ? 2 : 1);
         }
     }
-    X = AN_CX * 256 + (alg_lz.x >> 12) * 100 / 325 * 16;
-    Y = 87 * 256 - (alg_lz.z >> 12) * 84 / 770 * 16;
+    X = AN_CX * 256 + (alg_lz.x >> 12) * 110 / 325 * 16;
+    Y = 99 * 256 - (alg_lz.z >> 12) * 96 / 770 * 16;
     an_disc(X, Y, 13 * 256, 110 + AN.e / 4, 1, 0);
     an_disc(X, Y, 3 * 256, 256, 0, 0);
 }
@@ -1034,7 +1034,7 @@ static void an_bird(void)
             AN.m.trail.y[i] = AN_CY;
     if (s && AN.b > 1) {
         AN.m.trail.p += AN.dt * (uint32_t)(24 + AN.b);   /* le geste de l'oiseau, au ralenti : à la vraie vitesse on ne le lirait pas */
-        y = AN_CY - ((an_c(AN.m.trail.p + ((uint32_t)a << 4)) >> 8) * m / 512 * 27 >> 7);
+        y = AN_CY - ((an_c(AN.m.trail.p + ((uint32_t)a << 4)) >> 8) * m / 512 * 31 >> 7);
         w = an_c(AN.m.trail.p) > -8000 ? (an_c(AN.m.trail.p) + 8000) / 640 * AN.e >> 8 : 0;                             /* 0 .. 64 : 4 px en Q4 */
     } else if (s)
         w = AN.e / 5;
@@ -1086,7 +1086,7 @@ static void an_coil(void)
         q = d > 0 && d < 160 ? an_s((uint32_t)(d * d / 2 * disp + d * 500)) * (160 - d) / 160 : 0;      /* le « piou » : de plus en plus serré */
         x = u * 256 + (an_c(th) * 7 >> 7) + (q * A >> 12);
         z = an_c(th);
-        y = AN_CY * 256 + ((an_s(th) >> 3) * (26 + (an_abs(q) * A >> 20)) >> 4);
+        y = AN_CY * 256 + ((an_s(th) >> 3) * (30 + (an_abs(q) * A >> 20)) >> 4);
         if (i)
             an_line(x0, y0, x, y, an_l(clamp(190 + (z >> 8) / 2 + (an_abs(q) * A >> 17), 30, 256)), z > 0 ? 2 : 1);
         if (i && an_abs(q) * A >> 15 > 60)
@@ -1103,7 +1103,7 @@ static void an_hexa(void)
     an_up();
     for (j = 5; j >= 0; j--) {
         uint32_t r = 4096u + (uint32_t)(((ALG_HX[j] - 4096) * e) >> 11);
-        int32_t R = 9 + j * 6 + (AN.hit * (6 - j) >> 8), x0 = 0, y0 = 0, v = an_l(clamp(130 + (5 - j) * 14 + AN.hit / 2, 0, 256));
+        int32_t R = 10 + j * 7 + (AN.hit * (6 - j) >> 8), x0 = 0, y0 = 0, v = an_l(clamp(130 + (5 - j) * 14 + AN.hit / 2, 0, 256));
         AN.m.o.p[j] += (AN.dt * r * (uint32_t)(3 + AN.e / 50) >> 11) * (j & 1 ? (uint32_t)-1 : 1u);
         for (i = 0; i <= 6; i++) {
             uint32_t th = AN.m.o.p[j] + (uint32_t)i * 10923u;
@@ -1131,7 +1131,7 @@ static void an_spiral(void)
     for (k = 0; k < 4; k++) {
         int32_t x0 = 0, y0 = 0;
         for (i = 0; i < 17; i++) {
-            int32_t z = i * 4096 + f, r = 165 * (alg_exp((17 * 4096 - z) / 4) >> 3) >> 4, x, y, v;           /* Q8 : 165 e^(-(17 - z) / 4) */
+            int32_t z = i * 4096 + f, r = 187 * (alg_exp((17 * 4096 - z) / 4) >> 3) >> 4, x, y, v;           /* Q8 : 187 e^(-(17 - z) / 4) */
             uint32_t th = (uint32_t)k * 16384u + (uint32_t)(z * 5 / 4) + AN.m.o.p[1];
             v = an_s((uint32_t)(z / 17 * 8)) >> 7;
             x = AN_CX * 256 + ((an_c(th) >> 3) * (r >> 4) >> 8) * 7 / 4;
@@ -1151,7 +1151,7 @@ static void an_spiral(void)
 static void an_blades(void)
 {
     uint32_t r = alg_ratio((AN.a << 8) * 9 >> 9);
-    int32_t x, y, rd = alg_lv(AN.b << 8), amp = 17 + (AN.e * 24 >> 8);
+    int32_t x, y, rd = alg_lv(AN.b << 8), amp = 20 + (AN.e * 27 >> 8);
     uint32_t was = 0;
     r = r < 4096u ? 4096u : r;
     AN.m.o.p[0] += AN.dt * (uint32_t)(8 + AN.e / 30);
@@ -1192,7 +1192,7 @@ static void an_invaders(void)
     for (k = 0; k < 40; k++)                            /* le ciel descend */
         an_put(k * 89 % 240, (int32_t)((uint32_t)(k * 37) + AN.t / (uint32_t)(30 + k % 3 * 20)) % AN_H, 60 + k % 4 * 30);
     for (k = 0; k < 6; k++) {
-        int32_t hot = AN.hit > 20 && k == AN.note % 6, v = hot ? 256 : an_l(170 + (k & 1) * 40), oy = 24 + ((k + (int32_t)st) & 1) * 5 - (hot ? AN.hit >> 6 : 0);
+        int32_t hot = AN.hit > 20 && k == AN.note % 6, v = hot ? 256 : an_l(170 + (k & 1) * 40), oy = 28 + ((k + (int32_t)st) & 1) * 5 - (hot ? AN.hit >> 6 : 0);
         for (j = 0; j < 8; j++) {
             uint32_t row = 0;
             for (i = 0; i < 4; i++) {

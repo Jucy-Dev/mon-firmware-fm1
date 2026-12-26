@@ -39,112 +39,112 @@ def t(key, name, phrase, text, pots, view, own, without=()):
 
 
 # ---------------------------------------------------------------- 1. les classiques (moteur TOXIC, 193 presets déjà validés)
-t("NAT_ACID", "ACID", "Une scie ou un carré dans un filtre qui couine.",
-  "Le son TB-303 : la résonance poussée dans la saturation. Tes cris et tes acids sont ici.", ["CUTOFF", "RESO", "DRIVE"], "acid", [])
-t("NAT_FM", "FM", "Une onde en fait vibrer une autre : du métal.",
-  "Deux sinus. Le rapport choisit la cloche ou la tôle, l'indice choisit l'éclat.", ["RATIO", "INDEX", "RING"], "fm", [])
-t("NAT_MASK", "BITMASK", "Un sinus coupé en 16 tranches, chacune modifiée.",
-  "32 masques dessinent l'onde tranche par tranche. SCAN les fait défiler à l'attaque.", ["MASK", "SCAN", "SOUFFLE"], "mask", [])
-t("NAT_NOISE", "NOISE", "Du bruit blanc sculpté par le filtre.",
-  "Vent, vapeur, pluie : pas de note, seulement une couleur.", ["CUTOFF", "RESO", "DRIVE"], "noise", [])
+t("NAT_ACID", "ACID", "Le couinement acid de la TB-303.",
+  "Un son gras qui couine. CUTOFF l'ouvre, RESO le fait siffler, DRIVE le salit.", ["CUTOFF", "RESO", "DRIVE"], "acid", [])
+t("NAT_FM", "FM", "Du métal : cloche, tôle ou barre.",
+  "RATIO choisit l'objet, de la note juste à la tôle. INDEX le rend plus brillant.", ["RATIO", "INDEX", "RING"], "fm", [])
+t("NAT_MASK", "BITMASK", "Une onde douce découpée en tranches.",
+  "MASK choisit le découpage, du doux au haché. SCAN le fait défiler à chaque note.", ["MASK", "SCAN", "SOUFFLE"], "mask", [])
+t("NAT_NOISE", "NOISE", "Du souffle : vent, vapeur ou pluie.",
+  "Pas de note. CUTOFF va du sourd à l'aigu, RESO fait siffler, DRIVE salit.", ["CUTOFF", "RESO", "DRIVE"], "noise", [])
 # ---------------------------------------------------------------- 2. numérique et sale
-t("LOGIC", "LOGIC", "Deux ondes mélangées bit à bit : XOR, AND, OR.",
-  "Du métal sale de vieille console. L'opération change tout, le rapport accorde ou casse.", ["RAPPORT", "OPERAT.", "BITS"], "logic",
+t("LOGIC", "LOGIC", "Du métal sale de vieille console.",
+  "Deux sons mélangés par calcul. OPERAT. change le calcul, RAPPORT accorde ou casse.", ["RAPPORT", "OPERAT.", "BITS"], "logic",
   [("4 OPS", (45, 0, 127), TENU, "", (1, 127), 0, H, 25), ("TOLE", (71, 0, 127), FRAPPE, "", None, 0, S, 25),
    ("CONSOLE", (32, 43, 60), BREF, "", None, 0, R, 10), ("RADIO", (99, 110, 127), TENU, "", (0, 60), 12, N, 45),
    ("LOGICRI", (58, 100, 127), -1, "SHRIEK", (0, 110), 12, R, 20)])
-t("WALSH", "WALSH", "Une somme d'ondes carrées à deux valeurs.",
-  "Creux, rêche, primitif. NUMERO balaie comme un filtre par crans.", ["NUMERO", "LARGEUR", "DANSE"], "walsh",
+t("WALSH", "WALSH", "Un son creux et rêche de jeu vidéo.",
+  "Entre l'orgue et la console. NUMERO change le timbre par crans, DANSE le fait bouger.", ["NUMERO", "LARGEUR", "DANSE"], "walsh",
   [("CRANS", (0, 20, 0), TENU, "", (0, 127), 0, H, 20), ("ORGUE 8B", (40, 70, 60), TENU, "", None, 0, M, 45),
    ("CREUX", (18, 10, 0), BREF, "", None, 0, R, 25), ("GRAVE 8B", (30, 60, 20), LOURD, "", (1, 120), -12, B, 15),
    ("PICOTE", (110, 15, 90), BREF, "", None, 12, S, 40), ("FOULE", (70, 127, 127), LENT, "", (0, 20), 0, N, 80)], ("ACID", "CRUSH"))
-t("BYTE", "BYTEBEAT", "Une formule de calcul jouée comme un son.",
-  "8 formules : chacune est déjà un petit morceau fractal. La note règle la vitesse.", ["FORMULE", "DECAL1", "DECAL2"], "byte",
+t("BYTE", "BYTEBEAT", "Un calcul qui joue un morceau tout seul.",
+  "FORMULE choisit parmi 8 boucles étranges. DECAL1 et DECAL2 changent leur motif.", ["FORMULE", "DECAL1", "DECAL2"], "byte",
   [("FRACTAL", (0, 40, 40), TENU, "", (1, 100), 0, H, 15), ("MORCEAU", (36, 60, 60), TENU, "", None, 24, D, 20),
    ("GLITCH", (85, 30, 80), BREF, "", None, 12, R, 10), ("BYTECRI", (55, 30, 60), -1, "SHRIEK", None, 12, R, 15)])
-t("FBAM", "FBAM", "Une onde dont le volume se module lui-même.",
-  "D'abord rond et chaud, puis ça déraille. RETARD creuse le son.", ["BOUCLE", "RETARD", "HETERO"], "fbam",
+t("FBAM", "FBAM", "Un son chaud qui finit par dérailler.",
+  "BOUCLE pousse le son : chaud au début, cassé à la fin. RETARD le creuse.", ["BOUCLE", "RETARD", "HETERO"], "fbam",
   [("DERAILLE", (0, 0, 0), TENU, "", (0, 127), 0, H, 20), ("CREUSE", (95, 0, 0), TENU, "", (1, 127), 0, H, 30),
    ("CHAUDE", (60, 0, 0), LOURD, "", None, -12, B, 10), ("ROBOT", (90, 40, 127), BREF, "", None, 0, R, 20)], ("RING",))
-t("FEEDFM", "FEEDFM", "Une FM qui se module avec sa propre sortie.",
-  "Peu : une scie. Trop : un bruit qui garde la note. Le chaos arrive vers 90.", ["RETRO", "RAPPORT", "INDICE"], "feedfm",
+t("FEEDFM", "FEEDFM", "Un son qui s'emballe jusqu'au bruit.",
+  "RETRO va de la scie au chaos : ça bascule vers 90. Le bruit garde la note jouée.", ["RETRO", "RAPPORT", "INDICE"], "feedfm",
   [("CHAOS", (0, 32, 60), TENU, "", (0, 127), 0, N, 30), ("BRUITEE", (85, 71, 90), FRAPPE, "", None, 0, C, 35),
    ("DECHIRE", (125, 50, 115), FRAPPE, "", (1, 100), -12, C, 25), ("SCIE FM", (62, 32, 20), LOURD, "", None, -12, B, 10)])
 # ---------------------------------------------------------------- 3. FM et brillant
-t("MODFM", "MODFM", "Une FM lisse : les harmoniques montent ensemble.",
-  "Pas de creux ni de retournement : INDICE s'ouvre comme un filtre.", ["RAPPORT", "INDICE", "DESACC."], "modfm",
+t("MODFM", "MODFM", "Une FM douce, qui s'ouvre comme un filtre.",
+  "INDICE fait monter les aigus en douceur. DESACC. transforme le son en cloche.", ["RAPPORT", "INDICE", "DESACC."], "modfm",
   [("OUVERTE", (30, 0, 0), TENU, "", (1, 127), 0, H, 30), ("CLOCHE", (50, 60, 60), FRAPPE, "", None, 12, M, 55),
    ("VERRE FM", (110, 90, 30), BREF, "", None, 0, R, 35)])
-t("DSF", "DSF", "Une infinité d'harmoniques en une seule formule.",
-  "Très droit, très brillant. Hors des nombres entiers, le son devient cloche.", ["RAPPORT", "BRILLE", "BATT."], "dsf",
+t("DSF", "DSF", "Un son dur et brillant, droit comme un rayon.",
+  "BRILLE ajoute des aigus. RAPPORT passe d'un son juste à une cloche dure.", ["RAPPORT", "BRILLE", "BATT."], "dsf",
   [("RAYON", (24, 0, 0), TENU, "", (1, 127), 0, H, 25), ("DURE", (83, 90, 20), FRAPPE, "", None, 0, S, 45),
    ("AIGUILLE", (59, 120, 0), BREF, "", None, 12, R, 20)])
-t("VPS", "VPS", "Un cosinus dont on tord la lecture.",
-  "Les timbres Casio CZ avec un axe de plus : un balayage résonant sans filtre.", ["PLI", "HAUTEUR", "NET"], "vps",
+t("VPS", "VPS", "Un balayage net, façon Casio CZ.",
+  "On dirait un filtre qui s'ouvre. HAUTEUR fait le balayage, NET nettoie le son.", ["PLI", "HAUTEUR", "NET"], "vps",
   [("TORDU", (64, 5, 0), TENU, "", (1, 127), 0, H, 20), ("NET", (64, 5, 127), TENU, "", (1, 127), 0, H, 30),
    ("BASSE CZ", (100, 12, 0), LOURD, "", (0, 5), -12, B, 15), ("VPSACID", (15, 60, 0), -1, "ACID HI", (1, 110), 12, R, 15)])
-t("FOLD", "FOLD", "Une onde dont les sommets se replient.",
-  "L'inverse d'un filtre : on part d'un son pur et on ajoute des plis. Lourd dans le grave.", ["PLIS", "SYMETRIE", "DURETE"], "fold",
+t("FOLD", "FOLD", "Un son rond qu'on plie pour le salir.",
+  "Lourd dans le grave, sale dans l'aigu. PLIS ajoute du mordant, DURETE le rend pointu.", ["PLIS", "SYMETRIE", "DURETE"], "fold",
   [("PLIEE", (20, 20, 0), LOURD, "", (0, 115), -12, B, 20), ("POINTUE", (70, 70, 120), LOURD, "", None, -12, B, 20),
    ("OMBRE", (60, 0, 30), LENT, "", (1, 127), 0, N, 70), ("GRINCE", (110, 40, 60), BREF, "", None, 12, R, 20)])
-t("TERRAIN", "TERRAIN", "Un point tourne sur un relief : l'altitude sonne.",
-  "Plus l'orbite est large, plus il passe de collines. DERIVE le fait voyager.", ["RAYON", "ORBITE", "DERIVE"], "terrain",
+t("TERRAIN", "TERRAIN", "Un son qui voyage et change tout seul.",
+  "Un point tourne sur des collines. RAYON enrichit le son, DERIVE le fait voyager.", ["RAYON", "ORBITE", "DERIVE"], "terrain",
   [("ORBITE", (5, 10, 0), TENU, "", (0, 110), 0, H, 25), ("VOYAGE", (75, 30, 70), TENU, "", None, 12, D, 40),
    ("CRETES", (100, 90, 40), FRAPPE, "", None, 0, S, 35), ("VALLEE", (45, 60, 45), LENT, "", (1, 10), 0, N, 80)])
-t("ADDITIVE", "ADDITIF", "16 sinus empilés, qui dérivent peu à peu.",
-  "Orgue, puis cloche, puis gong quand DERIVE monte. Les aigus meurent d'abord.", ["DERIVE", "BRILLE", "EXTINCT."], "additive",
+t("ADDITIVE", "ADDITIF", "Un orgue qui devient cloche, puis gong.",
+  "DERIVE va de l'orgue au gong. BRILLE ajoute des aigus, EXTINCT. les fait mourir.", ["DERIVE", "BRILLE", "EXTINCT."], "additive",
   [("BOURDON", (0, 100, 0), LENT, "", (0, 90), 0, N, 70), ("GLAS", (62, 105, 40), LOURD, "", None, 12, B, 90),
    ("GONG", (120, 115, 14), LENT, "", None, 0, N, 100)])
 # ---------------------------------------------------------------- 4. voix
-t("VOSIM", "VOSIM", "Des petites bosses, puis du silence : un nez.",
-  "Voix de robot nasale. FORMANT reste en place quand la note change.", ["FORMANT", "BOSSES", "CHUTE"], "vosim",
+t("VOSIM", "VOSIM", "Une voix de robot au nez bouché.",
+  "FORMANT change la voyelle, du grave à l'aigu. Elle reste la même sur toutes les notes.", ["FORMANT", "BOSSES", "CHUTE"], "vosim",
   [("ROBOT", (10, 40, 60), TENU, "", (0, 120), -12, H, 20), ("NASAL", (72, 60, 50), TENU, "", None, -12, M, 30),
    ("CANARD", (95, 25, 70), BREF, "", None, 0, R, 15), ("VOXCRI", (100, 40, 40), -1, "SHRIEK", (0, 60), 0, R, 20)])
-t("CROISEE", "CROISEE", "Une voix invisible sculpte du vent ou du feu.",
-  "8 filtres copient la bouche d'une voix sur une matière brute. Troublant.", ["VOYELLE", "NET", "MATIERE"], "croisee",
+t("CROISEE", "CROISEE", "Du vent ou du feu qui semble parler.",
+  "VOYELLE forme la bouche : ou, o, a, é, i. MATIERE va du vent au métal, puis au feu.", ["VOYELLE", "NET", "MATIERE"], "croisee",
   [("VENT", (0, 110, 0), LENT, "", (0, 127), 0, N, 80), ("HABITE", (20, 105, 64), LENT, "", (0, 110), 0, N, 80),
    ("BRASIER", (64, 95, 127), LENT, "", (0, 10), 0, N, 70), ("SOUFFLE", (90, 120, 20), BREF, "", None, 0, R, 40)])
 # ---------------------------------------------------------------- 5. vivant et chaotique
-t("GENDYN", "GENDYN", "L'onde se redessine au hasard à chaque tour.",
-  "L'idée de Xenakis. PAS bas : une note qui respire. PAS haut : un insecte électrique.", ["PAS", "DERIVE", "POINTS"], "gendyn",
+t("GENDYN", "GENDYN", "Un son redessiné au hasard sans arrêt.",
+  "PAS bas : une note qui respire. PAS haut : un insecte. DERIVE la fait jouer faux.", ["PAS", "DERIVE", "POINTS"], "gendyn",
   [("RESPIRE", (25, 6, 90), TENU, "", (0, 90), 0, H, 30), ("ESSAIM", (70, 40, 127), TENU, "", (1, 127), 12, H, 30),
    ("INSECTE", (120, 60, 40), BREF, "", None, 24, S, 30), ("GENACID", (75, 20, 90), -1, "ACID HI", None, 12, R, 15)])
-t("RUNGLER", "RUNGLER", "Deux ondes se bousculent via 8 bits de mémoire.",
-  "Une touche suffit : la séquence de bips se fait seule et se répète presque.", ["HORLOGE", "CHAOS", "COMP."], "rungler",
+t("RUNGLER", "RUNGLER", "Une machine qui improvise des bips.",
+  "Tiens une touche : ça joue tout seul. HORLOGE règle la vitesse, CHAOS écarte les notes.", ["HORLOGE", "CHAOS", "COMP."], "rungler",
   [("BIPS", (18, 60, 60), TENU, "", None, 12, H, 30), ("HORLOGE", (10, 45, 127), TENU, "", (0, 127), 0, H, 20),
    ("ALARME", (30, 90, 127), TENU, "", (1, 30), 12, D, 35), ("COUPCRI", (50, 80, 127), -1, "SHRIEK", (1, 20), 0, S, 20)])
-t("PULSAR", "PULSAR", "Des grains espacés : du battement au drone.",
-  "Lent, c'est un rythme. Vers 20 grains par seconde, il se fond en note.", ["TRAINS", "CYCLES", "TROUS"], "pulsar",
+t("PULSAR", "PULSAR", "Des clics qui accélèrent jusqu'à faire une note.",
+  "TRAINS lent : un rythme. TRAINS rapide : une note. TROUS enlève des clics au hasard.", ["TRAINS", "CYCLES", "TROUS"], "pulsar",
   [("FUSION", (4, 45, 0), LENT, "", (0, 110), 12, N, 50), ("NERFS", (72, 30, 40), LENT, "", (2, 100), 24, N, 60),
    ("CLICS", (62, 60, 70), TENU, "", None, 24, H, 45)])
 # ---------------------------------------------------------------- 6. métal et percussion
-t("BANDED", "BANDES", "Verre, barre ou bol : frappé ou frotté.",
-  "Un écho accordé pour chaque mode de la matière. ARCHET fait chanter le bol.", ["MATIERE", "TENUE", "ARCHET"], "bandes",
+t("BANDED", "BANDES", "Une barre, un verre ou un bol qu'on frappe.",
+  "MATIERE choisit l'objet, TENUE sa durée. ARCHET le frotte au lieu de le frapper.", ["MATIERE", "TENUE", "ARCHET"], "bandes",
   [("BARRE", (0, 120, 0), FRAPPE, "", None, 0, M, 40), ("BOL", (80, 124, 0), FRAPPE, "", None, 0, M, 70),
    ("FROTTE", (80, 122, 60), LENT, "", (2, 110), 0, N, 70), ("ALIEN", (127, 120, 0), FRAPPE, "", None, 0, S, 50)], HIT)
-t("KARPLUS", "KARPLUS", "Une corde de bruit qui tourne en rond.",
-  "CASSE la transforme en caisse claire. MUTATION la fait glitcher.", ["CASSE", "TENUE", "MUTATION"], "karplus",
+t("KARPLUS", "KARPLUS", "Une corde pincée, qu'on peut casser.",
+  "CASSE change la corde en caisse claire. MUTATION la fait glitcher, TENUE la prolonge.", ["CASSE", "TENUE", "MUTATION"], "karplus",
   [("CORDE", (0, 124, 0), FRAPPE, "", None, 0, M, 40), ("CASSEE", (0, 118, 0), BREF, "", (0, 127), 0, R, 20),
    ("GLITCHEE", (0, 126, 100), FRAPPE, "", None, 0, M, 30), ("CAISSE", (127, 90, 0), BREF, "", None, -12, S, 25)], HIT)
-t("MESH", "MESH", "Une vraie petite peau de 64 points.",
-  "TENSION fait s'envoler la note à la frappe. Une seule voix à la fois.", ["TENUE", "TENSION", "ENDROIT"], "mesh",
+t("MESH", "MESH", "Une peau de tambour, du tom au gong.",
+  "TENSION fait grimper la note à la frappe. ENDROIT : centre ou bord. Une note à la fois.", ["TENUE", "TENSION", "ENDROIT"], "mesh",
   [("PEAU", (90, 0, 0), FRAPPE, "", (2, 127), -12, C, 20), ("GONG 2D", (118, 110, 90), FRAPPE, "", None, -12, M, 60),
    ("TENDUE", (60, 60, 60), FRAPPE, "", None, 12, C, 25)], HIT + ("SIRENE", "LASER"))
-t("PHISEM", "PHISEM", "Des grains qui s'entrechoquent dans une coque.",
-  "Maracas, gravier, gouttes de verre. Secoué à la croche.", ["DENSITE", "COQUE", "RESO"], "phisem",
+t("PHISEM", "PHISEM", "Des maracas, du gravier ou des gouttes.",
+  "Des grains secoués dans une boîte. DENSITE en met plus, RESO les change en gouttes.", ["DENSITE", "COQUE", "RESO"], "phisem",
   [("MARACAS", (110, 30, 20), TENU, "", None, 0, H, 15), ("GOUTTES", (45, 50, 122), TENU, "", (1, 110), 0, H, 60),
    ("GRAVIER", (127, 90, 60), BREF, "", None, 0, S, 20)], ("SIRENE", "LASER", "NAPPE"))
 # ---------------------------------------------------------------- 7. nappes
-t("SUBHARM", "SUBHARM", "La note divisée par 2, 3, 4 : un accord dessous.",
-  "Le principe du Trautonium : un accord mineur lourd sous une seule touche.", ["VOIX", "SCIE", "MOUVEM."], "subharm",
+t("SUBHARM", "SUBHARM", "Un accord grave et sombre sous une seule touche.",
+  "VOIX ajoute des notes de plus en plus graves. MOUVEM. les fait changer une à une.", ["VOIX", "SCIE", "MOUVEM."], "subharm",
   [("DESSOUS", (100, 40, 0), LENT, "", None, 24, N, 60), ("MOBILE", (127, 80, 90), LENT, "", None, 24, N, 70),
    ("TRAUTON", (45, 110, 0), LOURD, "", None, 12, B, 30)], ("LASER", "CRUSH"))
-t("LORENZ", "LORENZ", "Un papillon chaotique pilote toute la nappe.",
-  "X ouvre le filtre, Y mélange 5 scies, Z agrandit la salle. Ça ne boucle jamais.", ["VITESSE", "PROF.", "DESACC."], "lorenz",
+t("LORENZ", "LORENZ", "Une nappe qui respire sans jamais se répéter.",
+  "Un point chaotique pilote la nappe. VITESSE le presse, PROF. amplifie ses effets.", ["VITESSE", "PROF.", "DESACC."], "lorenz",
   [("RESPIRE", (45, 100, 50), LENT, "", None, 0, N, 90), ("INSTABLE", (105, 127, 100), LENT, "", None, 12, N, 70),
    ("ABIME", (22, 120, 30), LENT, "", None, -12, N, 100)], SLOW)
-t("LENIA", "LENIA", "Des créatures floues règlent 8 harmoniques.",
-  "Un jeu de la vie sans tout ou rien. Leurs passages sous les capteurs font le son.", ["ESPECE", "VITESSE", "ETIRE"], "lenia",
+t("LENIA", "LENIA", "Des créatures vivantes qui jouent la nappe.",
+  "Des microbes bougent, et leurs passages font le son. ESPECE et VITESSE les changent.", ["ESPECE", "VITESSE", "ETIRE"], "lenia",
   [("ABYSSE", (40, 100, 0), LENT, "", None, 0, N, 90), ("VIVANT", (90, 125, 60), LENT, "", None, 12, N, 70),
    ("GLAUQUE", (120, 80, 127), LENT, "", None, 0, N, 100)], SLOW)
 
@@ -152,31 +152,31 @@ t("LENIA", "LENIA", "Des créatures floues règlent 8 harmoniques.",
 # Un nouvel algo se met TOUJOURS À LA FIN : l'autosave du FM-1 retient sa place dans cette liste (trk[1].preset). Au milieu, une session
 # enregistrée avant l'ajout se rallumerait avec un autre algo.
 t("LARSEN", "LARSEN", "Un micro trop près de son enceinte.",
-  "Le sifflement s'accroche, sature, et saute d'une harmonique à l'autre quand MICRO bouge.", ["HARMON.", "GAIN", "MICRO"], "larsen",
+  "Un sifflement strident. HARMON. règle sa hauteur, GAIN sa force, MICRO le fait sauter.", ["HARMON.", "GAIN", "MICRO"], "larsen",
   [("ACCROCHE", (40, 20, 0), TENU, "", (0, 110), 0, H, 30), ("STRIDENT", (105, 70, 0), BREF, "", None, 0, R, 20),
    ("MICRO", (60, 60, 100), TENU, "", None, 0, D, 35), ("HURLEUR", (30, 127, 40), BREF, "", (0, 90), 12, S, 30)], ("CRI",))
-t("SYRINX", "SYRINX", "La gorge d'un oiseau : souffler et tendre.",
-  "GESTE dessine la syllabe : elle monte, fait une bosse, ou descend. VITESSE la répète.", ["GESTE", "VITESSE", "RAUQUE"], "syrinx",
+t("SYRINX", "SYRINX", "Un oiseau, un insecte ou un corbeau.",
+  "GESTE dessine le cri : il monte ou descend. VITESSE le répète, RAUQUE l'enroue.", ["GESTE", "VITESSE", "RAUQUE"], "syrinx",
   [("MERLE", (40, 70, 0), TENU, "", (0, 100), 24, H, 40), ("CRIQUET", (90, 125, 20), BREF, "", None, 24, S, 30),
    ("CORBEAU", (100, 50, 120), TENU, "", None, 0, H, 30), ("JUNGLE", (20, 85, 45), TENU, "", (0, 127), 24, M, 60)], ("NAPPE",))
-t("RESSORT", "RESSORT", "Un ressort qu'on frappe : piou.",
-  "Les aigus sortent avant les graves. ETIRE replie le son en plusieurs pious.", ["DISPERS.", "TENUE", "ETIRE"], "ressort",
+t("RESSORT", "RESSORT", "Un ressort qu'on frappe : piou, comme un laser.",
+  "DISPERS. va du clic au long piou. ETIRE en fait plusieurs, TENUE les répète.", ["DISPERS.", "TENUE", "ETIRE"], "ressort",
   [("PIOU", (120, 60, 0), FRAPPE, "", None, 0, S, 30), ("SLINKY", (80, 122, 40), FRAPPE, "", None, 0, M, 45),
    ("PISTOLET", (127, 20, 100), BREF, "", None, -12, R, 20), ("RAIL", (45, 126, 127), FRAPPE, "", (0, 90), 12, S, 50)], HIT)
-t("HEXA", "HEXA", "La tôle de la TR-808 : six ondes désaccordées.",
-  "La cymbale de la 808. A 64 : les vrais écarts. FER la rend plus dure.", ["ECART", "COULEUR", "FER"], "hexa",
+t("HEXA", "HEXA", "La cymbale métallique de la TR-808.",
+  "ECART à 64 : la vraie 808. COULEUR va vers l'aigu, FER rend le son plus dur.", ["ECART", "COULEUR", "FER"], "hexa",
   [("CYMBALE", (64, 90, 0), FRAPPE, "", None, 0, S, 25), ("CHARLEY", (64, 127, 30), BREF, "", None, 12, R, 10),
    ("CLOCHE", (64, 20, 0), FRAPPE, "", None, 0, M, 30), ("BLINDAGE", (100, 70, 127), TENU, "", (0, 30), 0, H, 30)])
 t("SPIRALE", "SPIRALE", "Une montée qui ne finit jamais.",
-  "Au milieu, elle s'arrête. À gauche, elle descend. INTERV. resserre les voix.", ["VITESSE", "BRILLE", "INTERV."], "spirale",
+  "VITESSE : à droite ça monte, à gauche ça descend, au milieu ça s'arrête.", ["VITESSE", "BRILLE", "INTERV."], "spirale",
   [("MONTEE", (95, 100, 0), LENT, "", None, 12, N, 50), ("CHUTE", (35, 110, 0), LENT, "", None, 12, N, 60),
    ("SIRENES", (115, 110, 60), TENU, "", None, 12, D, 40), ("VERTIGE", (80, 90, 110), LENT, "", (0, 30), 12, N, 80)], ("ACID",))
-t("SYNC", "SYNC", "Une onde forcée de redémarrer par une autre.",
-  "TENSION déchire le son sans changer la note. ROND l'adoucit, ECART l'épaissit.", ["TENSION", "ROND", "ECART"], "sync",
+t("SYNC", "SYNC", "Un lead qui hurle et se déchire.",
+  "TENSION fait hurler le son sans changer la note. ROND l'adoucit, ECART l'épaissit.", ["TENSION", "ROND", "ECART"], "sync",
   [("DECHIRE", (10, 0, 0), TENU, "", (0, 120), 0, H, 20), ("LEAD", (55, 0, 40), BREF, "", (0, 100), 12, R, 20),
    ("FLUTE", (40, 127, 0), TENU, "", (0, 110), 0, H, 35), ("SYNCACID", (70, 0, 20), -1, "ACID HI", (0, 20), 0, R, 15)])
 t("POKEY", "POKEY", "Le bruit métallique des consoles Atari.",
-  "Un faux hasard très court qui devient une note. Chaque DIVISEUR a son timbre.", ["SUITE", "DIVISEUR", "DEFILE"], "pokey",
+  "Un grésillement qui joue des notes. DIVISEUR change le timbre, DEFILE le fait bégayer.", ["SUITE", "DIVISEUR", "DEFILE"], "pokey",
   [("PUCE", (5, 25, 0), BREF, "", None, 0, R, 10), ("BEGAIE", (30, 0, 90), TENU, "", None, 0, H, 15),
    ("MOTEUR", (50, 40, 30), LOURD, "", None, 0, B, 15), ("TOLE", (75, 60, 0), FRAPPE, "", None, 12, S, 30)])
 

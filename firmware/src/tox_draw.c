@@ -6,10 +6,11 @@
  *
  * Unités : px, ou Q8 (1/256 de px) quand c'est écrit ; angles en tours, 2^32 = un tour (sine_i : Q15) ; réglages 0 .. 127. */
 
-/* Le violet principal C_V1 domine partout ; C_LINE, C_MID et C_OFF sont le même, mélangé au fond (45, 60 et 30 %). Le violet secondaire
- * n'est plus qu'au départ des dégradés (td_grad). Charte, § 1. */
+/* Le violet principal C_V1 domine partout : titres, tracés, potards ; C_LINE, C_MID et C_OFF sont le même, mélangé au fond (45, 60 et
+ * 30 %). Le violet secondaire C_V2 va à ce qui accompagne : famille, onglets inactifs, noms des réglages SELECT, trame sous les courbes,
+ * suite des notes tenues ; et au départ des dégradés (td_grad). Charte, § 1. */
 enum { C_BG = 0x0801, C_V1 = 0xC81E, C_ROSE = 0xE21F, C_W = 0xFFFF, C_DIM = 0xC618, C_LINE = 0x600E,
-       C_MID = 0x7812, C_OFF = 0x4009, C_CELL = 0x1864 };
+       C_MID = 0x7812, C_OFF = 0x4009, C_CELL = 0x1864, C_V2 = 0x895C };
 #define TURN(a, b) ((uint32_t)((0x100000000ull * (a)) / (b)))       /* a / b de tour, constantes seulement */
 
 /* ================================================================ primitives */
@@ -55,6 +56,13 @@ static void td_to(int32_t x, int32_t y)
     td_p.x = x;
     td_p.y = y;
     td_p.on = 1;
+}
+/* la trame entre une courbe et sa base, une colonne sur 4 (x : multiple de 4) ; à dessiner avant le trait, qui passe par-dessus */
+static void td_under(int32_t x, int32_t y, int32_t base)
+{
+    int32_t h = y < base ? base - y : y - base;
+    if (!(x & 3) && h > 1)
+        td_box(x, (y < base ? y : base) + 1, 1, h - 1, C_V2);
 }
 static uint16_t td_rgb(int32_t r, int32_t g, int32_t b)
 {
@@ -153,7 +161,9 @@ static void tox_filter(int32_t t, int32_t c, int32_t r, int32_t x, int32_t base,
             b = ((d > 0) == (t == SFX_LP) ? q : 32768) * 256 / ((32768 + q) >> 7);
         }
         q = b * 7 / 10 + pk * 55 / 100;
-        td_to(x + i, base - ((q > 40960 ? 40960 : q) * u >> 15));
+        q = base - ((q > 40960 ? 40960 : q) * u >> 15);
+        td_under(x + i, q, base + 1);
+        td_to(x + i, q);
     }
 }
 /* ================================================================ les textes */
@@ -189,7 +199,6 @@ static void tox_value(uint32_t id, char *o)             /* la valeur d'un régla
     }
     switch (TX[id].fmt) {
     case F_SGN: tox_dec(o, v, 1); break;
-    case F_FINE: tox_dec(o, v - 64, 1); break;
     case F_PC:
         o = tox_dec(o, v, 0);
         str_cpy(o, "%", 2);
@@ -210,7 +219,7 @@ static void tox_value(uint32_t id, char *o)             /* la valeur d'un régla
 
 /* ================================================================ l'accueil */
 /* de haut en bas : l'en-tête, le dessin sur toute la largeur, puis le texte, centré dans la place qui reste, qu'il ait 2, 3 ou 4 lignes */
-enum { HOME_Y0 = 40, HOME_YT = HOME_Y0 + AN_H, HOME_Y1 = 202, HOME_LEAD = 17 };
+enum { HOME_Y0 = 40, HOME_YT = HOME_Y0 + AN_H, HOME_Y1 = 214, HOME_LEAD = 17 };
 static void home_head(void)                             /* le nom et le tempo en 24 px ; la famille, et l'horloge externe si elle donne le tempo */
 {
     const tox_algo_t *a = &TOX_ALGOS[S.ti];
@@ -219,7 +228,7 @@ static void home_head(void)                             /* le nom et le tempo en
     td_text("BPM", 232, 21, 8, C_DIM, 2);
     tox_dec(t, song.g[G_BPM], 0);
     td_text(t, 232 - td_w("BPM", 8) - 3, 21, 24, C_W, 2);
-    td_text(a->fam, 8, 36, 16, C_ROSE, 0);
+    td_text(a->fam, 8, 36, 16, C_V2, 0);
     if (song.g[G_CLOCK])
         td_text(N_CLOCK[song.g[G_CLOCK] == 1 ? 1 : 2], 232, 36, 16, C_ROSE, 2);
 }
@@ -230,22 +239,19 @@ static void home_text(void)
     n = n > 4 ? 4 : n;                                  /* (10 : une capitale en 16 px) */
     td_wrap(s, 8, HOME_YT + (HOME_Y1 - HOME_YT - 10 - (n - 1) * HOME_LEAD) / 2 + 10, 224, 16, HOME_LEAD, 4, C_W, 0);
 }
-static void home_foot(void)                             /* le preset choisi, qui glisse à sa place, et le suivant en petit */
+static void home_foot(void)                             /* le preset choisi, qui glisse à sa place */
 {
-    int32_t i = S.tp, n = tox_count(S.ti), o = S.slide * 14 / 256, w;
+    int32_t o = S.slide * 14 / 256, w;
+    uint32_t num = S.tp < 99 ? 3 : 4;                   /* « 07 » et l'espace : en violet secondaire, à part du nom */
     char t[24];
-    td_box(8, 203, 224, 1, C_V1);
-    tox_nname(t, i);
+    td_box(8, 215, 224, 1, C_V1);
+    tox_nname(t, S.tp);
     w = td_w(t, 16);
     if (o > -14)
-        td_text(t, 120, 220 + o, 16, C_W, 1);
+        td_text(tox_pname(S.tp), td_textn(t, num, 120 - (w >> 1), 232 + o, 16, C_V2), 232 + o, 16, C_W, 0);
     if (!o) {
-        td_text("{", 112 - w / 2, 220, 16, C_V1, 2);
-        td_text("}", 128 + w / 2, 220, 16, C_V1, 0);
-        if (n > 1) {
-            tox_nname(t, (i + 1) % n);
-            td_text(t, 120, 234, 8, C_V1, 1);
-        }
+        td_text("{", 112 - w / 2, 232, 16, C_V1, 2);
+        td_text("}", 128 + w / 2, 232, 16, C_V1, 0);
     }
 }
 
@@ -261,7 +267,7 @@ static void top_name(void)
 {
     const tox_algo_t *a = &TOX_ALGOS[S.ti];
     td_text(a->name, 8, 44, 24, C_V1, 0);
-    td_text(a->fam, 232, 44, 16, C_ROSE, 2);
+    td_text(a->fam, 232, 44, 16, C_V2, 2);
     tox_phrase(a->phrase);
 }
 /* la courbe de MOD entre 0 et 1 (Q12), SHAPE la creuse ou la gonfle (eng_sfx.c) */
@@ -285,7 +291,9 @@ static void top_mod(void)
         case 6: f = (32768 - sine_i((uint32_t)w * TURN(1, 448) + 0x40000000u)) >> 4; break;
         default: f = 0; break;
         }
-        td_to(8 + i, 76 - (f * a / 127 * 48 >> 12));
+        f = 76 - (f * a / 127 * 48 >> 12);
+        td_under(8 + i, f, 77);
+        td_to(8 + i, f);
     }
     td_box(8, 77, 224, 1, C_OFF);
 }
@@ -317,12 +325,13 @@ static void top_env(void)
 #define EQ(id) (6 + tox_get(id) * 48 / 127)
     int32_t s = 80 - tox_get(X_SUS) * 52 / 127, x = 8 + EQ(X_ATK), y = x + EQ(X_DEC), r = EQ(X_REL), z = 226 - r > y + 10 ? 226 - r : y + 10;
 #undef EQ
+    int32_t px[5] = {8, x, y, z, z + r > 232 ? 232 : z + r}, py[5] = {80, 26, s, s, 80}, i, k;
+    for (k = 0; k < 4; k++)                             /* chaque segment fait au moins 6 px : pas de division par 0 */
+        for (i = px[k]; i < px[k + 1]; i++)
+            td_under(i, py[k] + (py[k + 1] - py[k]) * (i - px[k]) / (px[k + 1] - px[k]), 81);
     td_poly(C_V1);
-    td_to(8, 80);
-    td_to(x, 26);
-    td_to(y, s);
-    td_to(z, s);
-    td_to(z + r > 232 ? 232 : z + r, 80);
+    for (k = 0; k < 5; k++)
+        td_to(px[k], py[k]);
     td_box(x - 2, 24, 5, 5, C_W);
     td_box(y - 2, s - 2, 5, 5, C_W);
     td_box(z - 2, s - 2, 5, 5, C_W);
@@ -343,7 +352,9 @@ static void top_lfo(void)
         case 3: v = p < 32768 ? 32767 : -32767; break;
         default: v = (int32_t)((u >> 16) % 1000u * 7919u % 17u) * 32767 * 2 / 17 - 32767; break;
         }
-        td_to(8 + i, 60 - ((v * 32 >> 8) * dp / 127 >> 7));
+        v = 60 - ((v * 32 >> 8) * dp / 127 >> 7);
+        td_under(8 + i, v, 60);
+        td_to(8 + i, v);
     }
 }
 static void top_fx(void)
@@ -355,7 +366,7 @@ static void top_fx(void)
         td_box(x, 34, 50, 36, v ? C_V1 : C_LINE);
         td_box(x + 1, 35, 48, 34, C_BG);
         if (v)
-            td_box(x + 1, 69 - v * 33 / 127, 48, v * 33 / 127, C_OFF);
+            td_box(x + 1, 69 - v * 33 / 127, 48, v * 33 / 127, C_V2);
         td_text(TX[id[i]].label, x + 25, 55, 8, v ? C_W : C_DIM, 1);
         if (i < 3)
             td_box(x + 51, 51, 6, 2, C_MID);
@@ -370,7 +381,7 @@ static void top_slice(void)
         if ((p >> i) & 1)
             td_box(9 + i * 14, 30, 11, 44, on ? C_V1 : C_MID);
         else
-            td_box(9 + i * 14, 63, 11, 11, C_OFF);
+            td_box(9 + i * 14, 63, 11, 11, on ? C_V2 : C_OFF);
     if (!on)
         td_text("OFF", 232, 92, 16, C_DIM, 2);
 }
@@ -378,9 +389,9 @@ static void top_prst(void)
 {
     int32_t i, s = tox_get(X_SPREAD), poly = tox_get(X_VMODE);
     td_text(tox_pname(S.tp), 8, 44, 24, C_W, 0);
-    td_text("L", 6, 83, 16, C_DIM, 0);
-    td_text("R", 234, 83, 16, C_DIM, 2);
-    td_box(20, 78, 200, 1, C_OFF);
+    td_text("L", 6, 83, 16, C_V2, 0);
+    td_text("R", 234, 83, 16, C_V2, 2);
+    td_box(20, 78, 200, 1, C_V2);
     for (i = 0; i < 8; i++)
         td_box(120 + (i & 1 ? 1 : -1) * s * 96 / 127 - 5 + (i >> 1) * 2, 74 - (i >> 1) * 3, 5, 5,
                TT->v[i].active ? C_W : poly || !i ? C_V1 : C_OFF);
@@ -399,7 +410,7 @@ static void top_arp(void)
     }
     for (i = 1; i < o; i++)
         for (m = 8; m < 232; m += 6)
-            td_box(m, 76 - i * 46 / o, 2, 1, C_MID);
+            td_box(m, 76 - i * 46 / o, 2, 1, C_V2);
 }
 /* le pas qui joue, -1 à l'arrêt */
 static int32_t tox_playhead(void) { return song.playing && TT->seq_pos < 0x7FFFFFFFu ? TT->seq_idx % (int32_t)tox_len() : -1; }
@@ -423,13 +434,16 @@ static void top_step(void)
     }
     for (i = 0; i < 16; i++) {
         const step_t *s = &TT->step[b + i];
-        int32_t x = 8 + i * 14, l, h, y;
+        int32_t x = 8 + i * 14, l, h, y, on;
         if (!tox_note_at((uint32_t)(b + i)))
             continue;
         l = (int32_t)tox_long((uint32_t)(b + i));
         h = s->flags & SF_ACCENT ? 7 : 4;
         y = 86 - (s->note[0] - lo) * 54 / (hi - lo);
-        td_box(x + 1, y - h / 2, (l < 16 - i ? l : 16 - i) * 14 - 3, h, now >= b + i && now < b + i + l ? C_W : C_V1);
+        on = now >= b + i && now < b + i + l;
+        td_box(x + 1, y - h / 2, (l < 16 - i ? l : 16 - i) * 14 - 3, h, on ? C_W : C_V2);
+        if (!on)                                        /* le départ de la note en principal, sa tenue en secondaire */
+            td_box(x + 1, y - h / 2, 11, h, C_V1);
         for (k = 0; (s->flags & SF_SLIDE) && k < 4; k++)
             td_box(x + l * 14 + k * 3 - 2, y, 1, 2, C_DIM);
     }
@@ -445,7 +459,7 @@ static void top_seq(void)
             td_box(x, y, 11, 13, C_OFF);
             td_box(x + 1, y + 1, 9, 11, C_BG);
         } else
-            td_box(x, y, 11, 13, i == now ? C_W : tox_note_at((uint32_t)i) ? C_V1 : TT->step[i].time == ST_TIE ? C_MID : C_OFF);
+            td_box(x, y, 11, 13, i == now ? C_W : tox_note_at((uint32_t)i) ? C_V1 : TT->step[i].time == ST_TIE ? C_V2 : C_OFF);
     }
 }
 static void page_top(void)
@@ -470,7 +484,7 @@ static void page_top(void)
         int32_t x = 8 + ((int32_t)i - 4) * 76, w;
         id = tox_item(S.page, i);
         w = td_w(TX[id].label, 8);
-        td_text(TX[id].label, x, 98, 8, S.foc == i ? C_ROSE : C_V1, 0);
+        td_text(TX[id].label, x, 98, 8, S.foc == i ? C_ROSE : C_V2, 0);
         if (S.foc == i)
             td_box(x, 101, w, 1, C_ROSE);
         tox_value(id, t);
@@ -504,14 +518,14 @@ static void page_tabs(void)
         uint32_t p = TGRP[g][i], on = p == S.page || (p == PG_FX && S.page == PG_SLICE);
         const char *l = TPG[on ? S.page : p].tab;
         w = td_w(l, on || g ? 16 : 8);
-        td_text(l, x, 13, on || g ? 16 : 8, on ? C_W : C_V1, 0);
+        td_text(l, x, 13, on || g ? 16 : 8, on ? C_W : C_V2, 0);
         if (on)
             td_box(x, 16, w - 2, 1, C_ROSE);
         x += w + (g ? 12 : 8);
     }
     if (S.page == PG_STEP)                              /* les 4 pages de 16 pas */
         for (i = 0, len = (int32_t)tox_len(), b = step_bank(); i < 4u; i++)
-            td_box(118 + (int32_t)i * 11, 6, 8, 4, (int32_t)i * 16 >= len ? C_OFF : (int32_t)i * 16 == b ? C_V1 : C_MID);
+            td_box(118 + (int32_t)i * 11, 6, 8, 4, (int32_t)i * 16 >= len ? C_OFF : (int32_t)i * 16 == b ? C_V1 : C_V2);
     if (g && !(song.rec && (S.now / 250u & 1u))) {      /* REC clignote */
         uint32_t c = song.rec || song.playing ? C_V1 : C_LINE;
         td_box(190, 2, 42, 12, c);

@@ -15,7 +15,7 @@ Pour jouer une mélodie, un riff ou une basse.
 
 ### 01 ACID
 
-*Une scie ou un carré dans un filtre qui couine.*
+*Le couinement acid de la TB-303.*
 
 Une onde très riche, scie ou carré, passe dans un filtre qui coupe les aigus. Ce filtre a une forte résonance : il siffle à l'endroit où il coupe. À chaque note il s'ouvre d'un coup puis se referme, et c'est ce mouvement qui fait « ouin ». Une saturation écrase ensuite le sifflement, ce qui donne le côté baveux de l'acid. Avec un filtre qui ne garde qu'une bande étroite, le même principe fait les cris.
 
@@ -29,7 +29,7 @@ Une onde très riche, scie ou carré, passe dans un filtre qui coupe les aigus. 
 
 ### 02 SYNC
 
-*Une onde forcée de redémarrer par une autre.*
+*Un lead qui hurle et se déchire.*
 
 Une première onde donne la note. Une deuxième, plus rapide, est obligée de repartir de zéro à chaque tour de la première. Quand on accélère la deuxième, la note ne bouge pas mais le timbre se déchire. C'est le lead qui hurle des synthés analogiques.
 
@@ -43,7 +43,7 @@ Une première onde donne la note. Une deuxième, plus rapide, est obligée de re
 
 ### 03 VPS
 
-*Un cosinus dont on tord la lecture.*
+*Un balayage net, façon Casio CZ.*
 
 Au lieu de filtrer un son, on tord la façon de lire une onde pure : on parcourt le début trop vite, la fin trop lentement. C'était l'idée des Casio CZ. VPS laisse placer librement le point où la lecture change de vitesse, en largeur (PLI) et en hauteur. En montant HAUTEUR, on entend un balayage résonant, alors qu'il n'y a aucun filtre.
 
@@ -57,7 +57,7 @@ Au lieu de filtrer un son, on tord la façon de lire une onde pure : on parcourt
 
 ### 04 DSF
 
-*Une infinité d'harmoniques en une seule formule.*
+*Un son dur et brillant, droit comme un rayon.*
 
 Additionner des dizaines d'harmoniques une par une coûte très cher. Moorer a remarqué que cette longue addition a un raccourci : une seule formule donne le total, même pour une infinité d'harmoniques. BRILLANT dit à quelle vitesse elles faiblissent, RAPPORT à quelle distance elles sont. Avec un écart qui n'est pas un nombre entier, le son devient une cloche dure.
 
@@ -71,7 +71,7 @@ Additionner des dizaines d'harmoniques une par une coûte très cher. Moorer a r
 
 ### 05 MODFM
 
-*Une FM lisse : les harmoniques montent ensemble.*
+*Une FM douce, qui s'ouvre comme un filtre.*
 
 La FM classique a un défaut : quand on augmente l'intensité, des harmoniques apparaissent puis disparaissent, et le timbre fait des vagues. En remplaçant une partie du calcul par une exponentielle, les harmoniques montent toutes ensemble, sans trou. INDICE s'ouvre alors comme un filtre, régulièrement. C'est une FM douce et prévisible.
 
@@ -85,7 +85,7 @@ La FM classique a un défaut : quand on augmente l'intensité, des harmoniques a
 
 ### 06 FOLD
 
-*Une onde dont les sommets se replient.*
+*Un son rond qu'on plie pour le salir.*
 
 Pousse une onde trop fort dans un ampli : ses sommets s'écrasent. Ici, ils se replient vers le bas, comme une feuille qu'on plie. Plus on pousse, plus il y a de plis, et chaque pli ajoute des harmoniques. C'est l'inverse d'un filtre : on part d'un son pur et on l'enrichit. Un quart de l'onde de départ reste dessous, pour garder du poids dans les basses.
 
@@ -99,7 +99,7 @@ Pousse une onde trop fort dans un ampli : ses sommets s'écrasent. Ici, ils se r
 
 ### 07 FBAM
 
-*Une onde dont le volume se module lui-même.*
+*Un son chaud qui finit par dérailler.*
 
 Le volume d'une onde pure est commandé par sa propre sortie, un instant plus tôt : elle se pousse elle-même. Au début, l'onde se penche et devient chaude, presque une scie. Si on augmente BOUCLE, elle s'emballe, et une saturation l'empêche d'exploser : c'est là que ça déraille. RETARD éloigne la reprise dans le temps et creuse le son.
 
@@ -113,7 +113,7 @@ Le volume d'une onde pure est commandé par sa propre sortie, un instant plus t�
 
 ### 08 WALSH
 
-*Une somme d'ondes carrées à deux valeurs.*
+*Un son creux et rêche de jeu vidéo.*
 
 On sait fabriquer n'importe quel son en additionnant des ondes rondes. Walsh a montré qu'on peut faire pareil avec des ondes carrées, qui ne valent que +1 ou -1. Ici on en mélange une poignée, choisie par NUMERO : le résultat est un escalier de 16 marches. Le son est creux et rêche, entre l'orgue et le jeu vidéo.
 
@@ -127,7 +127,7 @@ On sait fabriquer n'importe quel son en additionnant des ondes rondes. Walsh a m
 
 ### 09 BITMASK
 
-*Un sinus coupé en 16 tranches, chacune modifiée.*
+*Une onde douce découpée en tranches.*
 
 On coupe une onde pure en 16 tranches. Un masque dit quoi faire de chacune : la garder, la retourner, la couper, la répéter ou la doubler. Chaque coupure ajoute des harmoniques, et 32 masques vont du plus doux au plus haché. Le masque peut avancer pendant la note, en fondu : le timbre se transforme sans à-coups. Kodamo ne publie pas son calcul, celui-ci est le nôtre.
 
@@ -141,7 +141,7 @@ On coupe une onde pure en 16 tranches. Un masque dit quoi faire de chacune : la 
 
 ### 10 VOSIM
 
-*Des petites bosses, puis du silence : un nez.*
+*Une voix de robot au nez bouché.*
 
 Quand on parle, les cordes vocales donnent des coups et la bouche résonne après chacun. VOSIM imite ça très simplement : à chaque période, quelques petites bosses de plus en plus faibles, puis du silence. La largeur des bosses fait la voyelle, et elle ne bouge pas quand la note change, comme une vraie bouche. Le résultat est nasal, un robot qui a le nez bouché.
 
@@ -159,7 +159,7 @@ Des notes longues, qui bougent toutes seules.
 
 ### 11 ADDITIF
 
-*16 sinus empilés, qui dérivent peu à peu.*
+*Un orgue qui devient cloche, puis gong.*
 
 16 ondes pures sont empilées. Quand elles sont bien rangées (1, 2, 3 fois la note), on entend une seule note d'orgue. Dans une vraie corde de piano ou une barre de métal, celles du haut sont un peu trop hautes : c'est ce que fait DERIVE. Un peu, c'est une cloche ; beaucoup, c'est un gong. EXTINCT. fait mourir les aigus d'abord, comme dans un objet réel.
 
@@ -173,7 +173,7 @@ Des notes longues, qui bougent toutes seules.
 
 ### 12 TERRAIN
 
-*Un point tourne sur un relief : l'altitude sonne.*
+*Un son qui voyage et change tout seul.*
 
 Imagine un paysage de collines et un point qui y tourne en rond très vite. Son altitude, à chaque instant, est le son. Un petit cercle reste sur une pente douce : son pur. Un grand cercle traverse plusieurs collines : son riche. DERIVE fait voyager le cercle dans le paysage, et le timbre change tout seul, sans jamais sauter.
 
@@ -187,7 +187,7 @@ Imagine un paysage de collines et un point qui y tourne en rond très vite. Son 
 
 ### 13 SUBHARM
 
-*La note divisée par 2, 3, 4 : un accord dessous.*
+*Un accord grave et sombre sous une seule touche.*
 
 D'habitude, un son contient des notes au-dessus de la sienne : 2, 3, 4 fois plus haut. Ici c'est l'inverse : on divise la note par 2, 3, 4, 5, 6. Toutes ces notes graves forment naturellement un accord mineur, soudé à la touche jouée. C'est lourd et tendu : Oskar Sala s'en est servi pour les oiseaux d'Hitchcock. MOUVEM. change les diviseurs un par un.
 
@@ -201,7 +201,7 @@ D'habitude, un son contient des notes au-dessus de la sienne : 2, 3, 4 fois plus
 
 ### 14 LORENZ
 
-*Un papillon chaotique pilote toute la nappe.*
+*Une nappe qui respire sans jamais se répéter.*
 
 Trois équations très simples sur la météo, dont le résultat ne se répète jamais : un point tourne autour d'une aile de papillon, puis passe à l'autre sans prévenir. Ici, il avance lentement et pilote la nappe. Sa position ouvre le filtre, change le mélange entre 5 scies désaccordées et agrandit la salle. La nappe respire et bascule, sans jamais boucler.
 
@@ -215,7 +215,7 @@ Trois équations très simples sur la météo, dont le résultat ne se répète 
 
 ### 15 LENIA
 
-*Des créatures floues règlent 8 harmoniques.*
+*Des créatures vivantes qui jouent la nappe.*
 
 Le jeu de la vie, mais sans tout ou rien : chaque case peut être un peu vivante. Elle regarde un anneau de voisines ; s'il y en a juste assez elle grandit, sinon elle s'efface. Des taches molles apparaissent, avancent et se mélangent, comme des microbes. 8 capteurs sont posés sur la grille : quand une créature passe dessous, une harmonique du son monte.
 
@@ -229,7 +229,7 @@ Le jeu de la vie, mais sans tout ou rien : chaque case peut être un peu vivante
 
 ### 16 CROISEE
 
-*Une voix invisible sculpte du vent ou du feu.*
+*Du vent ou du feu qui semble parler.*
 
 Une voix est calculée, mais on ne l'entend jamais. 8 filtres mesurent sa forme, instant par instant : quelles zones sont fortes, quelles zones sont faibles. 8 autres filtres imposent cette forme à une matière brute : du vent, du métal qui grince ou du feu. On a l'impression que la matière parle. MATIERE passe de l'une à l'autre.
 
@@ -261,7 +261,7 @@ Ce qui se frappe et résonne : cloches, barres, cordes, peaux, cymbales.
 
 ### 18 FM
 
-*Une onde en fait vibrer une autre : du métal.*
+*Du métal : cloche, tôle ou barre.*
 
 On prend un son pur et on fait vibrer sa hauteur, mais si vite que l'oreille n'entend plus un vibrato : elle entend un nouveau timbre. RATIO est le rapport entre les deux vitesses : un nombre entier donne un son musical, un nombre à virgule donne une cloche ou une tôle. INDEX règle la force de la vibration, donc la brillance. C'est le principe du DX7 et du FM-1 d'usine.
 
@@ -275,7 +275,7 @@ On prend un son pur et on fait vibrer sa hauteur, mais si vite que l'oreille n'e
 
 ### 19 BANDES
 
-*Verre, barre ou bol : frappé ou frotté.*
+*Une barre, un verre ou un bol qu'on frappe.*
 
 Un objet qu'on frappe vibre de plusieurs façons à la fois : dans un verre ou un bol, chacune a sa propre note. Ici, chaque vibration est une petite onde qui tourne en rond dans une boucle, avec un filtre qui la garde pure. MATIERE choisit les écarts entre ces notes : barre, verre, bol tibétain, ou un objet impossible. ARCHET frotte au lieu de frapper.
 
@@ -289,7 +289,7 @@ Un objet qu'on frappe vibre de plusieurs façons à la fois : dans un verre ou u
 
 ### 20 KARPLUS
 
-*Une corde de bruit qui tourne en rond.*
+*Une corde pincée, qu'on peut casser.*
 
 On remplit une petite mémoire de bruit et on la relit en boucle : la longueur de la boucle donne la note. À chaque tour, on adoucit un peu le contenu. Le bruit devient alors une corde pincée qui s'éteint. CASSE retourne le signal au hasard : la corde devient une caisse claire. MUTATION, notre ajout, fait sauter la lecture ailleurs dans la boucle.
 
@@ -303,7 +303,7 @@ On remplit une petite mémoire de bruit et on la relit en boucle : la longueur d
 
 ### 21 RESSORT
 
-*Un ressort qu'on frappe : piou.*
+*Un ressort qu'on frappe : piou, comme un laser.*
 
 Dans un ressort, les aigus voyagent plus vite que les graves. Un simple clic en ressort étalé : l'aigu d'abord, le grave ensuite, et on entend « piou », comme un laser de film. Ici, 24 petits filtres retardent chaque hauteur différemment, et le son refait le tour plusieurs fois.
 
@@ -317,7 +317,7 @@ Dans un ressort, les aigus voyagent plus vite que les graves. Un simple clic en 
 
 ### 22 MESH
 
-*Une vraie petite peau de 64 points.*
+*Une peau de tambour, du tom au gong.*
 
 Une vraie petite peau de tambour simulée : 64 points reliés à leurs voisins, comme un filet élastique. On en soulève un, on lâche, et l'onde se promène, rebondit sur les bords et revient. Le son n'est pas dessiné, il est le résultat de la physique. TENSION raidit la peau quand on frappe fort : la note s'envole puis redescend. C'est l'algo le plus lourd : une seule note à la fois.
 
@@ -331,7 +331,7 @@ Une vraie petite peau de tambour simulée : 64 points reliés à leurs voisins, 
 
 ### 23 HEXA
 
-*La tôle de la TR-808 : six ondes désaccordées.*
+*La cymbale métallique de la TR-808.*
 
 La cymbale de la TR-808 n'est pas du bruit : ce sont six ondes carrées volontairement désaccordées, dont on ne garde que l'aigu. Ça grésille comme du métal. Ici la note déplace les six ondes ensemble, et FER les multiplie entre elles pour un son plus dur.
 
@@ -345,7 +345,7 @@ La cymbale de la TR-808 n'est pas du bruit : ce sont six ondes carrées volontai
 
 ### 24 PHISEM
 
-*Des grains qui s'entrechoquent dans une coque.*
+*Des maracas, du gravier ou des gouttes.*
 
 Simuler chaque grain d'une maraca serait bien trop long. Cook a compté les chocs une fois pour toutes, et on les tire maintenant au sort : juste après la secousse il y en a beaucoup, puis de moins en moins. Chaque choc est un minuscule bruit qui fait résonner la coque. COQUE règle sa taille, RESO la fait passer du gravier à la goutte de verre.
 
@@ -363,7 +363,7 @@ Machines, moteurs, cris stridents, insecte, oiseau, vent.
 
 ### 25 LOGIC
 
-*Deux ondes mélangées bit à bit : XOR, AND, OR.*
+*Du métal sale de vieille console.*
 
 Dans une machine, un son est une suite de nombres écrits en 0 et en 1. Ici, on prend deux ondes pures et on compare leurs chiffres un par un. XOR garde ce qui est différent, AND ce qui est commun, OR tout ce qui est allumé. Le résultat n'a plus rien de naturel : du métal sale, comme une vieille console. La quatrième opération, la plus violente, est à nous.
 
@@ -391,7 +391,7 @@ Les vieilles consoles n'avaient pas de vrai bruit : elles lisaient une suite de 
 
 ### 27 BYTEBEAT
 
-*Une formule de calcul jouée comme un son.*
+*Un calcul qui joue un morceau tout seul.*
 
 Un compteur avance : 1, 2, 3, 4... On met ce nombre dans une petite formule, et le résultat est envoyé tel quel au haut-parleur. Rien d'autre. Certaines formules produisent pourtant un rythme, une mélodie et un timbre en même temps, avec des motifs qui se répètent en petit et en grand. La note jouée règle la vitesse du compteur. 8 formules au choix, chacune avec deux réglages.
 
@@ -405,7 +405,7 @@ Un compteur avance : 1, 2, 3, 4... On met ce nombre dans une petite formule, et 
 
 ### 28 RUNGLER
 
-*Deux ondes se bousculent via 8 bits de mémoire.*
+*Une machine qui improvise des bips.*
 
 Deux oscillateurs se surveillent. Le second bat la mesure : à chaque coup, il note si le premier est en haut ou en bas, et garde les 8 dernières réponses. Ces réponses changent la hauteur des deux oscillateurs, qui changent les réponses suivantes. La boucle se nourrit d'elle-même : des motifs de bips qui se répètent presque, puis bifurquent. Une seule touche suffit.
 
@@ -419,7 +419,7 @@ Deux oscillateurs se surveillent. Le second bat la mesure : à chaque coup, il n
 
 ### 29 PULSAR
 
-*Des grains espacés : du battement au drone.*
+*Des clics qui accélèrent jusqu'à faire une note.*
 
 Un petit paquet d'ondes, puis du silence, et on recommence. À 4 paquets par seconde, on entend un rythme. Vers 20, l'oreille n'arrive plus à les séparer : ils fusionnent en une note grave et granuleuse. La note jouée règle l'intérieur du paquet, TRAINS leur cadence. TROUS en supprime au hasard, ce qui rend la nappe nerveuse.
 
@@ -433,7 +433,7 @@ Un petit paquet d'ondes, puis du silence, et on recommence. À 4 paquets par sec
 
 ### 30 FEEDFM
 
-*Une FM qui se module avec sa propre sortie.*
+*Un son qui s'emballe jusqu'au bruit.*
 
 C'est une FM dont le premier oscillateur se fait vibrer lui-même. Avec un peu de retour, l'onde ronde devient une scie bien brillante. Avec trop, chaque instant contredit le précédent : le son devient un bruit, mais un bruit qui garde la note. On passe de l'un à l'autre vers 90 sur RETRO. À l'attaque, une poussée rend chaque coup plus sale que la suite.
 
@@ -461,7 +461,7 @@ On approche un micro de son enceinte : le son tourne en rond, grossit à chaque 
 
 ### 32 GENDYN
 
-*L'onde se redessine au hasard à chaque tour.*
+*Un son redessiné au hasard sans arrêt.*
 
 L'onde est un dessin fait de quelques points reliés par des droites. À chaque tour, chaque point bouge un peu au hasard, en hauteur et en largeur, sans sortir de ses limites. Le timbre se redessine donc sans cesse. Avec de petits pas, c'est une note qui respire ; avec de grands, un insecte électrique. Xenakis en a tiré une pièce entière, Gendy3.
 
@@ -475,7 +475,7 @@ L'onde est un dessin fait de quelques points reliés par des droites. À chaque 
 
 ### 33 SYRINX
 
-*La gorge d'un oiseau : souffler et tendre.*
+*Un oiseau, un insecte ou un corbeau.*
 
 Un oiseau chante avec deux gestes : il souffle, et il tend un muscle. Selon que la tension vient avant ou après le souffle, la syllabe monte, descend ou fait une bosse. Ici, un vrai petit modèle de sa gorge vibre et se tait selon la pression. Très vite, on n'entend plus un oiseau mais un insecte.
 
@@ -489,7 +489,7 @@ Un oiseau chante avec deux gestes : il souffle, et il tend un muscle. Selon que 
 
 ### 34 NOISE
 
-*Du bruit blanc sculpté par le filtre.*
+*Du souffle : vent, vapeur ou pluie.*
 
 Le bruit blanc est une suite de nombres tirés au hasard, 44 100 fois par seconde : toutes les fréquences à la fois, sans note. Seul le filtre lui donne un caractère, comme une main devant une bouche qui souffle : vent, vapeur, sifflement. L'ordinateur n'ayant pas de vrai hasard, une petite recette de décalages de bits en fabrique une imitation, très rapide.
 
