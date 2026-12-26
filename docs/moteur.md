@@ -144,3 +144,63 @@ flowchart LR
 flowchart LR
   N([Note]) --> D1["÷ 1"] & D2["÷ 2"] & D3["÷ 3"] & D4["÷ 4"] & D5["÷ 5"] & D6["÷ 6"] --> A[Accord mineur] --> C([MIX, FILTRE...])
 ```
+
+**LARSEN** : le son tourne entre une enceinte et un micro. Le filtre choisit l'harmonique qui siffle.
+
+```mermaid
+flowchart LR
+  D[Boucle<br>longueur = la note] --> F[Filtre étroit<br>HARMON.] --> G[Gain et saturation<br>GAIN] --> C([MIX, FILTRE...])
+  G -->|à chaque tour| D
+  M{{Micro qui bouge<br>MICRO}} -.->|déplace| F
+```
+
+**SYRINX** : deux gestes décalés commandent une gorge d'oiseau. Sans assez de souffle, elle se tait.
+
+```mermaid
+flowchart LR
+  P{{Souffle}} -.->|fait vibrer| G[Gorge] --> C([MIX, FILTRE...])
+  T{{Tension}} -.->|fait la hauteur| G
+  V{{VITESSE}} -.->|répète| P & T
+  D{{GESTE}} -.->|décale| T
+```
+
+**RESSORT** : un coup tourne en boucle. À chaque tour, les graves prennent un peu plus de retard sur les aigus.
+
+```mermaid
+flowchart LR
+  K[Coup] --> D[24 filtres<br>retardent les graves] --> C([MIX, FILTRE...])
+  D --> L[Boucle<br>longueur = la note] -->|à chaque tour| D
+```
+
+**HEXA** : six ondes carrées désaccordées, comme dans la cymbale de la TR-808.
+
+```mermaid
+flowchart LR
+  O[6 ondes carrées] --> A[Addition] --> F[2 filtres<br>COULEUR] --> C([MIX, FILTRE...])
+  O -->|deux à deux| X[Multiplication<br>FER] --> F
+```
+
+**SPIRALE** : huit ondes montent ensemble. Celle qui sort en haut s'éteint pendant qu'une autre naît en bas.
+
+```mermaid
+flowchart LR
+  V{{VITESSE}} -.->|fait monter ou descendre| O[8 ondes pures] --> B[Volume en cloche<br>muet aux deux bouts] --> C([MIX, FILTRE...])
+  L{{BRILLE}} -.->|déplace| B
+```
+
+**SYNC** : la première onde donne la note et force la deuxième à repartir de zéro.
+
+```mermaid
+flowchart LR
+  M[Onde maître<br>la note] -.->|remet à zéro| E[Onde esclave<br>plus rapide] --> C([MIX, FILTRE...])
+  T{{TENSION}} -.->|accélère| E
+```
+
+**POKEY** : une suite de 0 et de 1, courte et figée, lue en sautant des cases.
+
+```mermaid
+flowchart LR
+  N([Note]) -->|bat la mesure| L[Lecture<br>saute DIVISEUR cases] --> C([MIX, FILTRE...])
+  S[Suite de 0 et de 1<br>15, 31 ou 511 cases] --> L
+  D{{DEFILE}} -.->|change le saut| L
+```

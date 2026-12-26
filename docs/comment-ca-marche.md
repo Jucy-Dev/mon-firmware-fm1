@@ -89,8 +89,8 @@ baveux et les cris stridents.
 |---|---|
 | **ATTACK** | court = percussif, long = le son arrive en fondu |
 | **DECAY** | le temps pour redescendre après l'attaque |
-| **SUSTAIN** | le volume tant que la touche est tenue ; à zéro, la note s'éteint seule |
-| **RELEASE** | la traîne après avoir lâché |
+| **SUST.** | le volume tant que la touche est tenue ; à zéro, la note s'éteint seule |
+| **REL.** | la traîne après avoir lâché |
 
 ## LFO : le mouvement lent
 
@@ -161,17 +161,6 @@ baveux et les cris stridents.
 | **OCT** | répète l'accord sur 1 à 4 octaves |
 | **GATE** | notes piquées ou liées |
 
-### COMPO : la composition
-
-**ARP**, 2e appui. Un algo choisit les notes et joue avec le timbre en cours.
-
-<img src="interface/img/15-compo.png" width="240" alt="Page COMPO">
-
-| Réglage | Ce qu'on entend |
-|---|---|
-| **COMPO** | choisit la composition, ou OFF ; le timbre ne change pas |
-| **KNOB 2 à 4** | les réglages de la composition ([la liste](algos.md#les-compositions)) |
-
 ### STEP et SEQ : la boucle
 
 **SEQ** ouvre STEP, un 2e appui ouvre SEQ. **REC** enregistre ce que tu joues, **PLAY/STOP** lance la boucle.
@@ -192,7 +181,7 @@ Pour repartir de zéro, garde **REC** enfoncé 2 secondes : les notes de la bouc
 
 ## Ce que le FM-1 retient
 
-Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle, le tempo et le choix de l'horloge. Pour qu'il les retienne, arrête la boucle et attends une minute
+Le FM-1 retrouve à l'allumage l'algo, le preset, la boucle, le tempo et le choix de l'horloge. Pour qu'il les retienne, arrête la boucle et attends une minute
 avant d'éteindre.
 
 Les réglages que tu changes dans un son ne s'enregistrent pas : à l'allumage, le preset revient comme il était.
@@ -205,8 +194,10 @@ Les réglages que tu changes dans un son ne s'enregistrent pas : à l'allumage, 
 |---|---|
 | Un cri strident | FILT : TYPE BP, RESO haut, ENV haut ; FX : DRIVE haut |
 | Un laser | MOD : TYPE DROP, AMOUNT haut, SPEED rapide |
-| Une nappe qui respire | algo LORENZ ou LENIA ; ENV : ATTACK et RELEASE longs ; FX : REVERB haut |
-| Des bips qui volent d'une oreille à l'autre | algo NUEE, avec un timbre bref comme LOGIC |
+| Une nappe qui respire | algo LORENZ ou LENIA ; ENV : ATTACK et REL. longs ; FX : REVERB haut |
+| Un son qui vole d'une oreille à l'autre | LFO : DEST PAN, DEPTH haut |
+| Une montée avant le drop | algo SPIRALE, VITESSE à droite |
+| Une cymbale de boîte à rythmes | algo HEXA, preset CYMBALE |
 | Une note qui bégaie | SLICE : MODE STUT, RATE rapide |
 
 Tous les boutons et les gestes : [L'interface](interface/README.md). Le détail de la chaîne : [Le moteur](moteur.md).

@@ -13,22 +13,22 @@ button small{display:block;font-weight:400;font-size:13px;line-height:1.3;color:
 :focus-visible{outline:2px solid #fff;outline-offset:2px}#err{background:#7a1030;padding:10px 16px;display:none}
 @media(max-width:640px){article{grid-template-columns:minmax(0,1fr);gap:16px}article>div:first-child{order:2}button{width:100%}}
 </style></head><body><div id="err" role="alert"></div><main><h1>Les 34 algos du FM-1</h1><p class="dim">Un son par algo. Clique pour lancer, clique encore pour arrêter. L'algo suivant coupe le précédent.</p>
-<h2>27 timbres</h2><p class="dim">Ils fabriquent un son.</p><div id="t"></div><h2>7 compositions</h2><p class="dim">Elles choisissent les notes, et jouent ici avec un des timbres.</p><div id="k"></div>
+<div id="t"></div>
 <p class="small">Une source sans lien est la publication d'origine.</p></main>
 <script>
 const D = /*DATA*/null, $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 /*MOTEUR*/
 const P = {}; D.params.forEach((n, i) => P[n] = i); let on = null;
 function stop() { if (on) { on.classList.remove("on"); on.setAttribute("aria-pressed", "false"); on.firstChild.textContent = "Écouter"; on = null; } W.w_set(P.PLAY, 0); }
-function start(b, x) { audio(); const same = on === b; stop(); if (same) return; W.w_load(x.row); if (x.p) D.pn.C.forEach((n, k) => W.w_set(P[n], x.p[k])); W.w_set(P.COMPO, x.compo); W.w_set(P.PLAY, 1); on = b; b.classList.add("on"); b.setAttribute("aria-pressed", "true"); b.firstChild.textContent = "Arrêter"; }
+function start(b, x) { audio(); const same = on === b; stop(); if (same) return; W.w_load(x.row); W.w_set(P.PLAY, 1); on = b; b.classList.add("on"); b.setAttribute("aria-pressed", "true"); b.firstChild.textContent = "Arrêter"; }
 try {
   engine();
   for (const x of D.algos) {
     const a = el("article"), l = el("div"), r = el("div"), b = el("button"), w = el("p", "who", x.auteur), u = el("ul", "small");
-    b.append(el("span", "", "Écouter"), el("small", "", x.avec ? x.son + ", avec " + x.avec : x.son)); b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", "Écouter " + x.name); b.onclick = () => start(b, x); l.append(b);
+    b.append(el("span", "", "Écouter"), el("small", "", x.son)); b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", "Écouter " + x.name); b.onclick = () => start(b, x); l.append(b);
     w.append(el("span", "", ", " + x.an)); u.append(el("li", "", x.sources.length > 1 ? "Sources :" : "Source :"));
     for (const [t, h] of x.sources) { const i = el("li"); if (h) { const k = el("a", "", t); k.href = h; k.target = "_blank"; k.rel = "noopener"; i.append(k); } else i.textContent = t; u.append(i); }
-    r.append(el("h3", "", x.name), w, el("p", "txt", x.texte.replace(/« /g, "«\u00a0").replace(/ ([»:;?!])/g, "\u00a0$1")), el("p", "small", "Réglages : " + x.pots.join(", ")), u); a.append(l, r); $(x.compo ? "#k" : "#t").append(a);
+    r.append(el("h3", "", x.name), w, el("p", "txt", x.texte.replace(/« /g, "«\u00a0").replace(/ ([»:;?!])/g, "\u00a0$1")), el("p", "small", "Réglages : " + x.pots.join(", ")), u); a.append(l, r); $("#t").append(a);
   }
 } catch (e) { $("#err").style.display = "block"; $("#err").textContent = "La page n'a pas pu démarrer : " + e.message; }
 </script></body></html>

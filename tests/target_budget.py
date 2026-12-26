@@ -36,6 +36,7 @@ FUNCS = ["analog_render", "digital_render", "digital_render_legacy", "digital_re
          "alg_addi", "alg_band", "alg_byte", "alg_cross", "alg_dsf", "alg_fbam", "alg_fbfm", "alg_fold", "alg_gendyn", "alg_ks",
          "alg_len_tick", "alg_lenia", "alg_logic", "alg_lpad", "alg_mesh", "alg_modfm", "alg_phisem", "alg_pulsar", "alg_rungler",
          "alg_sub", "alg_terrain", "alg_vosim", "alg_vps", "alg_walsh",
+         "alg_hexa", "alg_larsen", "alg_pokey", "alg_ressort", "alg_spirale", "alg_sync", "alg_syrinx",
          "adp_render", "adp_block", "adp_post"]           # ADPCM (eng_adpcm.c, FELUCCA_ADPCM=1): voices, clock, echo
 # built only with FELUCCA_FM4=1 (DIGITAL, src/eng_digital.c; not in the default build, so not in BUDGET): absent,
 # they are skipped; present, checked against these (their budget lines until the engine was retired in 1.0)

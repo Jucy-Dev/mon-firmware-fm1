@@ -97,7 +97,7 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "params.c"
 #include "mod.c"               /* the modulation matrix, used by voice.c and fx.c */
 #if FELUCCA_TOXUI
-#include "tox_play.c"            /* TOXIC : compositions, place des voix, niveau des presets */
+#include "tox_play.c"            /* TOXIC : niveau des presets, onde de l'accueil */
 #endif
 #include "voice.c"
 #include "slicer.c"              /* per-track SLICER insert, used by fx.c */

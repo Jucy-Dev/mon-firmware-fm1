@@ -17,9 +17,9 @@ l'algo en cours, et des pages de réglages communes à tous. Ce que chaque régl
 | **ENV** / **LFO** | [ENV](#env--lenveloppe-du-volume) / [LFO](#lfo--le-mouvement-lent) | — |
 | **FX** | [FX](#fx--les-effets) | [SLICE](#slice--le-découpage) |
 | **GLO** | [PRST](#prst--les-réglages-du-preset) | — |
-| **ARP** | [ARP](#arp--larpégiateur) | [COMPO](#compo--la-composition) |
+| **ARP** | [ARP](#arp--larpégiateur) | — |
 | **SEQ** | [STEP](#step--les-notes-de-la-boucle) | [SEQ](#seq--les-réglages-de-la-boucle) |
-| **PLAY/STOP** | lance ou arrête la boucle, ou la composition (sans changer de page) | |
+| **PLAY/STOP** | lance ou arrête la boucle (sans changer de page) | |
 | **REC** | arme ou désarme l'enregistrement (sans changer de page) | |
 | **SAVE** | affiche « A VENIR » : les sons retouchés ne s'enregistrent pas ([ce que le FM-1 retient](#ce-que-le-fm-1-retient)) | |
 
@@ -50,11 +50,11 @@ OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1
 
 <img src="img/demarrage.gif" width="300" alt="Des lignes plates se déchirent, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
 
-À l'allumage, neuf lignes se déchirent et le nom se recale par tranches. L'animation dure 3,6 secondes, dont 2 pour lire le nom ; **n'importe quelle touche la passe**.
+À l'allumage, une ligne s'ouvre en traits qui montent jusqu'en haut de l'écran et se déchirent, puis le nom se recale par tranches. L'animation dure 3,6 secondes, dont 2 pour lire le nom ; **n'importe quelle touche la passe**.
 
 ### Ce que le FM-1 retient
 
-Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle, le tempo et le choix de l'horloge. Pour qu'il les retienne, arrête la boucle et attends une minute
+Le FM-1 retrouve à l'allumage l'algo, le preset, la boucle, le tempo et le choix de l'horloge. Pour qu'il les retienne, arrête la boucle et attends une minute
 avant d'éteindre. Un son retouché, lui, revient à son preset.
 
 ---
@@ -63,26 +63,25 @@ avant d'éteindre. Un son retouché, lui, revient à son preset.
 
 **Bouton HOME.** Il sert à **comprendre l'algo en cours d'un coup d'œil**.
 
-<img src="img/00-accueil.png" width="300" alt="Accueil de LOGIC : nom, TIMBRE - NUMERIQUE, 05/34, l'onde en bits, trois lignes d'explication, et en bas le preset 01 4 OPS et le suivant"> <img src="img/01-accueil-nappe.png" width="300" alt="Accueil de LORENZ : le papillon chaotique et son explication"> <img src="img/02-accueil-compo.png" width="300" alt="Accueil d'EUCLIDE, joué avec LOGIC : trois cercles de longueurs différentes">
+<img src="img/00-accueil.png" width="300" alt="Accueil de LOGIC : nom, tempo, NUMERIQUE, un vitrail de bits, l'explication, et en bas le preset 01 4 OPS et le suivant en petit"> <img src="img/01-accueil-nappe.png" width="300" alt="Accueil de LORENZ : le papillon chaotique et son explication"> <img src="img/02-accueil-metal.png" width="300" alt="Accueil de RESSORT : quand chaque hauteur sort du ressort, tour après tour">
 
 De haut en bas :
-- le **nom** de l'algo et le tempo ;
-- son **type** : TIMBRE ou COMPO, et sa famille ; à droite, son numéro. Si une composition joue, l'autre nom s'affiche là : `+ LOGIC` ou `+ MARKOV` ;
-- une **animation propre à l'algo**, faite avec le vrai signal ou le vrai état : le filtre d'ACID qui s'ouvre devant l'onde, la boucle de bruit de
-  KARPLUS qui s'use, le papillon de LORENZ, les créatures de LENIA, les cercles d'EUCLIDE... Les autres montrent leur onde ;
+- le **nom** de l'algo et le **tempo**, en grand ;
+- sa **famille** ; à droite, l'horloge USB ou TRS quand elle est choisie ;
+- une **animation propre à l'algo**, sur toute la largeur. Elle montre l'image que le son évoque et bouge avec les notes : le feu de CROISEE, la
+  harpe de KARPLUS, les pendules d'ADDITIF, l'oiseau de SYRINX qui écrit son chant, le papillon de LORENZ, la spirale sans fin de SPIRALE... ;
 - une **explication** en une ou deux phrases ;
-- tout en bas, le preset choisi entre accolades et le suivant. Un point rose = preset commun à tous les algos.
+- tout en bas, le preset choisi entre accolades et, en plus petit, le suivant.
 
 L'animation n'est **que** sur l'accueil : les pages de réglages gardent leurs propres dessins.
 
 ### Choisir un algo
 
-<img src="img/03-popup-algo.png" width="300" alt="Pop-up d'algo : NOISE, { 05 LOGIC }, WALSH, puis TIMBRE - NUMERIQUE et la phrase Deux ondes mélangées bit à bit">
+<img src="img/03-popup-algo.png" width="300" alt="Pop-up d'algo : NOISE, { 05 LOGIC }, WALSH, puis NUMERIQUE et la phrase Deux ondes mélangées bit à bit">
 
-Tourner **ALGORITHM** sur l'accueil change le son tout de suite. Le pop-up montre l'algo choisi, ses voisins, son type et **une phrase**. Il reste
+Tourner **ALGORITHM** sur l'accueil change le son tout de suite. Le pop-up montre l'algo choisi, ses voisins, sa famille et **une phrase**. Il reste
 2,2 s, le temps de lire.
 - Un **preset commun** suit d'un algo à l'autre : on compare. Sinon, l'algo prend son premier preset.
-- Une **composition** garde le timbre qu'on avait **avant le geste** ; son preset s'appelle alors `LIBRE`.
 
 ### Changer de preset
 
@@ -95,7 +94,7 @@ derrière.
 
 ## Les pages de réglages
 
-En haut, les onglets : la page ouverte est en blanc, soulignée en rose. En bas : le preset, l'algo et le numéro de la page. Les réglages en une
+En haut, les onglets : la page ouverte est en blanc, soulignée en rose. En bas : le preset et l'algo. Les réglages en une
 ligne au-dessus des potards (FINE, TYPE, DELAY...) se choisissent avec SELECT et se changent avec ALGORITHM.
 
 ### ALGO : les réglages de l'algo
@@ -106,7 +105,7 @@ ligne au-dessus des potards (FINE, TYPE, DELAY...) se choisissent avec SELECT et
 
 | Réglage | Sens |
 |---|---|
-| KNOB 1 à 3 | les 3 réglages de l'algo ([liste](../algos.md)) ; pour une composition, les siens |
+| KNOB 1 à 3 | les 3 réglages de l'algo ([liste](../algos.md)) |
 | KNOB 4 | **PITCH** : hauteur, ±24 demi-tons |
 | SELECT | **FINE** : accord fin, ±50 centièmes ; **SCOOP** : la note part plus bas et remonte |
 
@@ -140,7 +139,7 @@ le mouvement (à fond, REL : au lâcher de la touche).
 
 <img src="img/09-env.png" width="300" alt="Page ENV : courbe ADSR">
 
-**ATTACK**, **DECAY**, **SUSTAIN**, **RELEASE**.
+**ATTACK**, **DECAY**, **SUST.**, **REL.**.
 
 ### LFO : le mouvement lent
 
@@ -177,21 +176,12 @@ Découpe le son en rythme (le SLICER de Felucca). **MODE** (OFF, GATE, STUT), **
 
 ## ARP : l'arpégiateur
 
-**ARP**, 1er appui.
+**ARP**.
 
 <img src="img/14-arp.png" width="300" alt="Page ARP : un arpège montant et descendant sur deux octaves">
 
 L'arpégiateur de Felucca : les notes tenues sont jouées l'une après l'autre, calées sur le tempo. **MODE** (OFF, UP, DN, UPDN, RND, ORD, REPEAT, DNUP,
 UP+8, CONV, DIVG, PINKY, THUMB, WALK, CHORD), **RATE**, **OCT** 1 à 4, **GATE** la durée de chaque note.
-
-## COMPO : la composition
-
-**ARP**, 2e appui.
-
-<img src="img/15-compo.png" width="300" alt="Page COMPO : MARKOV joué avec LOGIC, potards COMPO MODELE LIBERTE SILENCES">
-
-**COMPO** choisit la composition ou la coupe (OFF), **sans toucher au timbre** ; KNOB 2 à 4 sont ses trois réglages. Une composition remplace la
-boucle du séquenceur tant qu'elle joue.
 
 ---
 

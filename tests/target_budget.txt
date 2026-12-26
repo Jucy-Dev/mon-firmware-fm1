@@ -89,3 +89,10 @@ alg_terrain 73
 alg_vosim 58
 alg_vps 97
 alg_walsh 283
+alg_hexa 250
+alg_larsen 107
+alg_pokey 217
+alg_ressort 148
+alg_spirale 167
+alg_sync 316
+alg_syrinx 78

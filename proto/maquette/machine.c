@@ -37,7 +37,6 @@ static void m_tap(const int32_t *b, uint32_t n, uint32_t inc, uint32_t age)
 }
 #define SFX_TAP(b, n, inc, v) m_tap(b, n, inc, (v)->age)
 #include "../../firmware/src/eng_sfx.c"
-#include "../../firmware/src/algos/compos.c"
 
 /* ================================================================ les presets (liste.py -> presets.h) --- */
 typedef struct {
@@ -69,7 +68,6 @@ enum {
     M_VOLUME, M_VMODE, M_SPREAD, M_TAG,                                         /* PRST */
     M_BPM, M_LEN, M_SWING, M_GATE,                                              /* SEQ */
     M_AMODE, M_ARATE, M_AOCT, M_AGATE,                                          /* ARP */
-    M_COMPO, M_CA, M_CB, M_CC,                                                  /* COMPO : 0 = OFF, 1.. = CMPS[] */
     M_STEP, M_SNOTE, M_SLONG, M_SFLAG,                                          /* STEP */
     M_MASTER, M_REC, M_PLAY, M_OCT, M_TRANS, M_KICK, M_NPARAM
 };
@@ -85,7 +83,6 @@ static const struct { int16_t lo, hi, def; } M_DESC[M_NPARAM] = {
     {0, 127, 100}, {0, 1, 1}, {0, 127, 40}, {0, SFX_NTAG - 1, 0},
     {40, 240, 140}, {0, 3, 2}, {0, 100, 0}, {5, 100, 70},
     {0, 14, 0}, {0, 5, 1}, {1, 4, 1}, {5, 100, 60},
-    {0, NELEM(CMPS), 0}, {0, 127, 0}, {0, 127, 0}, {0, 127, 0},
     {0, 63, 0}, {-1, 127, -1}, {1, 32, 1}, {0, 3, 0},
     {0, 127, 90}, {0, 1, 0}, {0, 1, 0}, {-3, 3, 0}, {-12, 12, 0}, {0, 1, 0},
 };
@@ -117,7 +114,7 @@ static struct {
     uint32_t dw; int32_t dlp[2];
     uint32_t spos; int32_t sidx, sg, srec, sloop;
 } M;
-enum { TAG_CMP = 1000, TAG_SEQ = 2000, TAG_ARP = 3000 };        /* qui tient la note ; 0..127 = le clavier */
+enum { TAG_SEQ = 2000, TAG_ARP = 3000 };        /* qui tient la note ; 0..127 = le clavier */
 
 static uint32_t m_step_len(int32_t step)                /* une double croche, avec le swing */
 {
@@ -187,10 +184,6 @@ static int32_t m_blocks(int32_t p) { return 1 + p * p / 8; }
 static int32_t m_env(voice_t *v)
 {
     int32_t atk = M.v[M_ATK], rel = M.v[M_REL], sus = M.v[M_SUS] * 132104;
-    if (M.v[M_COMPO] && M.v[M_COMPO] != 3) {            /* une composition joue des doubles croches : un son lent n'aurait pas le temps de naître */
-        atk = atk > 14 ? 14 : atk;
-        rel = rel > 45 ? 45 : rel;
-    }
     if (v->stage == 1) {
         v->env += (1 << 24) / m_blocks(atk);
         if (v->env >= 1 << 24) {
@@ -209,36 +202,12 @@ static int32_t m_env(voice_t *v)
     return v->env >> 9;
 }
 
-/* ================================================================ percussions des compositions --- */
-/* la caisse : une corde cassée (KARPLUS), à part des 8 voix. Le kick est celui de ta boîte à rythmes, imité ici. */
-static struct { alg_ks_t st; int32_t e, pan; } m_sn;
+/* le kick de ta boîte à rythmes, imité, pour juger un son dans le mix */
 static void m_kick(int32_t vel)
 {
     M.kenv = vel * 258;
     M.kph = 0;
     M.kinc = 0x02000000u;                               /* ~340 Hz, qui tombe vers ~45 Hz */
-}
-static void cmp_drum(int32_t what, int32_t vel, int32_t pan)
-{
-    if (what == CMP_KICK) {
-        m_kick(vel);
-        return;
-    }
-    memset(&m_sn.st, 0, sizeof m_sn.st);
-    m_sn.st.seed = (int32_t)(++M.age * 2654435761u) | 1;
-    m_sn.e = vel * 200;
-    m_sn.pan = pan;
-}
-static int32_t m_ev[64 * 3];                            /* les 64 dernières notes d'une composition : pas, note, panoramique (écran) */
-static uint32_t m_nev;
-static void cmp_play(int32_t note, int32_t vel, int32_t len, int32_t pan)
-{
-    int32_t *e = &m_ev[m_nev++ % 64u * 3u];
-    int32_t b = len * (int32_t)M.slen / (int32_t)CTL;
-    e[0] = cmp_step;
-    e[1] = note;
-    e[2] = pan;
-    m_note(note + M.v[M_TRANS], vel, TAG_CMP, b > 24 ? b - 20 : b * 5 / 6, clamp(pan, 0, 255), 0);
 }
 
 /* ================================================================ boucles de démonstration --- */
@@ -323,8 +292,6 @@ static int32_t m_get(int32_t id)
             return m_pa.index;
         return ((sfx_part_t *)ENG_MEM(0))->ap[id] >> 8;                          /* la valeur jouée, balayage compris */
     }
-    if (id >= M_CA && id <= M_CC)
-        return cmp_p[id - M_CA];
     if (id >= M_SNOTE && id <= M_SFLAG) {
         const step_t *s = &M.st[M.v[M_STEP] & 63];
         return id == M_SNOTE ? s->note : id == M_SLONG ? s->len : s->flag;
@@ -333,20 +300,6 @@ static int32_t m_get(int32_t id)
     if (w >= 0x100)
         return trk[0].p[P_E0 + (w & 7)];
     return w >= 0 ? ((const uint8_t *)&m_pa)[w] : M.v[id];
-}
-static void m_compo(int32_t c)
-{
-    m_all_off();
-    M.v[M_COMPO] = (int16_t)c;
-    cmp_step = 0;
-    for (m_nev = 0; m_nev < 64 * 3; m_nev++)
-        m_ev[m_nev] = -9999;
-    m_nev = 0;
-    cmp_seed = 0x5EED1 + c;
-    if (c && CMPS[c - 1].on)
-        CMPS[c - 1].on();
-    M.pos = 0;
-    M.step = 0;
 }
 static void m_set(int32_t id, int32_t v)
 {
@@ -372,10 +325,6 @@ static void m_set(int32_t id, int32_t v)
         sfx_patch_write(0, &m_pa);
         return;
     }
-    if (id >= M_CA && id <= M_CC) {
-        cmp_p[id - M_CA] = v;
-        return;
-    }
     if (id >= M_SNOTE && id <= M_SFLAG) {
         step_t *s = &M.st[M.v[M_STEP] & 63];
         if (id == M_SNOTE) s->note = (int16_t)v;
@@ -385,10 +334,6 @@ static void m_set(int32_t id, int32_t v)
         return;
     }
     w = m_where(id);
-    if (id == M_COMPO) {
-        m_compo(v);
-        return;
-    }
     if (id == M_PLAY || id == M_REC) {
         M.v[id] = (int16_t)v;
         if (id == M_PLAY) {
@@ -396,8 +341,6 @@ static void m_set(int32_t id, int32_t v)
             M.pos = 0;
             M.step = 0;
             M.kenv = 0;
-            if (M.v[M_COMPO])
-                m_compo(M.v[M_COMPO]);
         }
         return;
     }
@@ -413,7 +356,7 @@ static void m_set(int32_t id, int32_t v)
     if (w >= 0 || id == M_PITCH)
         sfx_patch_write(0, &m_pa);
 }
-/* un preset : tout le son d'un coup ; ni la boucle de l'utilisateur, ni la composition, ni l'arpège ne bougent */
+/* un preset : tout le son d'un coup ; ni la boucle de l'utilisateur, ni l'arpège ne bougent */
 static void m_load(uint32_t i)
 {
     static const sfx_patch_t nu = SFX_PATCH(SFX_ALGO, 64, 64, 0, 0, SFX_MOD_OFF, 64, 127, 0, 0, SFX_OFF, 64, SFX_ACID, 0, SFX_TAG_NONE);
@@ -491,7 +434,6 @@ static void m_key(int32_t n, int32_t on)
 {
     int32_t i, k = clamp(n + M.v[M_OCT] * 12 + M.v[M_TRANS], 0, 127);
     if (on) {
-        cmp_learn(k);
         if (M.nkey < NKEY)
             M.key[M.nkey++] = (int16_t)k;
         if (M.v[M_REC])
@@ -563,6 +505,8 @@ static const uint8_t M_DEN[6] = {2, 4, 8, 3, 6, 12};    /* 1/8, 1/16, 1/32, 8T, 
 static void m_clock(void)
 {
     uint32_t arate = (uint32_t)FS * 60u / (uint32_t)M.v[M_BPM] / M_DEN[M.v[M_ARATE]];
+    const step_t *s, *pv;
+    int32_t len, i, b, d;
     if (M.v[M_AMODE] && M.nkey) {
         M.apos += CTL;
         if (M.apos >= arate) {
@@ -579,27 +523,21 @@ static void m_clock(void)
             M.run++;
         }
         M.slen = m_step_len(M.step);
+        len = m_seqlen();
+        i = M.step % len;
+        b = (int32_t)(M.slen / CTL);
+        pv = &M.st[(i + len - 1) % len];
         if (M.v[M_KICK] && !(M.step & 3))
             m_kick(127);
-        if (M.v[M_COMPO]) {
-            CMPS[M.v[M_COMPO] - 1].step();
-            cmp_step++;
-        } else {
-            const step_t *s;
-            int32_t len = m_seqlen(), i = M.step % len, b = (int32_t)(M.slen / CTL), d;
-            const step_t *pv = &M.st[(i + len - 1) % len];
-            M.step = i;
-            s = &M.st[i];
-            if (s->note >= 0) {
-                d = s->len > 1 ? (s->len - 1) * b + b * M.v[M_GATE] / 100 : b * M.v[M_GATE] / 100;
-                if (s->flag & 2)
-                    d = s->len * b + b / 4;             /* slide : lié à la note suivante */
-                m_note(s->note + M.v[M_TRANS], s->flag & 1 ? 127 : 92, TAG_SEQ, d + 1, -1, pv->note >= 0 && pv->flag & 2);
-            }
+        M.step = i;
+        s = &M.st[i];
+        if (s->note >= 0) {
+            d = s->len > 1 ? (s->len - 1) * b + b * M.v[M_GATE] / 100 : b * M.v[M_GATE] / 100;
+            if (s->flag & 2)
+                d = s->len * b + b / 4;             /* slide : lié à la note suivante */
+            m_note(s->note + M.v[M_TRANS], s->flag & 1 ? 127 : 92, TAG_SEQ, d + 1, -1, pv->note >= 0 && pv->flag & 2);
         }
     }
-    if (M.v[M_COMPO] && CMPS[M.v[M_COMPO] - 1].tick && !(M.blk & 7))
-        CMPS[M.v[M_COMPO] - 1].tick();
     M.pos += CTL;
 }
 
@@ -767,16 +705,6 @@ static void m_block(int16_t *out)
         l[i] = clamp(l[i], -150000, 150000);
         r[i] = clamp(r[i], -150000, 150000);
     }
-    if (m_sn.e > 60) {                                  /* la caisse */
-        alg_in_t in = {pitch_inc(50 * 16), {127 << 8, 90 << 8, 0}, 110, 1};
-        alg_ks(&m_sn.st, &in, vo, CTL);
-        for (i = 0; i < CTL; i++) {
-            int32_t x = (vo[i] * (m_sn.e >> 2)) >> 14;
-            l[i] += (x * (256 - m_sn.pan)) >> 8;
-            r[i] += (x * m_sn.pan) >> 8;
-        }
-        m_sn.e -= m_sn.e / 60;
-    }
     m_crush(l, r);
     m_slice(l, r);
     m_delay(l, r);
@@ -796,91 +724,16 @@ static void m_block(int16_t *out)
 }
 
 /* ================================================================ ce que l'écran dessine --- */
-/* 0 inc / 256, 1 position du scope, 2 pas, 3 registre ; 4..67 état de l'algo ; 70.. état de la composition */
-static int32_t m_view[200];
+/* 2 : le pas qui joue ; 70..85 : les 8 voix, note (0 = éteinte), panoramique. (Le reste du tableau ne sert plus : les animations sont faites en C) */
+static int32_t m_view[90];
 static int32_t *m_look(void)
 {
-    uint32_t vi = 0, k;
-    const void *s;
-    int32_t *o = m_view + 4, *c = m_view + 70;
-    void (*run)(void *, const alg_in_t *, int32_t *, uint32_t) = m_pa.wave == SFX_ALGO ? ALGS[m_pa.alg].run : 0;
-    for (k = 1; k < NVOICE; k++)
-        if (trk[0].v[k].age > trk[0].v[vi].age)
-            vi = k;
-    s = sfx_alg_state((sfx_part_t *)ENG_MEM(0), vi);
-    m_view[0] = (int32_t)(m_scope_inc >> 8);
-    m_view[1] = m_scope_w;
+    uint32_t k;
+    int32_t *c = m_view + 70;
     m_view[2] = M.v[M_PLAY] ? M.step : -1;
-    m_view[3] = run == alg_rungler ? ((const alg_rung_t *)s)->reg : 0;
-    if (!run) {                                         /* onde du moteur : enveloppe du filtre, indice FM en cours, RATIO */
-        o[0] = trk[0].v[vi].active ? trk[0].v[vi].s[0] >> 12 : -1;
-        o[1] = ((const sfx_part_t *)ENG_MEM(0))->vx[vi].kprev;
-        o[2] = SFX_RATIO_Q12[m_pa.ratio & 15];
-    }
-    if (run == alg_terrain) {
-        const alg_terrain_t *a = s;
-        uint32_t m = 1u + (uint32_t)m_get(M_A) / 26u;
-        o[0] = (int32_t)(a->cx * 32u >> 16);
-        o[1] = (int32_t)(a->cy * 32u >> 16);
-        o[2] = (int32_t)((a->p2 - m * a->p1) >> 16);
-    }
-    if (run == alg_band)
-        for (k = 0; k < 4; k++)
-            o[k] = trk[0].v[vi].active ? ((const alg_band_t *)s)->y1[k] : 0;
-    if (run == alg_phisem)
-        o[0] = trk[0].v[vi].active ? ((const alg_phisem_t *)s)->e : 0;
-    if (run == alg_ks) {                                /* la boucle en 64 points, et la place de la tête dans la période */
-        const alg_ks_t *a = s;
-        uint32_t p8 = 0xFFFFFFFFu / ((m_scope_inc >> 8) | 1u);
-        while (p8 > (ALG_KN - 3u) << 8)
-            p8 /= 2u;
-        p8 = p8 < 512u ? 512u : p8;
-        m_view[3] = (int32_t)(((a->w - 1u) << 8) % p8 * (0xFFFFFFFFu / p8) >> 16);
-        for (k = 0; k < 64; k++)
-            o[k] = trk[0].v[vi].active ? a->d[(a->w - 1u - (k * p8 >> 14)) & (ALG_KN - 1u)] : 0;
-    }
-    if (run == alg_gendyn)
-        for (k = 0; k < 16; k++)
-            o[k] = ((const alg_gendyn_t *)s)->amp[k];
-    if (run == alg_mesh)
-        for (k = 0; k < 64; k++)
-            o[k] = ((const alg_mesh_t *)s)->u[((const alg_mesh_t *)s)->cur][ALG_MW + 1u + k % 8u + k / 8u * ALG_MW] >> 8;
-    if (run == alg_addi)
-        for (k = 0; k < 16; k++)
-            o[k] = ((const alg_addi_t *)s)->e[k] >> 12;
-    if (run == alg_cross)
-        for (k = 0; k < ALG_NBAND; k++)
-            o[k] = alg_cross_view[k];
-    if (run == alg_sub)
-        for (k = 0; k < ALG_NSUB * 2; k++)
-            o[k] = alg_sub_view[k];
-    if (run == alg_lpad) {
-        o[0] = alg_lz.x >> 12;
-        o[1] = alg_lz.y >> 12;
-        o[2] = alg_lz.z >> 12;
-    }
-    c[0] = cmp_step;
-    c[1] = cmp_mk.n;
-    for (k = 0; k < 3; k++) {
-        c[2 + k] = cmp_mk.hist[k];
-        c[5 + k * 3] = cmp_eu[k].n;
-        c[6 + k * 3] = cmp_eu[k].k;
-        c[7 + k * 3] = cmp_eu[k].i;
-    }
-    c[14] = cmp_mo.n;
-    for (k = 0; k < 8; k++)
-        c[16 + k] = cmp_ce.g[k];
-    for (k = 0; k < 6; k++) {
-        c[24 + k * 2] = cmp_bo.bx[k];
-        c[25 + k * 2] = cmp_bo.by[k];
-    }
-    for (k = 0; k < 40; k++)
-        c[36 + k] = cmp_ls.len ? cmp_ls.s[0][(cmp_ls.pos + (int32_t)k) % cmp_ls.len] : 0;
-    /* les voix : note, panoramique (0 = éteinte) */
     for (k = 0; k < NVOICE; k++) {
-        c[80 + k * 2] = trk[0].v[k].active ? trk[0].v[k].note : 0;
-        c[81 + k * 2] = M.pan[k];
+        c[k * 2] = trk[0].v[k].active ? trk[0].v[k].note : 0;
+        c[1 + k * 2] = M.pan[k];
     }
-    c[100] = (int32_t)M.age;
     return m_view;
 }

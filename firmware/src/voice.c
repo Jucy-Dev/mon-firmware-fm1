@@ -316,9 +316,6 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         v->side = t->sp_alt;                            /* SPREAD: left, right, left .. (UNISON: mono_play); a */
         t->sp_alt ^= 1u;                                /* sounding voice keeps its side (no jump) */
     }                                                   /* sounding: the attack starts from the current level */
-#if FELUCCA_TOXUI
-    tox_pan_new(t, v);
-#endif
     e->note_on(t, v);
     if (sounding && !e->sampled) {                     /* retrigger / steal: keep phases and filter */
         v->ph[0] = ph0;                                 /* states (resetting them clicks) */
@@ -583,12 +580,6 @@ static __attribute__((noinline)) void esync_coef(track_t *t)   /* (not inlined: 
         T_ESYNC(t)[0] = ENV_LIN[p[P_ATK] & 127];
         T_ESYNC(t)[1] = ENV_EXP[p[P_DEC] & 127];
         T_ESYNC(t)[2] = ENV_EXP[p[P_REL] & 127];
-#if FELUCCA_TOXUI
-        if (tox_short(t)) {
-            T_ESYNC(t)[0] = ENV_LIN[clamp(p[P_ATK], 0, 14)];
-            T_ESYNC(t)[2] = ENV_EXP[clamp(p[P_REL], 0, 45)];
-        }
-#endif
     }
 }
 
@@ -766,13 +757,6 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         m.shape = (64 << 8) + ((lfo * p[P_LD_SHP]) >> 7) + ((m.envq15 * p[P_ED_SHP]) >> 7);
         if (MOD(t).on)                                  /* the modulation matrix (mod.c) */
             mod_voice(t, v, &m, v->fine + tune_fine + bend_fine);
-#if FELUCCA_TOXUI
-        if (tox_panned(t)) {                            /* une composition : chaque voix à sa place */
-            tox_render(e, t, v, out, SPREAD_BUF(t), n, &m);
-            nr++;
-            continue;
-        }
-#endif
         e->render(t, v, T_SPREAD(t) > v->side ? SPREAD_BUF(t) : out, n, &m);   /* (SPREAD: the left ones) */
         nr++;
     }

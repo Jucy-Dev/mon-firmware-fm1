@@ -28,7 +28,6 @@
 #include "alg_subharm.c"
 #include "alg_lorenz.c"
 #include "alg_lenia.c"
-#ifdef ALG_ESSAIS                                      /* 7 timbres à l'écoute (proto/maquette/faire.sh nouveaux) : pas encore dans le firmware */
 #include "alg_larsen.c"
 #include "alg_syrinx.c"
 #include "alg_ressort.c"
@@ -36,7 +35,6 @@
 #include "alg_spirale.c"
 #include "alg_sync.c"
 #include "alg_pokey.c"
-#endif
 
 static const alg_t ALGS[] = {
     {"LOGIC", alg_logic, 0, 0, ALG_Z(alg_logic_t)},
@@ -62,7 +60,6 @@ static const alg_t ALGS[] = {
     {"SUBHARM", alg_sub, 0, 0, ALG_S(alg_sub_t)},
     {"LORENZ", alg_lpad, 0, alg_lz_tick, ALG_S(alg_lpad_t)},
     {"LENIA", alg_lenia, 0, alg_len_tick, ALG_Z(alg_lenia_t)},
-#ifdef ALG_ESSAIS
     {"LARSEN", alg_larsen, 0, 0, ALG_S(alg_larsen_t)},
     {"SYRINX", alg_syrinx, alg_syrinx_on, 0, ALG_S(alg_syrinx_t)},
     {"RESSORT", alg_ressort, 0, 0, ALG_ZV(alg_ressort_t, 5)},
@@ -70,5 +67,4 @@ static const alg_t ALGS[] = {
     {"SPIRALE", alg_spirale, 0, 0, ALG_Z(alg_spirale_t)},
     {"SYNC", alg_sync, 0, 0, ALG_Z(alg_sync_t)},
     {"POKEY", alg_pokey, 0, 0, ALG_S(alg_pokey_t)},
-#endif
 };

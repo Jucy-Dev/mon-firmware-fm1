@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Julien Salies */
 /* Contrôles de la machine simulée, sous sanitizers. PART / N : une part du travail, pour lancer N processus en parallèle.
  *   essai presets PART N   chaque preset ~3,4 s : niveau, crête d'une voix (24000 au plus), silence (une ligne JSON)
- *   essai hasard PART N    réglages, touches, boucles et compositions au hasard : débordements, accès hors tableau
+ *   essai hasard PART N    réglages, touches et boucles au hasard : débordements, accès hors tableau
  *   essai cout             instructions par échantillon et par voix de chaque algo (compteur de macOS), sans la chaîne */
 #include <stddef.h>
 #include <stdint.h>

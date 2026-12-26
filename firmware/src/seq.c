@@ -769,9 +769,6 @@ static void key_on(uint32_t k, track_t *t)
 {
     uint32_t n = chord_build(t, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = kb_vel;
     kb_chn[k] = 0;
-#if FELUCCA_TOXUI
-    cmp_learn(kb_note[k] - t->p[P_TRANS]);          /* MARKOV retient ce qu'on joue */
-#endif
     in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
     for (i = 0; i < n; i++) {
         uint32_t x = kb_chord[k][i];
@@ -1381,12 +1378,6 @@ static int32_t click_beat_now(void)
 }
 
 /* everything that happens between two rendered blocks */
-#if FELUCCA_TOXUI
-static uint32_t tox_ext(uint32_t n)                     /* tox_play.c : le même calage sur l'horloge MIDI que seq_tick */
-{
-    return song.g[G_CLOCK] ? midi_grid_advance(&midi_seq_grid[0], n, (uint32_t)trk[0].p[P_SDIV]) : n;
-}
-#endif
 static void events_block(uint32_t n)
 {
     uint32_t i, pr, seq_n = n;
@@ -1497,10 +1488,9 @@ static void events_block(uint32_t n)
         seq_audition();                               /* (STEP PREVIEW: a step sounds, stopped) */
     chain_tick(clock_mode && chain.running ? midi_seq_preview(&trk[chain.clk], seq_n) : seq_n);
 #if FELUCCA_TOXUI
-    for (i = tox_seq(seq_n) ? 1u : 0u; i < NTRK; i++)   /* une composition remplace la boucle de la piste 1 */
-#else
-    for (i = 0; i < NTRK; i++)
+    tox_voice();                                        /* la voix que l'accueil dessine */
 #endif
+    for (i = 0; i < NTRK; i++)
         seq_tick(&trk[i], seq_n);
     if (cin_flush)
         cin_record();

@@ -126,12 +126,12 @@ def names(var, path):
 def page(d):
     liste.build()
     wasm, end = link(open(os.path.join(d, "web.o"), "rb").read())
-    keep = ("key", "name", "type", "fam", "phrase", "text", "pots", "view", "list")
+    keep = ("key", "name", "fam", "phrase", "text", "pots", "view", "list")
     src = open(os.path.join(HERE, "machine.c"), encoding="utf-8").read()
     params = re.findall(r"M_(\w+)", re.sub(r"/\*.*?\*/", "", src[src.index("    M_A, M_B"):src.index("M_NPARAM")], flags=re.S))
     eng, par = "firmware/src/eng_sfx.c", "firmware/src/params.c"
-    data = dict(T=[{k: a[k] for k in keep} for a in liste.T], K=[{k: a[k] for k in keep} for a in liste.K], params=params,
-                pn=dict(A=["A", "B", "C"], C=["CA", "CB", "CC"]), font=json.load(open(os.path.join(HERE, "tiny5.json"), encoding="utf-8")),
+    data = dict(T=[{k: a[k] for k in keep} for a in liste.T], params=params,
+                pn=dict(A=["A", "B", "C"]), font=json.load(open(os.path.join(HERE, "tiny5.json"), encoding="utf-8")),
                 names=dict(mod=names("N_SFX_MOD", eng), filt=names("N_SFX_FILT", eng), vari=names("N_SFX_ALGO", eng), tag=names("N_SFX_TAG", eng),
                            lfo=names("N_LWAVE", par), arp=names("N_AMODE", par), div=["1/8", "1/16", "1/32", "8T", "16T", "32T"]),
                 heap=(end + 15) & ~15, wasm=base64.b64encode(wasm).decode())
@@ -141,18 +141,15 @@ def page(d):
     print("-> %s (%d Ko, sans connexion ni serveur)" % (out, os.path.getsize(out) // 1024))
     # la page d'écoute : le même moteur, un son et une fiche par algo
     algos = []
-    for i, a in enumerate(liste.T + liste.K):
+    for i, a in enumerate(liste.T):
         c = fiches.F[a["key"]]
         r = next(x for x in a["list"] if x[0] == c["son"])
-        algos.append(dict(n=i + 1, name=a["name"], compo=a.get("kind", 0), fam=a["fam"].lower(), an=c["an"], auteur=c["auteur"], texte=c["texte"], pots=a["pots"],
-                          sources=c["sources"], son=r[0], row=r[2], p=r[3] if len(r) > 3 else None, avec=liste.T[r[4]]["name"] if len(r) > 4 else None))
+        algos.append(dict(n=i + 1, name=a["name"], fam=a["fam"].lower(), an=c["an"], auteur=c["auteur"], texte=c["texte"], pots=a["pots"],
+                          sources=c["sources"], son=r[0], row=r[2]))
     mot = s[s.index("/* ================================================================ le moteur"):s.index("/* ---- fin du moteur")]
-    if os.environ.get("ALG_ESSAIS"):                    # les timbres à l'écoute : tous leurs presets, et les 3 potards
-        algos = [dict(x, sons=[dict(n=r[0], row=r[2], p=o[1]) for r, o in zip(a["list"], a["own"])]) for x, a in zip(algos, liste.T) if a["key"] in liste.NOUVEAUX]
-    mini = dict(algos=algos, params=params, pn=data["pn"], heap=data["heap"], wasm=data["wasm"])
-    nom = "nouveaux.html" if os.environ.get("ALG_ESSAIS") else "ecoute.html"
-    e = open(os.path.join(HERE, nom), encoding="utf-8").read().replace("/*MOTEUR*/", mot)
-    out = os.path.join(d, nom)
+    mini = dict(algos=algos, params=params, heap=data["heap"], wasm=data["wasm"])
+    e = open(os.path.join(HERE, "ecoute.html"), encoding="utf-8").read().replace("/*MOTEUR*/", mot)
+    out = os.path.join(d, "ecoute.html")
     open(out, "w", encoding="utf-8").write(e.replace("/*DATA*/null", json.dumps(mini, ensure_ascii=False).replace("</", "<\\/")))
     print("-> %s" % out)
 

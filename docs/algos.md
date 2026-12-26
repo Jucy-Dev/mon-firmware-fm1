@@ -1,12 +1,13 @@
 # Les 34 algos
 
-Le potard **ALGORITHM** les fait défiler sur l'accueil. **27 timbres** fabriquent un son ; **7 compositions** choisissent les notes.
+Le potard **ALGORITHM** les fait défiler sur l'accueil. Chacun fabrique un son à sa façon. Ils sont
+rangés ici par famille ; le numéro est celui du pop-up d'algo.
 
 - **Écouter en ligne** : [page d'écoute](https://jucy-dev.github.io/mon-firmware-fm1/), un lecteur par algo. Ici, chaque lien 🔊 télécharge un extrait MP3.
 - **A, B, C** : les trois premiers potards de la page ALGO. Ils changent de rôle avec l'algo.
-- Tous les timbres passent ensuite par la même chaîne de filtre, saturation et effets : [Le moteur](moteur.md).
+- Tous les algos passent ensuite par la même chaîne de filtre, saturation et effets : [Le moteur](moteur.md).
 
-# Les timbres
+# Les algos
 
 ## Classiques
 
@@ -105,8 +106,8 @@ Un compteur avance : 1, 2, 3, 4... On met ce nombre dans une petite formule, et 
 | Potard | Effet |
 |---|---|
 | **FORMULE** | choisit une des 8 formules |
-| **DECAL 1** | change le motif |
-| **DECAL 2** | change le motif, autrement |
+| **DECAL1** | change le motif |
+| **DECAL2** | change le motif, autrement |
 
 🔊 [Extrait : MORCEAU](sons/07-bytebeat.mp3?raw=true) · Ville-Matias Heikkilä, dit viznut, 2011 · Sources : [V.-M. Heikkilä, « Discovering novel computer music techniques by exploring the space of short computer programs »](https://arxiv.org/abs/1112.1368)
 
@@ -138,6 +139,20 @@ C'est une FM dont le premier oscillateur se fait vibrer lui-même. Avec un peu d
 
 🔊 [Extrait : CHAOS](sons/09-feedfm.mp3?raw=true) · Norio Tomisawa (Yamaha), 1978, brevet en 1981 · Sources : [N. Tomisawa, brevet US 4 249 447](https://patents.google.com/patent/US4249447) ; [V. Lazzarini, J. Timoney, « Higher-Order Frequency Modulation Synthesis » (PDF)](https://arxiv.org/pdf/2305.07909)
 
+### 34 POKEY
+
+*Le bruit métallique des consoles Atari.*
+
+Les vieilles consoles n'avaient pas de vrai bruit : elles lisaient une suite de 0 et de 1 qui semble due au hasard, mais qui se répète. Très courte, la suite devient une note métallique. En sautant des chiffres, on tombe sur un autre motif : chaque DIVISEUR est un autre timbre.
+
+| Potard | Effet |
+|---|---|
+| **SUITE** | le motif de départ, du plus court au vrai bruit |
+| **DIVISEUR** | un autre timbre à chaque cran |
+| **DEFILE** | le diviseur avance tout seul : le son bégaie |
+
+🔊 [Extrait : PUCE](sons/34-pokey.mp3?raw=true) · Atari (puce POKEY), 1979 · Sources : [POKEY](https://en.wikipedia.org/wiki/POKEY)
+
 ## Brillants
 
 ### 10 MODFM
@@ -163,8 +178,8 @@ Additionner des dizaines d'harmoniques une par une coûte très cher. Moorer a r
 | Potard | Effet |
 |---|---|
 | **RAPPORT** | l'écart entre les harmoniques : entier = musical, sinon cloche |
-| **BRILLANT** | la quantité d'aigus |
-| **BATTEM.** | un battement lent |
+| **BRILLE** | la quantité d'aigus |
+| **BATT.** | un battement lent |
 
 🔊 [Extrait : RAYON](sons/11-dsf.mp3?raw=true) · James A. Moorer (Stanford), 1976 · Sources : [J. A. Moorer, « The Synthesis of Complex Audio Spectra by Means of Discrete Summation Formulae », 1976](https://ccrma.stanford.edu/papers/view/2790) ; [G. Scavone, McGill, Discrete Summation Formulae](https://caml.music.mcgill.ca/~gary/307/week8/node11.html)
 
@@ -219,10 +234,24 @@ Imagine un paysage de collines et un point qui y tourne en rond très vite. Son 
 | Potard | Effet |
 |---|---|
 | **DERIVE** | écarte les harmoniques : orgue, cloche, gong |
-| **BRILLANT** | la quantité d'aigus |
+| **BRILLE** | la quantité d'aigus |
 | **EXTINCT.** | la vitesse à laquelle le son meurt |
 
 🔊 [Extrait : GLAS](sons/15-additif.mp3?raw=true) · Jean-Claude Risset et Max Mathews (la synthèse) ; Harvey Fletcher (la dérive des partiels), années 1960, loi de 1964 · Sources : [H. Fletcher, « Normal Vibration Frequencies of a Stiff Piano String », JASA 36, 1964](https://physics.byu.edu/docs/publication/1501) ; [Inharmonicity](https://en.wikipedia.org/wiki/Inharmonicity) ; [J. O. Smith, Spectral Audio Signal Processing](https://ccrma.stanford.edu/~jos/sasp/)
+
+### 33 SYNC
+
+*Une onde forcée de redémarrer par une autre.*
+
+Une première onde donne la note. Une deuxième, plus rapide, est obligée de repartir de zéro à chaque tour de la première. Quand on accélère la deuxième, la note ne bouge pas mais le timbre se déchire. C'est le lead qui hurle des synthés analogiques.
+
+| Potard | Effet |
+|---|---|
+| **TENSION** | déchire le son sans changer la note |
+| **ROND** | adoucit |
+| **ECART** | ajoute une deuxième onde, plus épaisse |
+
+🔊 [Extrait : DECHIRE](sons/33-sync.mp3?raw=true) · inventeur non trouvé ; calcul : Jari Kleimola, Victor Lazzarini, Joseph Timoney, Vesa Välimäki, années 1970 ; calcul de 2010 · Sources : [J. Kleimola et al., « Phaseshaping Oscillator Algorithms for Musical Sound Synthesis », SMC, 2010 (PDF)](https://mural.maynoothuniversity.ie/4100/1/SMC2010.pdf) ; [Oscillator sync](https://en.wikipedia.org/wiki/Oscillator_sync)
 
 ## Voix
 
@@ -249,10 +278,24 @@ Une voix est calculée, mais on ne l'entend jamais. 8 filtres mesurent sa forme,
 | Potard | Effet |
 |---|---|
 | **VOYELLE** | ou, o, a, é, i |
-| **NETTETE** | de flou à très articulé |
+| **NET** | de flou à très articulé |
 | **MATIERE** | vent, métal qui grince, feu |
 
 🔊 [Extrait : HABITE](sons/17-croisee.mp3?raw=true) · Homer Dudley (Bell Labs), le vocodeur ; Miller Puckette pour la voix intérieure (1995), 1928 à 1939 · Sources : [Homer Dudley](https://en.wikipedia.org/wiki/Homer_Dudley) ; [J. O. Smith, « Dudley's Channel Vocoder »](https://ccrma.stanford.edu/~jos/sasp/Dudley_s_Channel_Vocoder.html) ; [M. Puckette, « Formant-Based Audio Synthesis Using Nonlinear Distortion », 1995 (PDF)](https://musicallyembodiedml.github.io/assets/pdf/paf.pdf)
+
+### 29 SYRINX
+
+*La gorge d'un oiseau : souffler et tendre.*
+
+Un oiseau chante avec deux gestes : il souffle, et il tend un muscle. Selon que la tension vient avant ou après le souffle, la syllabe monte, descend ou fait une bosse. Ici, un vrai petit modèle de sa gorge vibre et se tait selon la pression. Très vite, on n'entend plus un oiseau mais un insecte.
+
+| Potard | Effet |
+|---|---|
+| **GESTE** | le dessin de la syllabe : elle monte, fait une bosse ou descend |
+| **VITESSE** | de la note tenue à 45 syllabes par seconde |
+| **RAUQUE** | plus rauque, avec plus de souffle |
+
+🔊 [Extrait : MERLE](sons/29-syrinx.mp3?raw=true) · Gabriel Mindlin et son équipe (Buenos Aires), 2011 (le modèle lu) · Sources : [E. Arneodo, Y. Sanz Perl, G. Mindlin, « Acoustic signatures of sound source-tract coupling », 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3909991) ; [E. Arneodo et al., « Prosthetic Avian Vocal Organ », PLoS Comput. Biol., 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3386162)
 
 ## Chaotiques
 
@@ -280,7 +323,7 @@ Deux oscillateurs se surveillent. Le second bat la mesure : à chaque coup, il n
 |---|---|
 | **HORLOGE** | la vitesse des bips |
 | **CHAOS** | la force des sauts de hauteur |
-| **COMPAR.** | du son rond au son carré |
+| **COMP.** | du son rond au son carré |
 
 🔊 [Extrait : BIPS](sons/19-rungler.mp3?raw=true) · Rob Hordijk (Benjolin, Blippoo Box), années 2000, décrit en 2009 · Sources : [Rob Hordijk Rungler, sdiy.info](https://sdiy.info/wiki/Rob_Hordijk_Rungler) ; [Rob Hordijk, Synth Anatomy](https://synthanatomy.com/2022/09/rip-rob-hordijk-dutch-synth-designer-dies-at-64.html) ; R. Hordijk, « The Blippoo Box », Leonardo Music Journal 19, 2009
 
@@ -356,6 +399,48 @@ Simuler chaque grain d'une maraca serait bien trop long. Cook a compté les choc
 
 🔊 [Extrait : GOUTTES](sons/24-phisem.mp3?raw=true) · Perry Cook (Princeton), 1997 · Sources : [P. Cook, Shakers et PhISEM, Princeton](https://soundlab.cs.princeton.edu/research/controllers/shakers/) ; [G. Scavone, McGill, PhISEM](https://caml.music.mcgill.ca/~gary/618/week12/node12.html)
 
+### 28 LARSEN
+
+*Un micro trop près de son enceinte.*
+
+On approche un micro de son enceinte : le son tourne en rond, grossit à chaque tour et devient un sifflement. HARMON. choisit la hauteur où il accroche, GAIN la violence. MICRO fait bouger le micro : le sifflement lâche une hauteur et saute sur une autre.
+
+| Potard | Effet |
+|---|---|
+| **HARMON.** | la hauteur où le sifflement accroche |
+| **GAIN** | de l'accroche lente à la saturation dure |
+| **MICRO** | fait bouger le micro : le sifflement saute |
+
+🔊 [Extrait : ACCROCHE](sons/28-larsen.mp3?raw=true) · Søren Larsen (l'effet) ; Julius O. Smith (la boucle guitare et ampli) ; choix de l'harmonique : maison, vers 1910 · Sources : [J. O. Smith, « Amplifier Feedback », Physical Audio Signal Processing](https://ccrma.stanford.edu/~jos/pasp05/Amplifier_Feedback.html) ; [Audio feedback](https://en.wikipedia.org/wiki/Audio_feedback)
+
+### 30 RESSORT
+
+*Un ressort qu'on frappe : piou.*
+
+Dans un ressort, les aigus voyagent plus vite que les graves. Un simple clic en ressort étalé : l'aigu d'abord, le grave ensuite, et on entend « piou », comme un laser de film. Ici, 24 petits filtres retardent chaque hauteur différemment, et le son refait le tour plusieurs fois.
+
+| Potard | Effet |
+|---|---|
+| **DISPERS.** | du clic au long « piou » |
+| **TENUE** | le nombre de tours dans le ressort |
+| **ETIRE** | replie le son en plusieurs pious |
+
+🔊 [Extrait : PIOU](sons/30-ressort.mp3?raw=true) · Vesa Välimäki, Jonathan Abel, Julius O. Smith ; Julian Parker (réverbération à ressort), 2009 · Sources : [J. Parker, « Efficient Dispersion Generation Structures for Spring Reverb Emulation », 2011 (PDF)](https://acris.aalto.fi/ws/portalfiles/portal/13004391/art_10.1155_2011_646134.pdf) ; V. Välimäki, J. Abel, J. O. Smith, « Spectral Delay Filters », JAES 57, 2009
+
+### 31 HEXA
+
+*La tôle de la TR-808 : six ondes désaccordées.*
+
+La cymbale de la TR-808 n'est pas du bruit : ce sont six ondes carrées volontairement désaccordées, dont on ne garde que l'aigu. Ça grésille comme du métal. Ici la note déplace les six ondes ensemble, et FER les multiplie entre elles pour un son plus dur.
+
+| Potard | Effet |
+|---|---|
+| **ECART** | l'écart entre les six ondes ; à 64, celui de la vraie machine |
+| **COULEUR** | brut, puis grave, puis aigu |
+| **FER** | plus dur, plus métallique |
+
+🔊 [Extrait : CYMBALE](sons/31-hexa.mp3?raw=true) · Roland, pour la TR-808 ; étude du circuit : Kurt Werner, Jonathan Abel, Julius O. Smith (2014), 1980 · Sources : [K. Werner, J. Abel, J. O. Smith, « The TR-808 Cymbal », ICMC-SMC, 2014 (PDF)](https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf) ; [G. Reid, « Practical Cymbal Synthesis », Sound On Sound, 2002](https://www.soundonsound.com/techniques/practical-cymbal-synthesis)
+
 ## Nappes
 
 ### 25 SUBHARM
@@ -381,7 +466,7 @@ Trois équations très simples sur la météo, dont le résultat ne se répète 
 | Potard | Effet |
 |---|---|
 | **VITESSE** | la vitesse du papillon |
-| **PROFOND.** | la force de ses effets |
+| **PROF.** | la force de ses effets |
 | **DESACC.** | l'épaisseur : écarte les 5 scies |
 
 🔊 [Extrait : RESPIRE](sons/26-lorenz.mp3?raw=true) · Edward Lorenz (météorologue, MIT), 1963 · Sources : E. Lorenz, « Deterministic Nonperiodic Flow », Journal of the Atmospheric Sciences 20, 1963 ; [Lorenz system](https://en.wikipedia.org/wiki/Lorenz_system)
@@ -400,122 +485,29 @@ Le jeu de la vie, mais sans tout ou rien : chaque case peut être un peu vivante
 
 🔊 [Extrait : ABYSSE](sons/27-lenia.mp3?raw=true) · Bert Wang-Chak Chan, 2018 · Sources : [B. W.-C. Chan, « Lenia, Biology of Artificial Life » (PDF)](https://arxiv.org/pdf/1812.05433) ; [Lenia](https://en.wikipedia.org/wiki/Lenia)
 
-# Les compositions
+### 32 SPIRALE
 
-Une composition joue **avec le timbre en cours** : choisis LOGIC, puis MARKOV, et MARKOV joue avec le son de LOGIC. Ses presets apportent leur propre
-timbre. La page **COMPO** (bouton ARP, 2e appui) la règle ou la coupe sans toucher au son.
+*Une montée qui ne finit jamais.*
 
-## Mélodies
-
-### 28 MARKOV
-
-*Il apprend un riff et le continue à sa façon.*
-
-Il lit un riff et retient ce qui vient d'habitude après chaque petit groupe de notes. Puis il joue : il regarde les dernières notes, et tire au sort une suite parmi celles qu'il a déjà vues. LIBERTE raccourcit sa mémoire : 3 notes, c'est presque une copie ; aucune, il oublie la phrase. Il peut aussi apprendre ce que tu joues au clavier.
+Une illusion : le son monte sans arrêt et n'arrive jamais. Plusieurs sons montent ensemble, espacés du même intervalle. Celui du haut s'éteint doucement pendant qu'un autre naît en bas, et l'oreille ne remarque pas l'échange. C'est l'escalier sans fin, idéal avant un drop.
 
 | Potard | Effet |
 |---|---|
-| **MODELE** | le riff de départ : acid, mental, hypno, ou le tien |
-| **LIBERTE** | fidèle au riff, ou libre |
-| **SILENCES** | ajoute des silences |
+| **VITESSE** | à gauche ça descend, au milieu ça s'arrête, à droite ça monte |
+| **BRILLE** | plus clair ou plus sombre |
+| **INTERV.** | resserre les voix entre elles |
 
-🔊 [Extrait : HYPNO avec GENDYN](sons/28-markov.mp3?raw=true) · Andreï Markov ; Lejaren Hiller et Leonard Isaacson (Illiac Suite), 1906, en musique en 1957 · Sources : [Illiac Suite](https://en.wikipedia.org/wiki/Illiac_Suite) ; [J. Fernández, F. Vico, « AI Methods in Algorithmic Composition », 2013 (PDF)](https://arxiv.org/pdf/1402.0585)
-
-### 29 PLANTES
-
-*Une phrase qui pousse comme une plante.*
-
-Inventé pour décrire la pousse des plantes. On part d'une lettre, et une règle remplace chaque lettre par plusieurs, encore et encore : la phrase grandit comme une branche. On la lit ensuite comme une partition : une lettre joue une note, + monte, - descend. La même figure revient en petit et en grand. Aucun hasard : le même réglage redonne la même phrase.
-
-| Potard | Effet |
-|---|---|
-| **PLANTE** | algue, flocon, dragon ou buisson |
-| **ANGLE** | la taille des sauts entre les notes |
-| **POUSSE** | la longueur de la phrase |
-
-🔊 [Extrait : FLOCON avec KARPLUS](sons/29-plantes.mp3?raw=true) · Aristid Lindenmayer (biologiste) ; Przemysław Prusinkiewicz, 1968, en musique en 1986 · Sources : [P. Prusinkiewicz, « Score generation with L-systems », 1986](https://www.algorithmicbotany.org/papers/score.icmc86.html) ; [L-system](https://en.wikipedia.org/wiki/L-system)
-
-### 30 MARCHE
-
-*Une mélodie sombre qui rampe vers le grave.*
-
-Un marcheur ivre : à chaque pas, il va à gauche ou à droite, jamais plus loin. Ici, il marche sur les notes d'une gamme sombre, donc la mélodie ne fait jamais de grand saut : elle rampe. Une force le ramène vers la note la plus grave, et une basse tenue la rappelle dessous. Plus ATTRACT. est fort, moins il s'échappe.
-
-| Potard | Effet |
-|---|---|
-| **MODE** | la gamme : quatre modes sombres |
-| **ATTRACT.** | retient la mélodie dans le grave |
-| **LENTEUR** | allonge les notes |
-
-🔊 [Extrait : RAMPE avec BITMASK](sons/30-marche.mp3?raw=true) · Karl Pearson (la marche aléatoire) ; règles et modes : maison, 1905 · Sources : [Random walk](https://en.wikipedia.org/wiki/Random_walk) ; [C. Ames, « Automated Composition in Retrospect » (PDF)](https://eamusic.dartmouth.edu/~larry/algoCompClass/readings/ames/ames_automated_composition.pdf)
-
-### 31 NUEE
-
-*6 oiseaux : leur vol donne note et panoramique.*
-
-6 oiseaux suivent trois règles : rester près du groupe, aller dans la même direction, ne pas se cogner. Personne ne commande, et pourtant une nuée se forme. Leur hauteur dans le ciel donne la note, leur position donne la gauche et la droite. Chacun chante à son propre rythme. Au casque, les bips traversent la pièce.
-
-| Potard | Effet |
-|---|---|
-| **COHESION** | garde les oiseaux groupés |
-| **SEPARE** | les écarte les uns des autres |
-| **VITESSE** | la vitesse du vol |
-
-🔊 [Extrait : BIPS VOL avec LOGIC](sons/31-nuee.mp3?raw=true) · Craig Reynolds ; Tim Blackwell et Michael Young pour l'usage musical (2004), 1986 · Sources : [Boids](https://en.wikipedia.org/wiki/Boids) ; T. Blackwell, M. Young, « Self-organised music », Organised Sound 9, 2004
-
-## Rythmes
-
-### 32 CELLULES
-
-*Une boucle de 16 pas qui se réécrit seule.*
-
-Une grille de 16 pas et 8 notes, où chaque case allumée joue. De temps en temps, toute la grille se réécrit : une case s'allume si elle a trois voisines, reste allumée avec deux ou trois, et s'éteint sinon. La boucle change donc toute seule, avec des motifs qui naissent, bougent et meurent. Deux autres règles font descendre un triangle fractal ou du chaos.
-
-| Potard | Effet |
-|---|---|
-| **REGLE** | la règle : vie, HighLife, fractale ou chaos |
-| **EVOLUT.** | la fréquence des changements |
-| **GRAINES** | le nombre de notes au départ |
-
-🔊 [Extrait : MUTANT avec RUNGLER](sons/32-cellules.mp3?raw=true) · John Conway (jeu de la vie) ; Nathan Thompson (HighLife) ; Stephen Wolfram (règles 30 et 90), 1970 · Sources : [Conway's Game of Life](https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life) ; [Highlife](https://en.wikipedia.org/wiki/Highlife_(cellular_automaton)) ; [Rule 90](https://en.wikipedia.org/wiki/Rule_90)
-
-### 33 EUCLIDE
-
-*Trois cercles de longueurs différentes.*
-
-Comment répartir 5 coups sur 13 pas le plus régulièrement possible ? La réponse vient d'un des plus vieux algorithmes connus, celui d'Euclide, et elle redonne des rythmes traditionnels du monde entier. Ici, trois cercles de longueurs différentes tournent ensemble. Ils se décalent sans arrêt et ne se retrouvent qu'au bout de 22 secondes, ou de plus de 5 minutes.
-
-| Potard | Effet |
-|---|---|
-| **LONGUEUR** | la longueur des trois cercles |
-| **DENSITE** | le nombre de coups |
-| **DECALAGE** | décale les cercles entre eux |
-
-🔊 [Extrait : 13 8 16 avec LOGIC](sons/33-euclide.mp3?raw=true) · Godfried Toussaint, d'après Euclide (vers 300 av. J.-C.), 2004 · Sources : [G. Toussaint, « The Euclidean Algorithm Generates Traditional Musical Rhythms », 2005 (PDF)](https://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf) ; [Euclidean rhythm](https://en.wikipedia.org/wiki/Euclidean_rhythm)
-
-### 34 MORSE
-
-*Un groove cassé qui ne se répète jamais.*
-
-On écrit le numéro de chaque pas en 0 et en 1, et on compte les 1 : pair ou impair. Cette question toute bête donne une suite qui ne se répète jamais, et où aucun motif ne revient trois fois de suite. En la lisant à trois vitesses, on place trois sons. Le groove a l'air cassé, presque joué à la main, mais il n'y a aucun hasard : il est toujours le même.
-
-| Potard | Effet |
-|---|---|
-| **LECTURE** | la façon de lire la suite |
-| **METAL** | la densité du troisième son |
-| **BASE** | binaire, puis ternaire |
-
-🔊 [Extrait : CASSE avec LOGIC](sons/34-morse.mp3?raw=true) · Eugène Prouhet, Axel Thue et Marston Morse, 1851, 1906 et 1921 · Sources : [Thue-Morse sequence](https://en.wikipedia.org/wiki/Thue%E2%80%93Morse_sequence) ; [J. Shallit, université de Waterloo (PDF)](https://cs.uwaterloo.ca/~shallit/Talks/piday2.pdf)
+🔊 [Extrait : MONTEE](sons/32-spirale.mp3?raw=true) · Roger Shepard ; Jean-Claude Risset pour la montée continue, 1964 · Sources : [Shepard tone](https://mathworld.wolfram.com/ShepardTone.html) ; [Shepard/Risset tones, université de Southampton](https://blog.soton.ac.uk/soundwaves/hearing-sounds/2-shepardrisset-tones/)
 
 # Les presets
 
-- **279 presets propres**, rangés sous leur algo.
-- **8 presets communs** : NU, NAPPE, ACID, CRI, RING, LASER, SIRENE, CRUSH. Ils habillent presque tous les timbres et restent en place quand on
-  change d'algo : idéal pour comparer. Un point rose les signale.
+- **307 presets propres**, rangés sous leur algo.
+- **8 presets communs** : NU, NAPPE, ACID, CRI, RING, LASER, SIRENE, CRUSH. Ils habillent presque tous les algos et restent en place quand on
+  change d'algo : idéal pour comparer.
 
 # Ajouter un algo
 
-1. Un fichier `firmware/src/algos/alg_nom.c` (ou `cmp_nom.c`), avec le même en-tête que les autres.
-2. Une ligne **à la fin** de `ALGS[]` (`algos.c`) ou de `CMPS[]` (`compos.c`).
+1. Un fichier `firmware/src/algos/alg_nom.c`, avec le même en-tête que les autres.
+2. Une ligne **à la fin** de `ALGS[]` (`algos.c`).
 3. Sa fiche dans `proto/maquette/fiches.py`, ses textes et ses presets dans `proto/maquette/liste.py`.
 4. `proto/maquette/faire.sh essais`, puis `proto/maquette/faire.sh site` pour l'extrait audio.

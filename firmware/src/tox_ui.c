@@ -5,12 +5,13 @@
  * entiers : mêmes pages, mêmes positions, mêmes couleurs, même police. Description : docs/interface/README.md.
  *
  * Ce fichier tourne dans la boucle principale, jamais dans l'interruption audio. Il écrit des variables simples (trk[0].p[], song.g[], le patch,
- * tox.*, cmp_p[]) que le rendu lit ; un changement de plusieurs valeurs à la fois se fait sous fm1_irq_off().
+ * tox.*) que le rendu lit ; un changement de plusieurs valeurs à la fois se fait sous fm1_irq_off().
  *
  * SAUVEGARDE : rien de nouveau en flash. L'autosave de Felucca garde déjà les 4 pistes ; on y range, dans des champs qui existent :
- *   piste 1 : preset = rang dans la liste de l'algo ; ses pas = la boucle ;    piste 2 : preset = l'algo ;
- *   piste 3 (muette) : preset = la composition (0 = aucune), E1..E3 = ses potards.
- * À l'allumage on retrouve donc l'algo, le preset, la composition, la boucle et le tempo. Les retouches du son (un potard bougé depuis le preset)
+ *   piste 1 : preset = rang dans la liste de l'algo ; ses pas = la boucle ;    piste 2 (muette) : preset = l'algo.
+ * Les pistes 2 à 4 sont muettes et gardent les moteurs de la version 1.0 : c'est à eux que tox_adopt reconnaît une session TOXIC. La 1.0 rangeait
+ * une composition dans le preset de la piste 3 (0 à 7) : cette valeur est ignorée, pour que la boucle et le son de ces sessions reviennent.
+ * À l'allumage on retrouve donc l'algo, le preset, la boucle et le tempo. Les retouches du son (un potard bougé depuis le preset)
  * ne reviennent pas : leur place en flash reste à décider.
  *
  * DESSIN : l'écran est coupé en régions. Une région est d'abord dessinée « à blanc » : chaque trait est seulement ajouté à une somme de contrôle.
@@ -19,7 +20,6 @@
 /* ================================================================ les listes (tox_list.h, écrit par proto/maquette/liste.py) */
 typedef struct { const char *name; uint8_t p[3]; int8_t env; int16_t chain; int8_t sw; uint8_t to; int8_t tr; uint8_t loop, rev; } tox_own_t;
 typedef struct { const char *name; int8_t env; int16_t chain; uint8_t loop, rev; } tox_common_t;
-typedef struct { const char *name; uint8_t p[3], ti, tp; } tox_cown_t;
 typedef struct {
     const char *name, *fam, *phrase, *text, *pots[3];
     uint8_t view;
@@ -28,10 +28,11 @@ typedef struct {
     uint16_t gain;
 } tox_algo_t;
 #include "tox_list.h"
-_Static_assert(TOX_NK == NELEM(CMPS), "tox_list.h : une composition par ligne de CMPS[], dans le meme ordre");
-#define TOX_N (TOX_NT + TOX_NK)
 
-/* un preset de timbre, retrouvé dans les listes */
+#define TOX_TRK_WORK 2u                                 /* muette : ses pas servent de place de travail (tox_edited_guess) */
+#define TOX_TRK_DRUM 3u                                 /* muette, moteur DRUM */
+
+/* un preset, retrouvé dans les listes */
 typedef struct {
     const char *name;
     int8_t alg, wave, env, sw, tr;                      /* wave : onde mise à la place (communs de FM et BITMASK), -1 = non */
@@ -62,7 +63,7 @@ static int32_t tox_count(uint32_t a)                    /* combien de presets a 
     const tox_algo_t *al = &TOX_ALGOS[a];
     return (al->nat ? tox_nat(al->nat, -1) : al->nown) + (int32_t)tox_bits(al->common);
 }
-/* le preset tp du timbre ti ; la même règle que build() de liste.py */
+/* le preset tp de l'algo ti ; la même règle que build() de liste.py */
 static void tox_find(uint32_t ti, int32_t tp, tox_pr_t *r)
 {
     const tox_algo_t *al = &TOX_ALGOS[ti];
@@ -115,12 +116,12 @@ static void tox_find(uint32_t ti, int32_t tp, tox_pr_t *r)
 }
 
 /* ================================================================ l'état */
-enum { PG_HOME, PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_SLICE, PG_PRST, PG_ARP, PG_COMPO, PG_STEP, PG_SEQ, PG_N };
+enum { PG_HOME, PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_SLICE, PG_PRST, PG_ARP, PG_STEP, PG_SEQ, PG_N };
 enum { POP_NONE, POP_ALGO, POP_PRESET, POP_MSG, POP_CLEAR, POP_INFO };
 static struct {
-    uint8_t sel, ti, page, foc;                         /* l'algo choisi (timbre ou composition), le timbre, la page, le réglage choisi */
-    int16_t tp, cp;                                     /* preset du timbre ; preset de la composition, -1 = LIBRE */
-    uint8_t pop, oti, edited;                           /* pop-up ; timbre d'avant le geste ALGORITHM ; la boucle est à l'utilisateur */
+    uint8_t ti, page, foc;                              /* l'algo, la page, le réglage choisi */
+    int16_t tp;                                         /* le preset */
+    uint8_t pop, oti, edited;                           /* pop-up ; algo d'avant le geste ALGORITHM ; la boucle est à l'utilisateur */
     int16_t otp;
     uint32_t pop_t, pop_ms;
     char msg[24];
@@ -131,24 +132,20 @@ static struct {
     uint32_t kb_seen;
     int16_t ldep, ldst, crush, cur;                     /* LFO DEPTH et DEST, CRUSH, le pas choisi */
     uint32_t enc_ms[4];
-    int32_t level;                                      /* le son qui sort, Q8, pour les dessins */
     uint32_t now, dt;
 } S;
 static sfx_patch_t tox_pa;                              /* la copie de travail du patch de la piste 1 */
 static tox_pr_t tox_pr;                                 /* le preset en cours */
 #define TT (&trk[0])
 
-static int tox_isc(void) { return S.sel >= TOX_NT; }
-static int32_t tox_comp(void) { return (int32_t)tox.cmp - 1; }   /* la composition qui joue, -1 = aucune */
-
 /* ================================================================ les réglages */
 enum {
     X_A, X_B, X_C, X_PITCH, X_FINE, X_SCOOP, X_MTYPE, X_MAMT, X_MSPEED, X_MSHAPE, X_MDELAY, X_OSC, X_NOISE, X_RING, X_ROUGH,
     X_CUT, X_RESO, X_FENV, X_FDEC, X_FTYPE, X_ACC, X_VAR, X_ATK, X_DEC, X_SUS, X_REL, X_LRATE, X_LDEPTH, X_LDEST, X_LWAVE,
     X_DRIVE, X_CRUSH, X_DELAY, X_REVERB, X_SLMODE, X_SLPAT, X_SLRATE, X_SLDEPTH, X_VOLUME, X_VMODE, X_SPREAD, X_TAG,
-    X_BPM, X_LEN, X_SWING, X_GATE, X_CLOCK, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_COMPO, X_CA, X_CB, X_CC, X_STEP, X_SNOTE, X_SLONG, X_SFLAG, X_N
+    X_BPM, X_LEN, X_SWING, X_GATE, X_CLOCK, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_STEP, X_SNOTE, X_SLONG, X_SFLAG, X_N
 };
-enum { F_NUM, F_SGN, F_PC, F_FINE, F_REL, F_VPOLY, F_LENS, F_STEPN, F_NOTES, F_CMP };   /* comment une valeur s'écrit */
+enum { F_NUM, F_SGN, F_PC, F_FINE, F_REL, F_VPOLY, F_LENS, F_STEPN, F_NOTES };   /* comment une valeur s'écrit */
 static const char *const N_TLDEST[] = {"PITCH", "FILT", "PAN"};
 static const char *const N_TVMODE[] = {"MONO", "POLY"};
 static const char *const N_TARATE[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T"};
@@ -169,7 +166,7 @@ static const struct { const char *label, *const *names; int16_t lo, hi; uint16_t
     [X_FDEC] = {"DECAY", 0, 0, 127, P_E3, 0}, [X_FTYPE] = {"TYPE", NM(N_SFX_FILT), TV_PATCH(ftype), 0},
     [X_ACC] = {"ACCNT", 0, 0, 127, TV_PATCH(accent), 0}, [X_VAR] = {"ALGO", NM(N_SFX_ALGO), TV_PATCH(algo), 0},
     [X_ATK] = {"ATTACK", 0, 0, 127, P_ATK, 0}, [X_DEC] = {"DECAY", 0, 0, 127, P_DEC, 0},
-    [X_SUS] = {"SUSTAIN", 0, 0, 127, P_SUS, 0}, [X_REL] = {"RELEASE", 0, 0, 127, P_REL, 0},
+    [X_SUS] = {"SUST.", 0, 0, 127, P_SUS, 0}, [X_REL] = {"REL.", 0, 0, 127, P_REL, 0},
     [X_LRATE] = {"RATE", 0, 0, 127, P_LRATE, 0}, [X_LDEPTH] = {"DEPTH", 0, 0, 127, TV_SPEC, 0},
     [X_LDEST] = {"DEST", NM(N_TLDEST), TV_SPEC, 0}, [X_LWAVE] = {"WAVE", NM(N_LWAVE), P_LWAVE, 0},
     [X_DRIVE] = {"DRIVE", 0, 0, 127, TV_PATCH(drive), 0}, [X_CRUSH] = {"CRUSH", 0, 0, 127, TV_SPEC, 0},
@@ -183,8 +180,6 @@ static const struct { const char *label, *const *names; int16_t lo, hi; uint16_t
     [X_CLOCK] = {"CLOCK", NM(N_CLOCK), TV_SPEC, 0},     /* INT, USB, TRS : params.c */
     [X_AMODE] = {"MODE", NM(N_AMODE), P_AMODE, 0}, [X_ARATE] = {"RATE", NM(N_TARATE), P_ARATE, 0},
     [X_AOCT] = {"OCT", 0, 1, 4, P_AOCT, 0}, [X_AGATE] = {"GATE", 0, 5, 99, TV_SPEC, F_PC},
-    [X_COMPO] = {"COMPO", 0, 0, TOX_NK, TV_SPEC, F_CMP}, [X_CA] = {"A", 0, 0, 127, TV_SPEC, 0}, [X_CB] = {"B", 0, 0, 127, TV_SPEC, 0},
-    [X_CC] = {"C", 0, 0, 127, TV_SPEC, 0},
     [X_STEP] = {"STEP", 0, 0, NSTEP - 1, TV_SPEC, F_STEPN}, [X_SNOTE] = {"NOTE", 0, -1, 127, TV_SPEC, F_NOTES},
     [X_SLONG] = {"LONG", 0, 1, 32, TV_SPEC, 0}, [X_SFLAG] = {"FLAG", NM(N_TFLAG), TV_SPEC, 0},
 };
@@ -204,27 +199,15 @@ static const struct { const char *tab; uint8_t grp, btn, k[4], x[3]; } TPG[PG_N]
     [PG_SLICE] = {"SLICE", 0, B_FX, {X_SLMODE, X_SLPAT, X_SLRATE, X_SLDEPTH}, NOX},
     [PG_PRST] = {"PRST", 0, B_GLO, {X_VOLUME, X_VMODE, X_SPREAD, X_TAG}, NOX},
     [PG_ARP] = {"ARP", 1, B_ARP, {X_AMODE, X_ARATE, X_AOCT, X_AGATE}, NOX},
-    [PG_COMPO] = {"COMPO", 1, B_ARP, {X_COMPO, X_CA, X_CB, X_CC}, NOX},
     [PG_STEP] = {"STEP", 2, B_SEQ, {X_STEP, X_SNOTE, X_SLONG, X_SFLAG}, NOX},
     [PG_SEQ] = {"SEQ", 2, B_SEQ, {X_BPM, X_LEN, X_SWING, X_GATE}, {X_CLOCK, X_N, X_N}},
 };
-static const uint8_t TGRP[3][8] = {{PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_PRST}, {PG_ARP, PG_COMPO}, {PG_STEP, PG_SEQ}};
-static const uint8_t TGRP_N[3] = {8, 2, 2};
+static const uint8_t TGRP[3][8] = {{PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_PRST}, {PG_ARP}, {PG_STEP, PG_SEQ}};
+static const uint8_t TGRP_N[3] = {8, 1, 2};
 /* le k-ième réglage de la page (0..3 les potards, puis ceux de SELECT), X_N = il n'y en a pas */
-static uint32_t tox_item(uint32_t pg, uint32_t k)
-{
-    uint32_t id = k < 4u ? TPG[pg].k[k] : k < 7u ? TPG[pg].x[k - 4u] : X_N;
-    return pg == PG_ALGO && id <= X_C && tox_isc() ? X_CA + id : id;   /* une composition choisie : ses potards à elle */
-}
+static uint32_t tox_item(uint32_t pg, uint32_t k) { return k < 4u ? TPG[pg].k[k] : k < 7u ? TPG[pg].x[k - 4u] : X_N; }
 static uint32_t tox_items(uint32_t pg) { uint32_t n = 4; while (n < 7u && TPG[pg].x[n - 4u] != X_N) n++; return n; }
-static const char *tox_label(uint32_t id)
-{
-    if (id <= X_C)
-        return TOX_ALGOS[S.ti].pots[id];
-    if (id >= X_CA && id <= X_CC)
-        return tox.cmp ? TOX_ALGOS[TOX_NT + tox.cmp - 1u].pots[id - X_CA] : "-";
-    return TX[id].label;
-}
+static const char *tox_label(uint32_t id) { return id <= X_C ? TOX_ALGOS[S.ti].pots[id] : TX[id].label; }
 
 /* ---------------------------------------------------------------- la boucle, vue comme la page STEP : une note et sa durée */
 static uint32_t tox_len(void) { return (uint32_t)clamp(TT->p[P_SLEN], 1, NSTEP); }
@@ -363,8 +346,6 @@ static int32_t tox_get(uint32_t id)
     case X_LEN: return TT->p[P_SLEN] > 32 ? 3 : TT->p[P_SLEN] > 16 ? 2 : TT->p[P_SLEN] > 8;
     case X_GATE: return (TT->p[P_SGATE] * 100 + 64) / 128;
     case X_AGATE: return (TT->p[P_AGATE] * 100 + 64) / 128;
-    case X_COMPO: return tox.cmp;
-    case X_CA: case X_CB: case X_CC: return cmp_p[id - X_CA];
     case X_STEP: return S.cur;
     case X_SNOTE: return tox_note_at((uint32_t)S.cur) ? s->note[0] : -1;
     case X_SLONG: return (int32_t)tox_long((uint32_t)S.cur);
@@ -399,18 +380,6 @@ static void tox_crush_apply(void)
     p[P_IMIX] = 127;
     p[P_ITYPE] = (int16_t)(c ? IT_CRUSH : IT_OFF);
     fm1_irq_on();
-}
-static void tox_compo(int32_t c, const uint8_t *p)      /* c = -1 : coupée ; p : ses potards */
-{
-    uint32_t k;
-    for (k = 0; p && k < 3u; k++)
-        cmp_p[k] = p[k];
-    tox.cmp = (uint8_t)(c + 1);
-    trk[TOX_TRK_STORE].preset = tox.cmp;
-    for (k = 0; k < 3u; k++)
-        trk[TOX_TRK_STORE].p[P_E0 + k] = (int16_t)cmp_p[k];
-    if (c >= 0 && !song.playing)
-        transport_req = 1;
 }
 static void tox_set(uint32_t id, int32_t v)
 {
@@ -464,10 +433,6 @@ static void tox_set(uint32_t id, int32_t v)
     case X_LEN: TT->p[P_SLEN] = (int16_t)(8 << v); break;
     case X_GATE: TT->p[P_SGATE] = (int16_t)((v * 128 + 50) / 100); break;
     case X_AGATE: TT->p[P_AGATE] = (int16_t)((v * 128 + 50) / 100); break;
-    case X_CA: case X_CB: case X_CC:
-        cmp_p[id - X_CA] = v;
-        trk[TOX_TRK_STORE].p[P_E0 + id - X_CA] = (int16_t)v;
-        break;
     case X_STEP: S.cur = (int16_t)v; break;
     case X_SNOTE: tox_set_note(i, v); S.edited = 1; break;
     case X_SLONG: tox_set_long(i, (uint32_t)v); S.edited = 1; break;
@@ -476,12 +441,12 @@ static void tox_set(uint32_t id, int32_t v)
             TT->step[i].flags = (uint8_t)((TT->step[i].flags & ~(SF_ACCENT | SF_SLIDE)) | (uint32_t)v);
         S.edited = 1;
         break;
-    default: break;                                     /* (COMPO : tox_bump) */
+    default: break;
     }
 }
 
 /* ================================================================ charger un preset */
-/* tout le son d'un coup ; ni la boucle de l'utilisateur, ni la composition, ni l'arpège ne bougent */
+/* tout le son d'un coup ; ni la boucle de l'utilisateur, ni l'arpège ne bougent */
 static void tox_load(void)
 {
     static const sfx_patch_t nu = SFX_PATCH(SFX_ALGO, 64, 64, 0, 0, SFX_MOD_OFF, 64, 127, 0, 0, SFX_OFF, 64, SFX_ACID, 0, SFX_TAG_NONE);
@@ -533,13 +498,12 @@ static void tox_load(void)
 /* les 4 pistes et les réglages généraux que l'interface ne montre pas, toujours les mêmes */
 static void tox_tracks(void)
 {
-    sfx_patch_t sn = SFX_PATCH(SFX_ALGO, 64, 64, 0, 0, SFX_MOD_OFF, 64, 127, 0, 0, SFX_OFF, 64, SFX_ACID, 0, SFX_TAG_NONE);
     uint32_t i;
     int16_t *p;
     undo_depth++;                                       /* (SAVE tenu, UNDO : à Felucca, pas ici) */
     for (i = 0; i < NTRK; i++)
-        if (trk[i].eng_req != (i == TOX_TRK_KICK ? ENGI_DRUM : ENGI_TOXIC))
-            set_engine_of(&trk[i], i == TOX_TRK_KICK ? ENGI_DRUM : ENGI_TOXIC);
+        if (trk[i].eng_req != (i == TOX_TRK_DRUM ? ENGI_DRUM : ENGI_TOXIC))
+            set_engine_of(&trk[i], i == TOX_TRK_DRUM ? ENGI_DRUM : ENGI_TOXIC);
     undo_depth--;
     song.sel = 0;                                       /* les touches jouent la piste 1 */
     p = TT->p;
@@ -549,24 +513,8 @@ static void tox_tracks(void)
     p[P_LTRIG] = 1;                                     /* le LFO tourne librement */
     p[P_SDIV] = 2;                                      /* un pas = une double croche */
     p[P_DIST] = p[P_CHOR] = p[P_AHOLD] = p[P_GLIDE] = 0;
-    /* la caisse des compositions : une corde cassée (KARPLUS, CASSE à fond) */
-    for (i = 0; i < NELEM(ALGS); i++)
-        if (ALGS[i].run == alg_ks)
-            sn.alg = (uint8_t)i;
-    sn.a = 127;
-    sn.b = 90;
-    sfx_patch_write(TOX_TRK_SNARE, &sn);
-    p = trk[TOX_TRK_SNARE].p;
-    p[P_E0] = 127;
-    p[P_E1] = p[P_E2] = p[P_E4] = p[P_E5] = p[P_E6] = 0;
-    p[P_ATK] = p[P_SUS] = 0;
-    p[P_DEC] = p[P_REL] = 22;
-    p[P_LEVEL] = 110;
-    p[P_REV] = 10;
-    p[P_DLY] = p[P_DIST] = p[P_CHOR] = p[P_MUTE] = p[P_VOICE] = 0;
-    trk[TOX_TRK_STORE].p[P_MUTE] = 1;
-    p = trk[TOX_TRK_KICK].p;
-    p[P_MUTE] = p[P_REV] = p[P_DLY] = p[P_CHOR] = 0;
+    for (i = 1; i < NTRK; i++)
+        trk[i].p[P_MUTE] = 1;                           /* seule la piste 1 joue */
     song.g[G_DTIME] = 10;                               /* l'écho : 3 doubles croches (1/8D), peu de retours */
     song.g[G_DFDBK] = 35;
     song.g[G_SWING] = 0;                                /* (le swing est celui de la piste) */
@@ -574,7 +522,7 @@ static void tox_tracks(void)
 /* une boucle vide au rallumage : la démonstration revient ; sinon elle est à l'utilisateur, sauf si c'est exactement la démonstration */
 static void tox_edited_guess(void)
 {
-    step_t *w = trk[TOX_TRK_STORE].step;                /* (piste muette : une place de travail) */
+    step_t *w = trk[TOX_TRK_WORK].step;                 /* (piste muette : une place de travail) */
     tox_pr_t r;
     uint32_t i, any = 0;
     tox_find(S.ti, clamp(S.tp, 0, tox_count(S.ti) - 1), &r);
@@ -588,16 +536,12 @@ static void tox_edited_guess(void)
 /* l'allumage (après autosave_boot) et un projet chargé par l'éditeur : reprendre ce que les pistes disent, ou partir de LOGIC, 4 OPS */
 static void tox_adopt(void)
 {
-    uint32_t i, ok = trk[3].eng_req == ENGI_DRUM && trk[1].preset < TOX_NT && trk[2].preset <= TOX_NK && trk[TOX_TRK_STORE].p[P_MUTE];
+    uint32_t i, ok = trk[TOX_TRK_DRUM].eng_req == ENGI_DRUM && trk[1].preset < TOX_N && trk[TOX_TRK_WORK].p[P_MUTE];
     for (i = 0; i < 3u; i++)
         ok = ok && trk[i].eng_req == ENGI_TOXIC;
-    S.cp = -1;
     if (ok) {
         S.ti = trk[1].preset;
         S.tp = trk[0].preset;
-        for (i = 0; i < 3u; i++)
-            cmp_p[i] = clamp(trk[TOX_TRK_STORE].p[P_E0 + i], 0, 127);
-        tox.cmp = trk[TOX_TRK_STORE].preset;
         tox_edited_guess();
     } else {                                            /* rien, ou une session de Felucca */
         undo_depth++;
@@ -616,13 +560,8 @@ static void tox_adopt(void)
         S.ti = 4;
         S.tp = 0;
         S.edited = 0;
-        tox.cmp = 0;
     }
-    S.sel = S.ti;
     tox_tracks();
-    trk[TOX_TRK_STORE].preset = tox.cmp;
-    for (i = 0; i < 3u; i++)
-        trk[TOX_TRK_STORE].p[P_E0 + i] = (int16_t)cmp_p[i];
     tox_load();
 }
 static void tox_boot(void)
@@ -636,8 +575,8 @@ static void tox_sync(void)
 {
     uint32_t i, bad = 0;
     for (i = 0; i < NTRK; i++)
-        bad |= trk[i].eng_req != (i == TOX_TRK_KICK ? ENGI_DRUM : ENGI_TOXIC);
-    if (bad || TT->preset != (uint8_t)S.tp || trk[1].preset != S.ti || trk[TOX_TRK_STORE].preset != tox.cmp)
+        bad |= trk[i].eng_req != (i == TOX_TRK_DRUM ? ENGI_DRUM : ENGI_TOXIC);
+    if (bad || TT->preset != (uint8_t)S.tp || trk[1].preset != S.ti)
         tox_adopt();
 }
 
@@ -665,7 +604,6 @@ static char *tox_dec(char *o, int32_t v, uint32_t sign)  /* un nombre ; sign : �
     *o = 0;
     return o;
 }
-static int32_t tox_cur(void) { return tox_isc() ? S.cp : S.tp; }
 static int32_t tox_find_name(uint32_t ti, const char *n) /* le preset commun de ce nom, 0 s'il n'y est pas */
 {
     int32_t k, c = tox_count(ti);
@@ -677,46 +615,25 @@ static int32_t tox_find_name(uint32_t ti, const char *n) /* le preset commun de 
     }
     return 0;
 }
-/* ALGORITHM sur l'accueil : le timbre d'AVANT LE GESTE reste celui d'une composition ; un preset commun suit d'algo en algo */
+/* ALGORITHM sur l'accueil : un preset commun suit d'algo en algo, tant que dure le geste */
 static void tox_algo(int32_t d)
 {
+    tox_pr_t o;
     if (S.pop != POP_ALGO) {
         S.oti = S.ti;
         S.otp = S.tp;
     }
-    S.sel = (uint8_t)((((int32_t)S.sel + d) % TOX_N + TOX_N) % TOX_N);
-    if (tox_isc()) {
-        S.cp = -1;
-        if (S.ti != S.oti || S.tp != S.otp) {
-            S.ti = S.oti;
-            S.tp = S.otp;
-            tox_load();
-        }
-        tox_compo(S.sel - TOX_NT, TOX_COWN[TOX_ALGOS[S.sel].own].p);
-    } else {
-        tox_pr_t o;
-        tox_find(S.oti, S.otp, &o);
-        S.ti = S.sel;
-        S.tp = (int16_t)(o.common ? tox_find_name(S.ti, o.name) : 0);
-        tox_load();
-    }
+    S.ti = (uint8_t)((((int32_t)S.ti + d) % TOX_N + TOX_N) % TOX_N);
+    tox_find(S.oti, S.otp, &o);
+    S.tp = (int16_t)(o.common ? tox_find_name(S.ti, o.name) : 0);
+    tox_load();
     tox_pop(POP_ALGO, 2200);
 }
 static void tox_preset(int32_t d)
 {
-    int32_t n = tox_isc() ? TOX_ALGOS[S.sel].nown : tox_count(S.sel);
-    if (tox_isc()) {
-        const tox_cown_t *c;
-        S.cp = (int16_t)(S.cp < 0 ? (d > 0 ? 0 : n - 1) : ((S.cp + d) % n + n) % n);
-        c = &TOX_COWN[TOX_ALGOS[S.sel].own + S.cp];
-        S.ti = c->ti;
-        S.tp = c->tp;
-        tox_load();
-        tox_compo(S.sel - TOX_NT, c->p);
-    } else {
-        S.tp = (int16_t)(((S.tp + d) % n + n) % n);
-        tox_load();
-    }
+    int32_t n = tox_count(S.ti);
+    S.tp = (int16_t)(((S.tp + d) % n + n) % n);
+    tox_load();
     if (S.page == PG_HOME)
         S.slide = d > 0 ? 256 : -256;
     else
@@ -730,16 +647,6 @@ static void tox_go(uint32_t pg)
 }
 static void tox_bump(uint32_t id, int32_t d)
 {
-    if (id == X_COMPO) {
-        int32_t v = clamp(tox.cmp + (d > 0 ? 1 : -1), 0, TOX_NK);
-        if (v == tox.cmp)
-            return;
-        tox_compo(v - 1, v ? TOX_COWN[TOX_ALGOS[TOX_NT + v - 1].own].p : 0);
-        if (tox_isc())
-            S.sel = (uint8_t)(v ? TOX_NT + v - 1 : S.ti);
-        S.cp = -1;
-        return;
-    }
     if (id == X_BPM && song.g[G_CLOCK]) {
         tox_msg(song.g[G_CLOCK] == 1 ? "HORLOGE USB" : "HORLOGE TRS", 1000);
         return;
@@ -806,7 +713,7 @@ static void tox_button(uint32_t b)                      /* un appui court */
     case B_LFO: tox_go(PG_LFO); break;
     case B_FX: tox_tap2(PG_FX, PG_SLICE); break;
     case B_GLO: tox_go(PG_PRST); break;
-    case B_ARP: tox_tap2(PG_ARP, PG_COMPO); break;
+    case B_ARP: tox_go(PG_ARP); break;
     case B_SEQ: tox_tap2(PG_STEP, PG_SEQ); break;
     case B_PLAY: transport_req = song.playing || seq_counting() ? 2 : 1; break;
     case B_REC: song.rec = song.rec ? 0 : 1; break;

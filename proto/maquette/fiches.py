@@ -54,7 +54,7 @@ f("MODFM", "alg_modfm", "2010", "Victor Lazzarini et Joseph Timoney",
   "La FM classique a un défaut : quand on augmente l'intensité, des harmoniques apparaissent puis disparaissent, et le timbre fait des vagues. En remplaçant une partie du calcul par une exponentielle, les harmoniques montent toutes ensemble, sans trou. INDICE s'ouvre alors comme un filtre, régulièrement. C'est une FM douce et prévisible.",
   [("V. Lazzarini, J. Timoney, « Theory and Practice of Modified Frequency Modulation Synthesis », JAES 58, 2010 (PDF)", "https://mural.maynoothuniversity.ie/4697/1/JAES_V58_6_PG459hirez.pdf")], "OUVERTE")
 f("DSF", "alg_dsf", "1976", "James A. Moorer (Stanford)",
-  "Additionner des dizaines d'harmoniques une par une coûte très cher. Moorer a remarqué que cette longue addition a un raccourci : une seule formule donne le total, même pour une infinité d'harmoniques. BRILLANT dit à quelle vitesse elles faiblissent, RAPPORT à quelle distance elles sont. Avec un écart qui n'est pas un nombre entier, le son devient une cloche dure.",
+  "Additionner des dizaines d'harmoniques une par une coûte très cher. Moorer a remarqué que cette longue addition a un raccourci : une seule formule donne le total, même pour une infinité d'harmoniques. BRILLE dit à quelle vitesse elles faiblissent, RAPPORT à quelle distance elles sont. Avec un écart qui n'est pas un nombre entier, le son devient une cloche dure.",
   [("J. A. Moorer, « The Synthesis of Complex Audio Spectra by Means of Discrete Summation Formulae », 1976", "https://ccrma.stanford.edu/papers/view/2790"), ("G. Scavone, McGill, Discrete Summation Formulae", "https://caml.music.mcgill.ca/~gary/307/week8/node11.html")], "RAYON")
 f("VPS", "alg_vps", "2011, d'après Casio en 1984", "Jari Kleimola, Victor Lazzarini, Joseph Timoney, Vesa Välimäki",
   "Au lieu de filtrer un son, on tord la façon de lire une onde pure : on parcourt le début trop vite, la fin trop lentement. C'était l'idée des Casio CZ. VPS laisse placer librement le point où la lecture change de vitesse, en largeur (PLI) et en hauteur. En montant HAUTEUR, on entend un balayage résonant, alors qu'il n'y a aucun filtre.",
@@ -108,30 +108,7 @@ f("LORENZ", "alg_lorenz", "1963", "Edward Lorenz (météorologue, MIT)",
 f("LENIA", "alg_lenia", "2018", "Bert Wang-Chak Chan",
   "Le jeu de la vie, mais sans tout ou rien : chaque case peut être un peu vivante. Elle regarde un anneau de voisines ; s'il y en a juste assez elle grandit, sinon elle s'efface. Des taches molles apparaissent, avancent et se mélangent, comme des microbes. 8 capteurs sont posés sur la grille : quand une créature passe dessous, une harmonique du son monte.",
   [("B. W.-C. Chan, « Lenia, Biology of Artificial Life » (PDF)", "https://arxiv.org/pdf/1812.05433"), ("Lenia", W + "Lenia")], "ABYSSE")
-# ---------------------------------------------------------------- compositions
-f("MARKOV", "cmp_markov", "1906, en musique en 1957", "Andreï Markov ; Lejaren Hiller et Leonard Isaacson (Illiac Suite)",
-  "Il lit un riff et retient ce qui vient d'habitude après chaque petit groupe de notes. Puis il joue : il regarde les dernières notes, et tire au sort une suite parmi celles qu'il a déjà vues. LIBERTE raccourcit sa mémoire : 3 notes, c'est presque une copie ; aucune, il oublie la phrase. Il peut aussi apprendre ce que tu joues au clavier.",
-  [("Illiac Suite", W + "Illiac_Suite"), ("J. Fernández, F. Vico, « AI Methods in Algorithmic Composition », 2013 (PDF)", "https://arxiv.org/pdf/1402.0585")], "HYPNO")
-f("PLANTES", "cmp_plantes", "1968, en musique en 1986", "Aristid Lindenmayer (biologiste) ; Przemysław Prusinkiewicz",
-  "Inventé pour décrire la pousse des plantes. On part d'une lettre, et une règle remplace chaque lettre par plusieurs, encore et encore : la phrase grandit comme une branche. On la lit ensuite comme une partition : une lettre joue une note, + monte, - descend. La même figure revient en petit et en grand. Aucun hasard : le même réglage redonne la même phrase.",
-  [("P. Prusinkiewicz, « Score generation with L-systems », 1986", "https://www.algorithmicbotany.org/papers/score.icmc86.html"), ("L-system", W + "L-system")], "FLOCON")
-f("MARCHE", "cmp_marche", "1905", "Karl Pearson (la marche aléatoire) ; règles et modes : maison",
-  "Un marcheur ivre : à chaque pas, il va à gauche ou à droite, jamais plus loin. Ici, il marche sur les notes d'une gamme sombre, donc la mélodie ne fait jamais de grand saut : elle rampe. Une force le ramène vers la note la plus grave, et une basse tenue la rappelle dessous. Plus ATTRACT. est fort, moins il s'échappe.",
-  [("Random walk", W + "Random_walk"), ("C. Ames, « Automated Composition in Retrospect » (PDF)", "https://eamusic.dartmouth.edu/~larry/algoCompClass/readings/ames/ames_automated_composition.pdf")], "RAMPE")
-f("NUEE", "cmp_nuee", "1986", "Craig Reynolds ; Tim Blackwell et Michael Young pour l'usage musical (2004)",
-  "6 oiseaux suivent trois règles : rester près du groupe, aller dans la même direction, ne pas se cogner. Personne ne commande, et pourtant une nuée se forme. Leur hauteur dans le ciel donne la note, leur position donne la gauche et la droite. Chacun chante à son propre rythme. Au casque, les bips traversent la pièce.",
-  [("Boids", W + "Boids"), ("T. Blackwell, M. Young, « Self-organised music », Organised Sound 9, 2004", None)], "BIPS VOL")
-f("CELLULES", "cmp_cellules", "1970", "John Conway (jeu de la vie) ; Nathan Thompson (HighLife) ; Stephen Wolfram (règles 30 et 90)",
-  "Une grille de 16 pas et 8 notes, où chaque case allumée joue. De temps en temps, toute la grille se réécrit : une case s'allume si elle a trois voisines, reste allumée avec deux ou trois, et s'éteint sinon. La boucle change donc toute seule, avec des motifs qui naissent, bougent et meurent. Deux autres règles font descendre un triangle fractal ou du chaos.",
-  [("Conway's Game of Life", W + "Conway%27s_Game_of_Life"), ("Highlife", W + "Highlife_(cellular_automaton)"), ("Rule 90", W + "Rule_90")], "MUTANT")
-f("EUCLIDE", "cmp_euclide", "2004", "Godfried Toussaint, d'après Euclide (vers 300 av. J.-C.)",
-  "Comment répartir 5 coups sur 13 pas le plus régulièrement possible ? La réponse vient d'un des plus vieux algorithmes connus, celui d'Euclide, et elle redonne des rythmes traditionnels du monde entier. Ici, trois cercles de longueurs différentes tournent ensemble. Ils se décalent sans arrêt et ne se retrouvent qu'au bout de 22 secondes, ou de plus de 5 minutes.",
-  [("G. Toussaint, « The Euclidean Algorithm Generates Traditional Musical Rhythms », 2005 (PDF)", "https://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf"), ("Euclidean rhythm", W + "Euclidean_rhythm")], "13 8 16")
-f("MORSE", "cmp_morse", "1851, 1906 et 1921", "Eugène Prouhet, Axel Thue et Marston Morse",
-  "On écrit le numéro de chaque pas en 0 et en 1, et on compte les 1 : pair ou impair. Cette question toute bête donne une suite qui ne se répète jamais, et où aucun motif ne revient trois fois de suite. En la lisant à trois vitesses, on place trois sons. Le groove a l'air cassé, presque joué à la main, mais il n'y a aucun hasard : il est toujours le même.",
-  [("Thue-Morse sequence", W + "Thue%E2%80%93Morse_sequence"), ("J. Shallit, université de Waterloo (PDF)", "https://cs.uwaterloo.ca/~shallit/Talks/piday2.pdf")], "CASSE")
-
-# ---------------------------------------------------------------- à l'écoute (faire.sh nouveaux)
+# ---------------------------------------------------------------- ajoutés le 2026-12-26
 f("LARSEN", "alg_larsen", "vers 1910", "Søren Larsen (l'effet) ; Julius O. Smith (la boucle guitare et ampli) ; choix de l'harmonique : maison",
   "On approche un micro de son enceinte : le son tourne en rond, grossit à chaque tour et devient un sifflement. HARMON. choisit la hauteur où il accroche, GAIN la violence. MICRO fait bouger le micro : le sifflement lâche une hauteur et saute sur une autre.",
   [("J. O. Smith, « Amplifier Feedback », Physical Audio Signal Processing", JOS + "pasp05/Amplifier_Feedback.html"), ("Audio feedback", W + "Audio_feedback")], "ACCROCHE")

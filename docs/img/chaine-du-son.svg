@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" font-family="ui-monospace,Menlo,Consolas,monospace" text-anchor="middle">
-<title>Le trajet du son : clavier ou composition, ALGO, MIX, FILTRE, DRIVE, RING, ROUGH, VOLUME, EFFETS, sortie</title>
+<title>Le trajet du son : clavier ou boucle, ALGO, MIX, FILTRE, DRIVE, RING, ROUGH, VOLUME, EFFETS, sortie</title>
 <rect width="1000" height="330" rx="14" fill="#080104"/>
 <defs><marker id="f" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8A2BE2"/></marker></defs>
-<text x="135" y="36" font-size="17" fill="#C1C0C0">clavier ou composition</text>
+<text x="135" y="36" font-size="17" fill="#C1C0C0">clavier ou boucle</text>
 <g fill="none" stroke="#8A2BE2" stroke-width="3" marker-end="url(#f)">
 <path d="M135 46V70" stroke-dasharray="5 4"/>
 <path d="M242 120H267"/>

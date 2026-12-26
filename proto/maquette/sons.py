@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 import fiches
 import liste
 
-SEC = {"TIMBRE": 9, "COMPO": 14}
+SEC = 9
 
 
 def nom(i, a):
@@ -29,21 +29,20 @@ def page():
     e = html.escape
     css = re.search(r"<style>.*?</style>", open(os.path.join(liste.ROOT, "proto/maquette/ecoute.html"), encoding="utf-8").read(), re.S).group(0)
     css = css.replace("</style>", "article{grid-template-columns:minmax(0,1fr)}audio{width:100%;max-width:520px;height:40px;margin:4px 0 12px}</style>")
-    out = {"TIMBRE": "", "COMPO": ""}
-    for i, a in enumerate(liste.T + liste.K):
+    out = ""
+    for i, a in enumerate(liste.T):
         c = fiches.F[a["key"]]
         r = next(x for x in a["list"] if x[0] == c["son"])
-        son = "Preset %s" % r[0] + (", joué avec %s" % liste.T[r[4]]["name"] if len(r) > 4 else "")
+        son = "Preset %s" % r[0]
         src = "".join("<li>%s</li>" % ('<a href="%s">%s</a>' % (e(u), e(t)) if u else e(t)) for t, u in c["sources"])
-        out[a["type"]] += ('<article id="%s"><div><h3>%02d %s</h3><p class="who">%s<span>, %s</span></p><audio controls preload="none" src="sons/%s" aria-label="Écouter %s"></audio>'
+        out += ('<article id="%s"><div><h3>%02d %s</h3><p class="who">%s<span>, %s</span></p><audio controls preload="none" src="sons/%s" aria-label="Écouter %s"></audio>'
                            '<p class="txt">%s</p><p class="small">%s. Réglages : %s.</p><ul class="small">%s</ul></div></article>\n') % (
             a["name"].lower(), i + 1, a["name"], e(c["auteur"]), e(c["an"]), nom(i, a), a["name"], e(c["texte"]), son, ", ".join(a["pots"]), src)
     s = ('<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
          "<title>Les 34 algos du FM-1</title>\n%s</head><body><main><h1>Les 34 algos du FM-1</h1>"
-         '<p class="dim">Un extrait et une explication par algo. <a href="webapp/installer/">Installer sur le FM-1</a></p>\n<h2>27 timbres</h2><p class="dim">Ils fabriquent un son.</p>\n%s'
-         '<h2>7 compositions</h2><p class="dim">Elles choisissent les notes, et jouent avec un timbre.</p>\n%s</main>\n'
+         '<p class="dim">Un extrait et une explication par algo. <a href="webapp/installer/">Installer sur le FM-1</a></p>\n%s</main>\n'
          '<script>document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => a !== e.target && a.pause()), true)</script></body></html>\n')
-    open(os.path.join(liste.ROOT, "docs/index.html"), "w", encoding="utf-8").write(s % (css, out["TIMBRE"], out["COMPO"]))
+    open(os.path.join(liste.ROOT, "docs/index.html"), "w", encoding="utf-8").write(s % (css, out))
 
 
 def main():
@@ -57,16 +56,17 @@ def main():
     def one(job):
         i, a = job
         r = next(x for x in a["list"] if x[0] == fiches.F[a["key"]]["son"])
-        s = SEC[a["type"]]
-        p = r[3] if len(r) > 3 else (0, 0, 0)
-        raw = subprocess.run([exe, str(r[2]), str(a.get("kind", 0)), *map(str, p), str(s)], check=True, stdout=subprocess.PIPE).stdout
+        raw = subprocess.run([exe, str(r[2]), str(SEC)], check=True, stdout=subprocess.PIPE).stdout
         f = os.path.join(out, nom(i, a))
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "-",
-                        "-af", "afade=t=out:st=%s:d=1.2,loudnorm=I=-16:TP=-1.5" % (s - 1.2), "-ar", "44100", "-b:a", "128k",
+                        "-af", "afade=t=out:st=%s:d=1.2,loudnorm=I=-16:TP=-1.5" % (SEC - 1.2), "-ar", "44100", "-b:a", "128k",
                         "-metadata", "title=%s" % a["name"], f], input=raw, check=True)
         return f
     with ThreadPoolExecutor(6) as ex:
-        fs = list(ex.map(one, enumerate(liste.T + liste.K)))
+        fs = list(ex.map(one, enumerate(liste.T)))
+    for f in set(os.listdir(out)) - set(map(os.path.basename, fs)):     # un algo renommé, déplacé ou retiré
+        if re.fullmatch(r"\d\d-\w+\.mp3", f):
+            print("à retirer à la main, plus aucun algo ne l'utilise : docs/sons/" + f)
     page()
     print("%d extraits, %d Ko" % (len(fs), sum(map(os.path.getsize, fs)) // 1024))
 

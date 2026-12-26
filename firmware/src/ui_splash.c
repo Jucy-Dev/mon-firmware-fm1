@@ -1,20 +1,23 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Julien Salies */
-/* L'écran de démarrage « Faille » : neuf lignes plates se déchirent, puis TOXIC se recale par tranches, avec
+/* L'écran de démarrage « Faille » : une ligne s'ouvre en 21 traits qui montent jusqu'en haut et se déchirent, puis TOXIC se recale par tranches, avec
  * « by Psychollapse » dessous. Il remplace celui de Felucca, dont le nom, la version et les crédits restent dans MENU > ABOUT.
  *
  * Temps      splash_frame(ms) ne dépend que de l'heure : une image en retard n'allonge pas l'animation. splash_run (main.c) dure SPL_MS au plus.
- * Dessin     une bande de 240 x 124 (tout le canevas, CV_MAX) recalculée puis envoyée : ~40 ms à 12 MHz, donc ~25 images par
- *            seconde. Rien d'autre ne bouge que la barre du bas (2 lignes).
+ * Dessin     240 x 168, plus que le canevas (CV_MAX : 240 x 124) : deux bandes de 84 lignes, calculées pour la même heure et envoyées l'une
+ *            après l'autre, ~54 ms à 12 MHz, donc ~18 images par seconde. cv_oy place chaque bande : tout est écrit en lignes de l'écran.
  * Couleurs   les violets de la charte en dégradé, du plus sombre au rose ; il glisse le long des lignes, même quand elles sont posées.
  * Calcul     entiers 32 bits, aucun hasard conservé : spl_hash donne toujours la même image pour la même heure. Formes maison. */
 #define SPL_MS 3600                                     /* durée totale : 1,6 s de mouvement, puis 2 s pour lire les textes */
-#define SPL_Y0 44                                       /* haut de la bande sur l'écran */
-#define SPL_H 124
-#define SPL_CY 84                                       /* la ligne du milieu, dans la bande */
+#define SPL_Y0 0                                        /* la zone animée sur l'écran */
+#define SPL_H 168
+#define SPL_BAND 84                                     /* une bande : la moitié de la zone */
+#define SPL_CY 128                                      /* la ligne de départ, d'où sortent toutes les autres */
+#define SPL_NL 21                                       /* les traits, tous les 8 px : 16 au-dessus de SPL_CY (y = 0), 4 au-dessous (y = 160) */
+#define SPL_UP 16
 #define SPL_NAME_X 48                                   /* 5 lettres de 25 px, 5 px entre elles */
-#define SPL_NAME_Y 60
-#define SPL_BY_Y 98
+#define SPL_NAME_Y 104
+#define SPL_BY_Y 142
 #define SPL_BY_W 55                                     /* largeur en pixels de police */
 /* couleurs de la charte (RGB565) : l'écran de démarrage ne suit pas la palette du menu */
 #define SPL_BG 0x0801u
@@ -46,18 +49,17 @@ static int32_t spl_fade(int32_t ms, int32_t t0, int32_t len)
     return 256 - clamp((ms - t0) * 256 / len, 0, 256);
 }
 
-static void splash_frame(int32_t ms)
+/* les traits, puis le nom et la signature par-dessus ; ce qui sort de la bande en cours est coupé par cv_rect */
+static void splash_draw(int32_t ms)
 {
     uint32_t f, l, r, b;
-    int32_t e, open, x, q, bar;
-    ms = clamp(ms, 0, SPL_MS);
+    int32_t e, open, x, q;
     f = (uint32_t)ms / 70u;                             /* le hasard change 14 fois par seconde */
     e = ms < 1500 ? sine_i((uint32_t)ms * 1431655u) : 0;       /* force de la déchirure : un demi-sinus de 1,5 s, Q15 */
     e = e < 0 ? 0 : e;
     open = ms > 1000 ? 256 : ms * 256 / 1000;           /* les lignes s'écartent */
-    cv_begin(240, SPL_H, SPL_BG);
-    for (l = 0; l < 9u; l++) {
-        int32_t base = SPL_CY + (((int32_t)l - 4) * 8 * open) / 256, was = base;
+    for (l = 0; l < SPL_NL; l++) {
+        int32_t base = SPL_CY + (((int32_t)l - SPL_UP) * 8 * open) / 256, was = base;
         for (x = 0; x < 240; x += 2) {
             int32_t w = 256 - (x - 120) * (x - 120) / 57, y, top;    /* une bosse : 0 aux bords, 256 au centre */
             w = w < 0 ? 0 : w * w >> 8;
@@ -89,7 +91,20 @@ static void splash_frame(int32_t ms)
                     cv_rect(120 - SPL_BY_W + (int32_t)b * 2 + dx, SPL_BY_Y + (int32_t)r * 2, 2, 2, SPL_TEXT2);
         }
     }
-    cv_blit(0, SPL_Y0);
+}
+
+static void splash_frame(int32_t ms)
+{
+    int32_t y, bar;
+    uint32_t b;
+    ms = clamp(ms, 0, SPL_MS);
+    for (y = SPL_Y0; y < SPL_Y0 + SPL_H; y += SPL_BAND) {
+        cv_begin(240, SPL_BAND, SPL_BG);
+        cv_oy = -y;
+        splash_draw(ms);
+        cv_oy = 0;
+        cv_blit(0, (uint32_t)y);
+    }
     bar = 120 * ms / SPL_MS;
     for (b = 0; b * 24u < (uint32_t)bar; b++)           /* en dégradé, du violet secondaire au rose */
         lcd_fill(60u + b * 24u, 222, (uint32_t)bar - b * 24u < 24u ? (uint32_t)bar - b * 24u : 24u, 2, SPL_INK[2u + b]);

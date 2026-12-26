@@ -23,24 +23,19 @@ côté d'une boîte à rythmes : bruits aigus et stridents, métal, nappes insta
 
 L'idée tient en un geste : on tourne le potard **ALGORITHM**, et le FM-1 devient une autre machine. L'écran montre comment elle fabrique son son.
 
-<img src="docs/interface/img/accueils.png" width="1000" alt="Huit écrans d'accueil : ACID, FM, LOGIC, TERRAIN, KARPLUS, LENIA, NUEE et CELLULES, chacun avec son animation et son explication">
+<img src="docs/interface/img/accueils.png" width="1000" alt="Huit écrans d'accueil : ACID, FM, LOGIC, TERRAIN, KARPLUS, LORENZ, SPIRALE et POKEY, chacun avec son animation et son explication">
 
 ## 2. Ce qu'il y a dedans
 
-Un **algo** est une façon de fabriquer du son ou des notes. Il y en a 34, de deux sortes :
+Un **algo** est une façon de fabriquer du son. Il y en a **34**, qu'on joue au clavier, avec l'arpégiateur ou avec la boucle.
 
-| | | |
-|---|---|---|
-| **27 timbres** | fabriquent le son | on les joue au clavier, avec l'arpégiateur ou avec la boucle |
-| **7 compositions** | choisissent les notes | elles jouent toutes seules, avec le timbre en cours |
-
-Avec eux : **287 presets**, un séquenceur de 64 pas qui suit une horloge interne, USB ou MIDI TRS, un arpégiateur, un LFO et des effets.
+Avec eux : **315 presets**, un séquenceur de 64 pas qui suit une horloge interne, USB ou MIDI TRS, un arpégiateur, un LFO et des effets.
 
 ### Le trajet du son
 
-Tous les timbres traversent la même chaîne, dans cet ordre. Un étage à zéro laisse passer le son intact.
+Tous les algos traversent la même chaîne, dans cet ordre. Un étage à zéro laisse passer le son intact.
 
-<p><img src="docs/img/chaine-du-son.svg" width="800" alt="Clavier ou composition, puis ALGO, MIX, FILTRE, DRIVE, RING, ROUGH, VOLUME, EFFETS, et la sortie"></p>
+<p><img src="docs/img/chaine-du-son.svg" width="800" alt="Clavier ou boucle, puis ALGO, MIX, FILTRE, DRIVE, RING, ROUGH, VOLUME, EFFETS, et la sortie"></p>
 
 Quelques algos y ajoutent leur propre circuit : [ils sont dessinés ici](docs/moteur.md#3-les-algos-au-circuit-particulier).
 
@@ -50,24 +45,15 @@ Quelques algos y ajoutent leur propre circuit : [ils sont dessinés ici](docs/mo
 
 Un extrait par algo, avec son explication, son année et son auteur. Chaque nom ci-dessous ouvre directement le bon extrait.
 
-**Les timbres**
-
 | Famille | Ce qu'on entend | Écouter |
 |---|---|---|
 | **Classiques** | l'acid qui couine, les cloches FM, le vent, la vapeur | [ACID](https://jucy-dev.github.io/mon-firmware-fm1/#acid) · [FM](https://jucy-dev.github.io/mon-firmware-fm1/#fm) · [BITMASK](https://jucy-dev.github.io/mon-firmware-fm1/#bitmask) · [NOISE](https://jucy-dev.github.io/mon-firmware-fm1/#noise) |
-| **Numériques** | du métal sale, des bips de vieille console, des calculs qui déraillent | [LOGIC](https://jucy-dev.github.io/mon-firmware-fm1/#logic) · [WALSH](https://jucy-dev.github.io/mon-firmware-fm1/#walsh) · [BYTEBEAT](https://jucy-dev.github.io/mon-firmware-fm1/#bytebeat) · [FBAM](https://jucy-dev.github.io/mon-firmware-fm1/#fbam) · [FEEDFM](https://jucy-dev.github.io/mon-firmware-fm1/#feedfm) |
-| **Brillants** | des sons clairs et tranchants, des balayages résonants | [MODFM](https://jucy-dev.github.io/mon-firmware-fm1/#modfm) · [DSF](https://jucy-dev.github.io/mon-firmware-fm1/#dsf) · [VPS](https://jucy-dev.github.io/mon-firmware-fm1/#vps) · [FOLD](https://jucy-dev.github.io/mon-firmware-fm1/#fold) · [TERRAIN](https://jucy-dev.github.io/mon-firmware-fm1/#terrain) · [ADDITIF](https://jucy-dev.github.io/mon-firmware-fm1/#additif) |
-| **Voix** | un robot nasal, une voix cachée dans du vent ou du feu | [VOSIM](https://jucy-dev.github.io/mon-firmware-fm1/#vosim) · [CROISEE](https://jucy-dev.github.io/mon-firmware-fm1/#croisee) |
+| **Numériques** | du métal sale, des bips de vieille console, des calculs qui déraillent, le bruit des Atari | [LOGIC](https://jucy-dev.github.io/mon-firmware-fm1/#logic) · [WALSH](https://jucy-dev.github.io/mon-firmware-fm1/#walsh) · [BYTEBEAT](https://jucy-dev.github.io/mon-firmware-fm1/#bytebeat) · [FBAM](https://jucy-dev.github.io/mon-firmware-fm1/#fbam) · [FEEDFM](https://jucy-dev.github.io/mon-firmware-fm1/#feedfm) · [POKEY](https://jucy-dev.github.io/mon-firmware-fm1/#pokey) |
+| **Brillants** | des sons clairs et tranchants, des balayages résonants, un lead qui déchire | [MODFM](https://jucy-dev.github.io/mon-firmware-fm1/#modfm) · [DSF](https://jucy-dev.github.io/mon-firmware-fm1/#dsf) · [VPS](https://jucy-dev.github.io/mon-firmware-fm1/#vps) · [FOLD](https://jucy-dev.github.io/mon-firmware-fm1/#fold) · [TERRAIN](https://jucy-dev.github.io/mon-firmware-fm1/#terrain) · [ADDITIF](https://jucy-dev.github.io/mon-firmware-fm1/#additif) · [SYNC](https://jucy-dev.github.io/mon-firmware-fm1/#sync) |
+| **Voix** | un robot nasal, une voix cachée dans du vent ou du feu, un oiseau | [VOSIM](https://jucy-dev.github.io/mon-firmware-fm1/#vosim) · [CROISEE](https://jucy-dev.github.io/mon-firmware-fm1/#croisee) · [SYRINX](https://jucy-dev.github.io/mon-firmware-fm1/#syrinx) |
 | **Chaotiques** | des ondes qui se redessinent, qui se bousculent, des grains | [GENDYN](https://jucy-dev.github.io/mon-firmware-fm1/#gendyn) · [RUNGLER](https://jucy-dev.github.io/mon-firmware-fm1/#rungler) · [PULSAR](https://jucy-dev.github.io/mon-firmware-fm1/#pulsar) |
-| **Métal** | barres, bols, cordes, peaux et maracas | [BANDES](https://jucy-dev.github.io/mon-firmware-fm1/#bandes) · [KARPLUS](https://jucy-dev.github.io/mon-firmware-fm1/#karplus) · [MESH](https://jucy-dev.github.io/mon-firmware-fm1/#mesh) · [PHISEM](https://jucy-dev.github.io/mon-firmware-fm1/#phisem) |
-| **Nappes** | des drones lents, qui bougent tout seuls | [SUBHARM](https://jucy-dev.github.io/mon-firmware-fm1/#subharm) · [LORENZ](https://jucy-dev.github.io/mon-firmware-fm1/#lorenz) · [LENIA](https://jucy-dev.github.io/mon-firmware-fm1/#lenia) |
-
-**Les compositions**
-
-| Famille | Ce qu'on entend | Écouter |
-|---|---|---|
-| **Mélodies** | un riff qui se réinvente, une phrase qui pousse, une nuée qui vole de gauche à droite | [MARKOV](https://jucy-dev.github.io/mon-firmware-fm1/#markov) · [PLANTES](https://jucy-dev.github.io/mon-firmware-fm1/#plantes) · [MARCHE](https://jucy-dev.github.io/mon-firmware-fm1/#marche) · [NUEE](https://jucy-dev.github.io/mon-firmware-fm1/#nuee) |
-| **Rythmes** | des boucles qui se réécrivent, des cercles décalés, un groove cassé | [CELLULES](https://jucy-dev.github.io/mon-firmware-fm1/#cellules) · [EUCLIDE](https://jucy-dev.github.io/mon-firmware-fm1/#euclide) · [MORSE](https://jucy-dev.github.io/mon-firmware-fm1/#morse) |
+| **Métal** | barres, bols, cordes, peaux, maracas, ressort, cymbale et larsen | [BANDES](https://jucy-dev.github.io/mon-firmware-fm1/#bandes) · [KARPLUS](https://jucy-dev.github.io/mon-firmware-fm1/#karplus) · [MESH](https://jucy-dev.github.io/mon-firmware-fm1/#mesh) · [PHISEM](https://jucy-dev.github.io/mon-firmware-fm1/#phisem) · [LARSEN](https://jucy-dev.github.io/mon-firmware-fm1/#larsen) · [RESSORT](https://jucy-dev.github.io/mon-firmware-fm1/#ressort) · [HEXA](https://jucy-dev.github.io/mon-firmware-fm1/#hexa) |
+| **Nappes** | des drones lents, qui bougent tout seuls, une montée sans fin | [SUBHARM](https://jucy-dev.github.io/mon-firmware-fm1/#subharm) · [LORENZ](https://jucy-dev.github.io/mon-firmware-fm1/#lorenz) · [LENIA](https://jucy-dev.github.io/mon-firmware-fm1/#lenia) · [SPIRALE](https://jucy-dev.github.io/mon-firmware-fm1/#spirale) |
 
 ## 4. Les écrans
 
@@ -83,8 +69,8 @@ Tout part de l'**accueil**, et **HOME** y ramène toujours. Chaque autre bouton 
 **Bouton HOME**
 
 - **ALGORITHM** change d'algo, **PRESETS** change de preset.
-- Au milieu, une animation dessinée à partir du son ou des calculs de l'algo, puis son explication.
-- En bas, le preset en cours et le suivant.
+- Au milieu, une animation propre à l'algo, qui bouge avec les notes, puis son explication.
+- En bas, le preset en cours et, en petit, le suivant.
 
 </td>
 </tr>
@@ -116,7 +102,6 @@ Quatre réglages par page, un par potard : **KNOB 1 à 4**.
 <table>
 <tr>
 <td align="center" valign="top" width="25%"><img src="docs/interface/img/14-arp.png" width="190" alt="Écran ARP"><br><b>ARP</b><br>bouton <b>ARP</b><br><sub>l'arpégiateur</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/interface/img/15-compo.png" width="190" alt="Écran COMPO"><br><b>COMPO</b><br>bouton <b>ARP</b>, 2e appui<br><sub>la composition qui joue</sub></td>
 <td align="center" valign="top" width="25%"><img src="docs/interface/img/16-step.png" width="190" alt="Écran STEP"><br><b>STEP</b><br>bouton <b>SEQ</b><br><sub>les notes de la boucle</sub></td>
 <td align="center" valign="top" width="25%"><img src="docs/interface/img/18-seq.png" width="190" alt="Écran SEQ"><br><b>SEQ</b><br>bouton <b>SEQ</b>, 2e appui<br><sub>tempo, longueur, horloge</sub></td>
 </tr>

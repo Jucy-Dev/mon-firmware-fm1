@@ -3,7 +3,7 @@
 /* L'interface TOXIC (firmware/src/tox_ui.c) dans la machine simulée de web/emu/felucca_web.c : le vrai firmware, les vrais boutons, le vrai écran.
  *   toxui_test ui [DOSSIER]          les pages, les boutons, REC, l'extinction ; avec un dossier, y écrit les écrans (.ppm)
  *   toxui_test algos K N [DOSSIER]   un algo sur N à partir du K-ième, avec tous ses presets (N morceaux : à lancer en parallèle)
- *   toxui_test liste                 les 448 presets, à comparer à ceux de la maquette (proto/maquette/liste.py)
+ *   toxui_test liste                 les 527 presets, à comparer à ceux de la maquette (proto/maquette/liste.py)
  * À compiler avec -fsanitize=undefined,bounds (tests/run_tests.sh ; AddressSanitizer se bloque au lancement sur macOS 26). */
 #include "../web/emu/felucca_web.c"
 #include <stdio.h>
@@ -74,24 +74,25 @@ static void test_algos(uint32_t from, uint32_t step)
     char t[64];
     for (i = from; i < TOX_N; i += step) {
         uint32_t c;
-        while (S.sel != i)
+        while (S.ti != i)
             turn(EN_ALGO, 1);
         OK(S.pop == POP_ALGO || i == 4, "pop-up de l'algo");
         if (i == 5)
             shot("03-popup-algo");
         run(2400);
         OK(S.pop == POP_NONE, "le pop-up s'en va");
-        OK(peak > .01, "%s : silence (%f)", TOX_ALGOS[S.sel].name, peak);
-        OK(!tox_isc() || tox.cmp == S.sel - TOX_NT + 1u, "%s : composition %d", TOX_ALGOS[S.sel].name, tox.cmp);
-        snprintf(t, sizeof t, "algo-%02u", S.sel + 1);
+        if (peak < .01)                                 /* une nappe : jusqu'a 3,4 s entre deux notes */
+            run(3500);
+        OK(peak > .01, "%s : silence (%f)", TOX_ALGOS[S.ti].name, peak);
+        snprintf(t, sizeof t, "algo-%02u", S.ti + 1);
         shot(t);
-        c = (uint32_t)tox_ncur();
+        c = (uint32_t)tox_count(S.ti);
         for (k = 0; k < c; k++, n++) {
             turn(EN_PRESET, 1);
             run(1000);
             if (peak < .003)                            /* une boucle clairsemée : attendre la suite */
                 run(3500);
-            OK(peak > .003, "%s, %s : silence (%f)", TOX_ALGOS[S.sel].name, tox_pname(tox_cur()), peak);
+            OK(peak > .003, "%s, %s : silence (%f)", TOX_ALGOS[S.ti].name, tox_pname(S.tp), peak);
         }
     }
     printf("  %u presets\n", n);
@@ -100,7 +101,7 @@ static void test_algos(uint32_t from, uint32_t step)
 static void test_liste(void)
 {
     tox_pr_t r;
-    for (i = 0; i < TOX_NT; i++)
+    for (i = 0; i < TOX_N; i++)
         for (k = 0; k < (uint32_t)tox_count(i); k++) {
             tox_find(i, (int32_t)k, &r);
             printf("%d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", r.alg, r.nat, r.wave, r.pidx, r.p[0], r.p[1], r.p[2], r.env, r.sw, r.sw < 0 ? 0 : r.to,
@@ -114,7 +115,7 @@ static void test_ui(void)
     {
         static const struct { uint8_t b, pg; const char *n; } P[] = {{B_SCL, PG_ALGO, "05-algo"}, {B_SCL, PG_MOD, "06-mod"}, {B_EDIT, PG_MIX, "07-mix"},
             {B_EDIT, PG_FILT, "08-filt"}, {B_ENV, PG_ENV, "09-env"}, {B_LFO, PG_LFO, "10-lfo"}, {B_FX, PG_FX, "11-fx"}, {B_FX, PG_SLICE, "12-slice"},
-            {B_GLO, PG_PRST, "13-prst"}, {B_ARP, PG_ARP, "14-arp"}, {B_ARP, PG_COMPO, "15-compo"}, {B_SEQ, PG_STEP, "16-step"}, {B_SEQ, PG_SEQ, "18-seq"}};
+            {B_GLO, PG_PRST, "13-prst"}, {B_ARP, PG_ARP, "14-arp"}, {B_SEQ, PG_STEP, "15-step"}, {B_SEQ, PG_SEQ, "17-seq"}};
         for (i = 0; i < NELEM(P); i++) {
             tap(P[i].b);
             OK(S.page == P[i].pg, "%s : page %u", P[i].n, S.page);
@@ -132,22 +133,29 @@ static void test_ui(void)
                 tox_set(id, TX[id].lo);
                 b = tox_get(id);
                 run(60);
-                OK(id == X_COMPO || (a >= TX[id].hi - 1 && b <= TX[id].lo + 1), "%s %s : %d .. %d", P[i].n, tox_label(id), b, a);
+                OK(a >= TX[id].hi - 1 && b <= TX[id].lo + 1, "%s %s : %d .. %d", P[i].n, tox_label(id), b, a);
                 OK(id != X_LEN || TT->p[P_SLEN] == 8, "LEN");
                 tox_set(id, was);
                 a = tox_get(id);
-                OK(id == X_COMPO || a == was || tox_abc(0) == -2, "%s %s : rendu %d, attendu %d", P[i].n, tox_label(id), a, was);
+                OK(a == was || tox_abc(0) == -2, "%s %s : rendu %d, attendu %d", P[i].n, tox_label(id), a, was);
             }
         }
     }
     tox_load();
 
-    /* NUEE place ses notes a gauche et a droite */
+    /* ARP n'a plus qu'une page ; les pistes 2 a 4 se taisent ; STOP ne laisse aucune note */
+    tap(B_ARP);
+    tap(B_ARP);
+    OK(S.page == PG_ARP, "ARP, 2e appui : page %u", S.page);
+    turn(EN_SELECT, 5);
+    OK(S.page == PG_ARP, "SELECT reste sur ARP : page %u", S.page);
+    for (i = 1; i < NTRK; i++)
+        OK(trk[i].p[P_MUTE], "piste %u muette", i + 1);
     tap(B_HOME);
-    while (S.sel != TOX_NT + 4)
-        turn(EN_ALGO, 1);
-    run(6000);
-    OK(energy_l > 0 && energy_r > 0 && fabs(energy_l - energy_r) / (energy_l + energy_r) > .001, "NUEE : %f %f", energy_l, energy_r);
+    if (!song.playing)                                  /* (changer CLOCK, plus haut, a arrete la lecture) */
+        tap(B_PLAY);
+    run(1500);
+    OK(song.playing && peak > .02, "PLAY");
     tap(B_PLAY);
     run(3000);
     OK(!song.playing, "STOP");
@@ -156,18 +164,11 @@ static void test_ui(void)
     for (i = 0, k = 0; i < NVOICE; i++)
         k += TT->v[i].gate;
     OK(!k, "aucune note tenue apres STOP");
-    tap(B_ARP);
-    tap(B_ARP);
-    OK(S.page == PG_COMPO, "COMPO");
-    turn(EN_K1, -7);
-    OK(!tox.cmp && !tox_isc(), "COMPO OFF : retour au timbre");
-    OK(song.playing, "choisir une composition lance la lecture");
-    tap(B_PLAY);
 
     /* REC a l'arret : les notes vont dans les pas */
     web_buttons(1u << B_REC | 1u << B_PLAY);
     run(500);
-    shot("19-popup-clear");
+    shot("18-popup-clear");
     OK(!S.edited, "CLEAR attend 1 s");
     run(700);
     web_buttons(0);
@@ -198,14 +199,14 @@ static void test_ui(void)
     OK(tox_get(X_SLONG) == 4, "LONG %d", tox_get(X_SLONG));
     tox_set(X_SFLAG, 3);
     run(100);
-    shot("16-step-notes");
+    shot("15-step-notes");
 
     /* REC seul : tenu 2 s il efface ; lache avant, ou une touche jouee pendant, il n'efface rien */
     k = song.rec;
     web_buttons(1u << B_REC);
     run(1500);
     OK(S.pop == POP_CLEAR && tox_note_at(0), "REC tenu 1,5 s : le pop-up, rien d'efface");
-    shot("19-popup-clear-rec");
+    shot("18-popup-clear-rec");
     web_buttons(0);
     run(100);
     OK(tox_note_at(0) && S.pop == POP_NONE && song.rec == k, "REC lache avant 2 s : rien");
@@ -240,7 +241,7 @@ static void test_ui(void)
     run(50);
     web_enc(EN_ALGO, 5);
     run(100);
-    shot("20-popup-transpose");
+    shot("19-popup-transpose");
     web_buttons(0);
     run(50);
     OK(TT->p[P_TRANS] == 5 && song.octave == 0, "OCT tenu : TRANSPOSE %d, octave %d", TT->p[P_TRANS], song.octave);
@@ -260,7 +261,7 @@ static void test_ui(void)
         if (tox_note_at(i))
             k = TT->step[i].note[0];
     OK(k == 60, "la boucle retient do (%u)", k);
-    shot("17-step-rec");
+    shot("16-step-rec");
     tap(B_REC);
     tap(B_PLAY);
 
@@ -293,21 +294,21 @@ static void test_ui(void)
     for (n = 0; n < 2; n++) {
         uint32_t nat = n ? 4 : 2, top = n ? 31 : 15;
         tap(B_HOME);
-        while (tox_isc() || TOX_ALGOS[S.sel].nat != nat)
+        while (TOX_ALGOS[S.ti].nat != nat)
             turn(EN_ALGO, 1);
         tap(B_SCL);
         OK(S.page == PG_ALGO, "page ALGO");
         turn(EN_K1, -40);
-        OK(tox_pa.ratio == 0, "%s : bas, %d", TOX_ALGOS[S.sel].name, tox_pa.ratio);
+        OK(tox_pa.ratio == 0, "%s : bas, %d", TOX_ALGOS[S.ti].name, tox_pa.ratio);
         for (i = 1; i <= top; i++) {
             turn(EN_K1, 1);
             run(60);
-            OK(tox_pa.ratio == i && sfx_patch_ui[0].ratio == i, "%s : cran %u, valeur %d", TOX_ALGOS[S.sel].name, i, tox_pa.ratio);
+            OK(tox_pa.ratio == i && sfx_patch_ui[0].ratio == i, "%s : cran %u, valeur %d", TOX_ALGOS[S.ti].name, i, tox_pa.ratio);
         }
         turn(EN_K1, 3);
-        OK(tox_pa.ratio == top, "%s : haut, %d", TOX_ALGOS[S.sel].name, tox_pa.ratio);
+        OK(tox_pa.ratio == top, "%s : haut, %d", TOX_ALGOS[S.ti].name, tox_pa.ratio);
         turn(EN_K1, -1);
-        OK(tox_pa.ratio == top - 1, "%s : un cran en arriere, %d", TOX_ALGOS[S.sel].name, tox_pa.ratio);
+        OK(tox_pa.ratio == top - 1, "%s : un cran en arriere, %d", TOX_ALGOS[S.ti].name, tox_pa.ratio);
         shot(n ? "24-bitmask" : "24-fm");
     }
     n = 0;
@@ -361,37 +362,42 @@ static void test_ui(void)
     S.foc = 4;
     turn(EN_ALGO, 1);                                   /* (USB : doit revenir apres l'extinction) */
 
-    /* eteindre, rallumer : l'algo, le preset, la composition et la boucle reviennent */
+    /* eteindre, rallumer : l'algo (le dernier de la liste), le preset et la boucle reviennent */
     tap(B_HOME);
-    while (S.sel != 12)
+    while (S.ti != 33)
         turn(EN_ALGO, 1);
     turn(EN_PRESET, 2);
-    tap(B_ARP);
-    while (S.page != PG_COMPO)
-        tap(B_ARP);
-    turn(EN_K1, 3);
-    tox_set(X_CB, 99);
     if (song.playing)
         tap(B_PLAY);
     run(15000);
     {
-        uint32_t ti = S.ti, tp = (uint32_t)S.tp, c = tox.cmp;
+        uint32_t ti = S.ti, tp = (uint32_t)S.tp;
         sfx_patch_t pa = tox_pa;
+        static step_t loop[NSTEP];
+        memcpy(loop, TT->step, sizeof loop);
         tox_adopt();                                    /* depuis les pistes */
-        OK(S.ti == ti && (uint32_t)S.tp == tp && tox.cmp == c && cmp_p[1] == 99 && S.edited, "reprise : %d/%u %d/%u %d/%u", S.ti, ti, S.tp, tp, tox.cmp, c);
+        OK(S.ti == ti && (uint32_t)S.tp == tp && S.edited, "reprise : %d/%u %d/%u", S.ti, ti, S.tp, tp);
         OK(!memcmp(&pa, &tox_pa, sizeof pa), "le meme son");
         OK(web_flash_writes > 0, "l'autosave a ecrit");
         memset(trk, 0, sizeof trk);                     /* la RAM perdue : autosave_boot relit la flash */
         S.ti = 0;
-        tox.cmp = 0;
-        cmp_p[1] = 0;
         felucca_init();
         autosave_boot(1);
         tox_boot();
-        OK(S.ti == ti && (uint32_t)S.tp == tp && tox.cmp == c && cmp_p[1] == 99, "rallumage : %d/%u %d/%u %d/%u", S.ti, ti, S.tp, tp, tox.cmp, c);
+        OK(S.ti == ti && (uint32_t)S.tp == tp && !memcmp(loop, TT->step, sizeof loop), "rallumage : %d/%u %d/%u, la boucle", S.ti, ti, S.tp, tp);
         OK(song.g[G_CLOCK] == 1, "rallumage : horloge %d", song.g[G_CLOCK]);
         run(500);
         shot("23-rallumage");
+        /* une session de la 1.0 : une composition (1 a 7) dans le preset de la piste 3, les pistes 2 et 4 audibles */
+        trk[2].preset = 5;
+        trk[2].p[P_E0] = 40;
+        trk[1].preset = 12;
+        trk[0].preset = 2;
+        trk[1].p[P_MUTE] = trk[3].p[P_MUTE] = 0;
+        S.edited = 0;
+        tox_adopt();
+        OK(S.ti == 12 && S.tp == 2 && S.edited && !memcmp(loop, TT->step, sizeof loop), "session 1.0 : %d %d, la boucle", S.ti, S.tp);
+        OK(trk[1].p[P_MUTE] && trk[2].p[P_MUTE] && trk[3].p[P_MUTE], "session 1.0 : seule la piste 1 joue");
     }
 }
 

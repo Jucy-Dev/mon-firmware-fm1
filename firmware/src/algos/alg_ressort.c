@@ -20,14 +20,20 @@
 #define ALG_RM 24
 #define ALG_RN 320u                                    /* 138 Hz au plus grave ; une octave plus haut en dessous */
 typedef struct { uint32_t t, w; int32_t lp, dc, s[ALG_RM][4]; int16_t d[ALG_RN]; } alg_ressort_t;
+/* DISPERS. et ETIRE -> le coefficient des passe-tout (Q11) et leur pas k ; rend la période de la note, Q8 (l'accueil s'en sert aussi) */
+static int32_t alg_ressort_a(const alg_in_t *in, int32_t *coef, int32_t *k)
+{
+    int32_t a = alg_lv(in->p[0]), len = (int32_t)(0xFFFFFFFFu / ((in->inc >> 8) | 1u));
+    *k = 1 + (in->p[2] >> 13);
+    a = ((a * a) >> 12) * (len >> 12) >> 6;              /* retard voulu dans le grave : 0 .. 4 périodes, en échantillons */
+    *coef = clamp((a - ALG_RM * *k) * 2048 / (a + ALG_RM * *k), 0, 1920);
+    return len;
+}
 static void alg_ressort(void *st, const alg_in_t *in, int32_t *o, uint32_t n)
 {
     alg_ressort_t *s = st;
-    int32_t a = alg_lv(in->p[0]), b = 4096 - alg_lv(in->p[1]), g = 32700 - ((b * b) >> 10), len;
-    uint32_t i, k = 1u + (uint32_t)(in->p[2] >> 13), at = s->t & 3u;
-    len = (int32_t)(0xFFFFFFFFu / ((in->inc >> 8) | 1u));                                   /* une période, Q8 */
-    a = ((a * a) >> 12) * (len >> 12) >> 6;              /* retard voulu dans le grave : 0 .. 4 périodes, en échantillons */
-    a = clamp((a - ALG_RM * (int32_t)k) * 2048 / (a + ALG_RM * (int32_t)k), 0, 1920);       /* -> le coefficient, Q11 */
+    int32_t a, ki, b = 4096 - alg_lv(in->p[1]), g = 32700 - ((b * b) >> 10), len = alg_ressort_a(in, &a, &ki);
+    uint32_t i, k = (uint32_t)ki, at = s->t & 3u;
     while (len > (int32_t)(ALG_RN - 2u) << 8)
         len /= 2;
     len = clamp(len - ALG_RM * (int32_t)k * ((2048 + a) * 256 / (2048 - a)), 512, (int32_t)(ALG_RN - 2u) << 8);

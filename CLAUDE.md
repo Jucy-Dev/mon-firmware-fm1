@@ -22,10 +22,10 @@ Un FM-1 qui gère **l'ambiance de mes lives**, à côté de ma boîte à rythmes
 gauche et à droite, des FX, des sons métalliques.
 
 Direction retenue (2026-12-23) : **plusieurs algos, choisis avec le potard ALGORITHM**, qui défilent comme des presets.
-- **34 algos** (`docs/algos.md`) : 27 de **timbre** (ils fabriquent un son) et 7 de **composition** (ils choisissent les notes, et jouent
-  avec le timbre en cours). Ordre logique : timbres d'abord, compositions ensuite ;
-- **un fichier par algo**, dans `firmware/src/algos/` : `alg_*.c` et `cmp_*.c`. En tête de chacun : l'idée, le calcul, l'auteur, **3 sources
-  au plus**, les potards, le coût. Registres : `algos.c` et `compos.c` (**ajout en fin seulement**) ;
+- **34 algos** (`docs/algos.md`), tous de **timbre** (ils fabriquent un son). Les 7 **compositions** de la 1.0 sont retirées (2026-12-26) ;
+- **un fichier par algo**, dans `firmware/src/algos/` : `alg_*.c`. En tête de chacun : l'idée, le calcul, l'auteur, **3 sources
+  au plus**, les potards, le coût. Registre : `algos.c`, et `T` dans `proto/maquette/liste.py` (**ajout en fin seulement**, pour les deux :
+  l'autosave range la place de l'algo) ;
 - **une chaîne commune** à tous les timbres, le moteur TOXIC (`firmware/src/eng_sfx.c`, noms internes `sfx_`) : ALGO → MIX → FILTRE → DRIVE →
   RING → ROUGH. Spécification complète : `prive/docs/moteur-complet.md` ;
 - **des presets par algo**, plus 8 **presets communs** à tous quand c'est possible. Les 193 presets TOXIC validés sont rangés sous ACID, FM,
@@ -33,14 +33,16 @@ Direction retenue (2026-12-23) : **plusieurs algos, choisis avec le potard ALGOR
 - **une interface complète à moi**, qui remplace celle de Felucca : un accueil qui **explique l'algo** (animation propre à chacun, texte court,
   presets en tout petit en bas), des pages de réglages sans l'animation. Pages et boutons : `docs/interface/README.md` ; charte :
   `prive/charte-graphique.md` ;
-- **une seule piste joue** (la piste 1), avec le **séquenceur de Felucca** (une boucle de 8 à 64 pas), l'arpégiateur ou une composition.
+- **une seule piste joue** (la piste 1), avec le **séquenceur de Felucca** (une boucle de 8 à 64 pas) ou l'arpégiateur.
 
 La liste des algos et des presets peut évoluer : c'est moi qui décide.
 
-**Version 1.0 : validée sur le FM-1 le 2026-12-25** (34 algos, presets, compositions et interface TOXIC dans le firmware).
+**Version 1.0 : validée sur le FM-1 le 2026-12-25** (34 algos, presets et interface TOXIC dans le firmware).
+
+**Version 1.1 : en préparation** (7 nouveaux timbres à la place des compositions, horloge INT / USB / TRS), à essayer sur le FM-1 : `prive/docs/test-materiel.md` § 6.
 
 Reste à faire :
-1. Choix de l'horloge (interne, USB, TRS) sur la machine.
+1. Essai de la 1.1 sur la machine, puis publication.
 2. Place des sons en flash, puis le bouton SAVE (à décider avec moi : règles FLASH).
 
 Publier une version : `./build.sh --release X.Y`, puis `python3 web/make_site.py build/toxic-X.Y.fwsc X.Y docs` (installeur et paquet sur GitHub Pages).
@@ -49,8 +51,7 @@ Points d'attention :
 - **Live** : surveiller le coût CPU de chaque algo (trop gourmand, il fait couper des voix).
 - **Sons très aigus** : le repliement (aliasing) au-delà de 22 050 Hz est à décider son par son
   (à éviter pour un son propre, parfois voulu pour un bruitage agressif).
-- **Gauche / droite** : chaque voix est mono ; le placement vient du PAN et du SPREAD de la piste, du **LFO sur le PAN**, ou d'une composition
-  (NUEE place chaque note).
+- **Gauche / droite** : chaque voix est mono ; le placement vient du PAN et du SPREAD de la piste, du **LFO sur le PAN**.
 - **Notes répétées vite** : elles viennent du SLICER de la piste (page SLICE), pas du preset.
 
 **Maquette jouable** sur le Mac (sans toolchain ni Docker) : `proto/maquette/faire.sh` compile le vrai moteur et les vrais algos en WebAssembly et

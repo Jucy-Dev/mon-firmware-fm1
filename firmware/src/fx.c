@@ -839,11 +839,6 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
     int32_t c = t->p[P_CHOR] * 258, dl = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
 #if FELUCCA_TOXUI
     lvl = tox_level(t, lvl);
-    if (tox_panned(t)) {                                /* somme constante : au centre 1 et 1, tout à gauche 2 et 0 (comme la maquette) */
-        glm = gld = 4096 - (pan > 0 ? pan * 64 : 0);
-        grm = 4096 + (pan < 0 ? pan * 64 : 0);
-        grd = -grm;
-    }
 #endif
     int32_t xmax = c > dl ? c : dl;
     xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);
@@ -903,10 +898,6 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
 #endif
     mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
     T_SPREAD(t) = t->p[P_SPRD] > 0 && (trk_vmode(t) == V_POLY || trk_vmode(t) == V_UNISON);   /* (SPREAD, mix_spread) */
-#if FELUCCA_TOXUI
-    if (tox_panned(t))
-        T_SPREAD(t) = 1;
-#endif
 #if FELUCCA_CPU2
     nr = track_render(t, b, n);
     part_cost[(uint32_t)(t - trk) % NTRK] = (uint16_t)(nr * ENG_VCOST[t->engine % NENGINES] + (nr || t->tail ? 60u : 0u));

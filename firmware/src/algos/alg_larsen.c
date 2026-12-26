@@ -21,10 +21,17 @@
 
 #define ALG_LRN 512u                                    /* 86 Hz au plus grave ; une octave plus haut en dessous */
 typedef struct { uint32_t w, lfo; int32_t seed, ic[2]; uint8_t full; int16_t d[ALG_LRN]; } alg_larsen_t;
+/* l'harmonique visée, Q12 : HARMON. (1 à 24) et le micro qui bouge (l'accueil la dessine aussi) */
+static int32_t alg_larsen_h(int32_t a, int32_t m, uint32_t lfo)
+{
+    int32_t h = 4096 + a * 23;
+    h += ((h >> 6) * ((sine_i(lfo) >> 9) * m >> 12)) >> 1;                                  /* +-50 % */
+    return h < 4096 ? 4096 : h;
+}
 static void alg_larsen(void *st, const alg_in_t *in, int32_t *o, uint32_t n)
 {
     alg_larsen_t *s = st;
-    int32_t h = 4096 + alg_lv(in->p[0]) * 23, g = alg_lv(in->p[1]), m = alg_lv(in->p[2]), per, k, sh;
+    int32_t h, g = alg_lv(in->p[1]), m = alg_lv(in->p[2]), per, k, sh;
     uint32_t i, fc;
     tsvf_t c;
     per = (int32_t)(0xFFFFFFFFu / ((in->inc >> 8) | 1u));                                   /* une période, Q8 */
@@ -37,8 +44,7 @@ static void alg_larsen(void *st, const alg_in_t *in, int32_t *o, uint32_t n)
         s->full = 1;
     }
     s->lfo += (uint32_t)(60000 + m * 100) * n;          /* le micro va et vient : 0,6 à 5 Hz */
-    h += ((h >> 6) * ((sine_i(s->lfo) >> 9) * m >> 12)) >> 1;                               /* +-50 % */
-    h = h < 4096 ? 4096 : h;
+    h = alg_larsen_h(alg_lv(in->p[0]), m, s->lfo);
     fc = (0xFFFFFFFFu / (uint32_t)per) << 8;            /* la note réellement jouée, puis x h */
     fc = (fc >> 12) > 0x40000000u / (uint32_t)h ? 0x40000000u : alg_mul12(fc, (uint32_t)h); /* 11 kHz au plus */
     k = clamp((4915 << 12) / h, 300, 4915);             /* largeur ~1,2 fois l'écart entre deux harmoniques */
