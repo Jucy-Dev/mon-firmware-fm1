@@ -134,7 +134,7 @@ accolades.
 |---|---|
 | **RATE** | d'un balancement très lent à un tremblement |
 | **DEPTH** | la force du mouvement |
-| **DEST** | PITCH = vibrato, FILT = wah-wah, PAN = le son passe de gauche à droite |
+| **DEST** | ce qui bouge. PITCH = vibrato, FILT = wah-wah, PAN = le son passe de gauche à droite, VOL. = tremblement. Aussi les 3 potards de l'algo, les enveloppes, MOD, ROUGH et les effets : [toute la liste](interface/README.md#lfo--le-mouvement-lent) |
 | **WAVE** | rond (SIN, TRI), en rampe (SAW), haché (SQR) ou au hasard (S&H) |
 
 ## FX : l'espace et la saleté
@@ -242,6 +242,7 @@ Les réglages que tu changes dans un son ne s'enregistrent pas : à l'allumage, 
 | Un laser | MOD : TYPE DROP, AMOUNT haut, SPEED rapide |
 | Une nappe qui respire | algo LORENZ ou LENIA ; ENV : ATTACK et REL. longs ; FX : REVERB haut |
 | Un son qui vole d'une oreille à l'autre | LFO : DEST PAN, DEPTH haut |
+| Une boucle où chaque note est différente | LFO : DEST DECAY ou un potard de l'algo, WAVE S&H |
 | Une montée avant le drop | algo SPIRALE, VITESSE à droite |
 | Une cymbale de boîte à rythmes | algo HEXA, preset CYMBALE |
 | Une note qui bégaie | SLICE : MODE STUT, RATE rapide |

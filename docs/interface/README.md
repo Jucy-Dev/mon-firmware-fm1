@@ -49,9 +49,9 @@ OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1
 
 ## Démarrage
 
-<img src="img/demarrage.gif" width="300" alt="Des traits montent jusqu'en haut de l'écran en se déchirant, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
+<img src="img/demarrage.gif" width="300" alt="Des traits remplissent tout l'écran en se déchirant, puis TOXIC se recale par tranches, avec by Psychollapse dessous">
 
-À l'allumage, une ligne s'ouvre en traits qui montent jusqu'en haut de l'écran et se déchirent, puis le nom se recale par tranches. L'animation dure 3,6 secondes, dont 2 pour lire le nom ; **n'importe quelle touche la passe**.
+À l'allumage, une ligne s'ouvre en traits qui remplissent tout l'écran et se déchirent, puis le nom se recale par tranches. L'animation dure 3,6 secondes, dont 2 pour lire le nom ; **n'importe quelle touche la passe**.
 
 ### Ce que le FM-1 retient
 
@@ -147,7 +147,18 @@ le mouvement (à fond, REL : au lâcher de la touche).
 
 <img src="img/10-lfo.png" width="300" alt="Page LFO : une onde lente, DEST PAN">
 
-**RATE**, **DEPTH**, **DEST** (PITCH, FILT, PAN pour gauche ↔ droite), **WAVE** (SIN, TRI, SAW, SQR, S&H).
+**RATE** la vitesse, **DEPTH** la force, **DEST** ce qui bouge, **WAVE** la forme (SIN, TRI, SAW, SQR, S&H).
+
+Le LFO va et vient autour de la valeur du potard. **DEST** propose 18 destinations :
+
+| DEST | Ce qui bouge |
+|---|---|
+| **PITCH**, **FILT**, **PAN**, **VOL.** | la hauteur, le filtre, gauche ↔ droite, le volume |
+| les 3 potards de l'algo | affichés sous leur nom, comme sur la page ALGO |
+| **F.RESO**, **F.ENV**, **F.DEC** | la résonance, la force et la durée de l'enveloppe du filtre |
+| **ROUGH**, **MOD** | la rugosité, l'AMOUNT de la page MOD |
+| **ATTACK**, **DECAY**, **SUST.**, **REL.** | l'enveloppe du volume |
+| **DELAY**, **REV.** | l'écho, la réverbération |
 
 ### FX : les effets
 

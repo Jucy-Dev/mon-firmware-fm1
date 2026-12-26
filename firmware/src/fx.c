@@ -897,6 +897,9 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
     uint32_t nr;
 #endif
     mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
+#if FELUCCA_TOXUI
+    tox_lfo_begin(t);                                   /* le LFO sur un réglage (tox_play.c) */
+#endif
     T_SPREAD(t) = t->p[P_SPRD] > 0 && (trk_vmode(t) == V_POLY || trk_vmode(t) == V_UNISON);   /* (SPREAD, mix_spread) */
 #if FELUCCA_CPU2
     nr = track_render(t, b, n);
@@ -911,6 +914,9 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
         slicer_track(t, 0, n);                          /* (the SLICER's step clock runs on) */
         if (t->ins_run && !t->p[P_ITYPE])
             ins_rest(t);                                /* TYPE OFF while silent: no fade-out left for the next note */
+#if FELUCCA_TOXUI
+        tox_lfo_end(t);
+#endif
         if (MOD(t).on)
             mod_end(t);
         return;
@@ -953,6 +959,9 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
     }
     if (pf.thr)
         perf_throw(t, b, SM(d), SM(v), n);              /* perform.c: REV / ECHO THROW (1.5.1), the sends towards full */
+#if FELUCCA_TOXUI
+    tox_lfo_end(t);
+#endif
     if (MOD(t).on)
         mod_end(t);                                     /* the stored values back */
 }

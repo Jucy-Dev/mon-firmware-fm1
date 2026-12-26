@@ -159,6 +159,69 @@ static void test_ui(void)
     }
     tox_load();
 
+    /* LFO : chaque DEST, sur les 4 sortes de potards A B C (algo, ACID, FM, BITMASK) ; le reglage bouge dans le rendu, jamais dans l'interface */
+    {
+        static const uint8_t AL[4] = {4, 0, 1, 2};
+        uint32_t a, d, home = S.ti;
+        for (a = 0; a < 4u; a++) {
+            S.page = PG_HOME;
+            while (S.ti != AL[a])
+                turn(EN_ALGO, 1);
+            run(2400);
+            S.page = PG_LFO;
+            if (!song.playing)
+                tap(B_PLAY);
+            for (d = 0; d < NELEM(N_TLDEST); d++) {
+                int16_t p0[P_COUNT];
+                sfx_patch_t u0, r0;
+                char t[24];
+                tox_set(X_LDEPTH, 0);
+                run(100);
+                tox_set(X_LDEST, (int32_t)d);
+                tox_set(X_LRATE, 90);
+                tox_set(X_LDEPTH, 127);
+                memcpy(p0, TT->p, sizeof p0);
+                u0 = tox_pa;
+                r0 = ((const sfx_part_t *)ENG_MEM(0))->pa;
+                run(900);
+                tox_value(X_LDEST, t);
+                OK(!memcmp(p0, TT->p, sizeof p0) && !memcmp(&u0, &tox_pa, sizeof u0) && !memcmp(&r0, &((const sfx_part_t *)ENG_MEM(0))->pa, sizeof r0),
+                   "LFO, algo %u, %s : les reglages ne sont pas rendus", AL[a], t);
+                OK(peak > .003 && peak <= 1.0, "LFO, algo %u, %s : crete %f", AL[a], t, peak);
+                OK(d < LD_A || (tox.lat != TOX_LNONE && tox_lf.y), "LFO, algo %u, %s : rien ne bouge", AL[a], t);
+                if (d >= LD_A) {                        /* a la main : la valeur bougee, puis rendue */
+                    uint32_t at = tox.lat;
+                    const uint8_t *b = (const uint8_t *)&((const sfx_part_t *)ENG_MEM(0))->pa;
+                    int32_t v0 = at < 0x100u ? TT->p[at] : b[at - 0x100u], v1, q, l0 = TT->lfo_val, y0 = tox_lf.y, m = 0;
+                    for (q = -32767; q <= 32767; q += 65534) {
+                        TT->lfo_val = q;
+                        tox_lf.y = q;
+                        tox_lfo_begin(TT);
+                        v1 = at < 0x100u ? TT->p[at] : b[at - 0x100u];
+                        m |= v1 != v0;
+                        OK(v1 >= 0 && v1 <= tox.lhi, "LFO, %s : %d hors plage", t, v1);
+                        tox_lfo_end(TT);
+                        OK((at < 0x100u ? TT->p[at] : b[at - 0x100u]) == v0, "LFO, %s : pas rendu", t);
+                    }
+                    TT->lfo_val = l0;
+                    tox_lf.y = y0;
+                    OK(m, "LFO, algo %u, %s : la valeur ne bouge pas", AL[a], t);
+                }
+                if (!a) {
+                    snprintf(t, sizeof t, "lfo-%02u", d);
+                    shot(t);
+                }
+            }
+        }
+        tap(B_PLAY);
+        while (S.ti != home) {
+            S.page = PG_HOME;
+            turn(EN_ALGO, 1);
+        }
+        run(2400);
+    }
+    tox_load();
+
     /* STEP : regler la note, la duree ou le FLAG d'un pas ne prend pas ALGORITHM, qui continue de choisir le pas ; SELECT garde son role */
     tap(B_SEQ);
     if (S.page != PG_STEP)

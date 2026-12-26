@@ -146,7 +146,12 @@ enum {
     X_BPM, X_LEN, X_SWING, X_GATE, X_CLOCK, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_STEP, X_SNOTE, X_SLONG, X_SFLAG, X_N
 };
 enum { F_NUM, F_SGN, F_PC, F_REL, F_VPOLY, F_LENS, F_STEPN, F_NOTES };   /* comment une valeur s'écrit */
-static const char *const N_TLDEST[] = {"PITCH", "FILT", "PAN"};
+/* DEST : les 3 premiers et VOLUME passent par les routages de Felucca, les autres par tox_play.c. A B C s'écrivent avec le nom du potard de l'algo */
+enum { LD_PITCH, LD_FILT, LD_PAN, LD_VOL, LD_A, LD_B, LD_C, LD_SET };     /* à partir de LD_SET : TLD_X */
+static const char *const N_TLDEST[] = {"PITCH", "FILT", "PAN", "VOL.", "A", "B", "C", "F.RESO", "F.ENV", "F.DEC", "ROUGH", "MOD",
+                                       "ATTACK", "DECAY", "SUST.", "REL.", "DELAY", "REV."};
+static const uint8_t TLD_X[] = {X_RESO, X_FENV, X_FDEC, X_ROUGH, X_MAMT, X_ATK, X_DEC, X_SUS, X_REL, X_DELAY, X_REVERB};
+_Static_assert(NELEM(N_TLDEST) == LD_SET + NELEM(TLD_X), "DEST : un nom par destination");
 static const char *const N_TVMODE[] = {"MONO", "POLY"};
 static const char *const N_TARATE[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T"};
 static const char *const N_TFLAG[] = {"NONE", "ACC", "SLD", "A+S"};
@@ -353,16 +358,32 @@ static int32_t tox_get(uint32_t id)
     }
 }
 /* LFO : DEPTH et DEST -> les routages de Felucca. PITCH à fond = +-12 demi-tons, FILT à fond = +-3/4 de la course du filtre (comme la maquette),
- * PAN à fond = tout à gauche .. tout à droite (matrice, 1re case) */
+ * PAN à fond = tout à gauche .. tout à droite (matrice, 1re case), VOLUME à fond = du silence au plein niveau. Les autres : tox_play.c */
 static void tox_lfo_apply(void)
 {
     int16_t *p = TT->p;
+    uint32_t at = TOX_LNONE;
+    int32_t hi = 127;
+    if (S.ldst >= LD_A) {
+        int32_t id = S.ldst < LD_SET ? tox_abc((uint32_t)(S.ldst - LD_A)) : TLD_X[S.ldst - LD_SET];
+        if (id == -1)
+            at = TV_PATCH(a) + (uint32_t)(S.ldst - LD_A);
+        else if (id == -2) {                            /* RATIO : 16 rapports ; MASK : 32 masques */
+            at = TV_PATCH(ratio);
+            hi = tox_pr.nat == 2u ? 15 : 31;
+        } else
+            at = id == -3 ? TV_PATCH(index) : TX[id].at;
+    }
     fm1_irq_off();
-    p[P_LD_PIT] = (int16_t)(S.ldst == 0 ? S.ldep / 2 : 0);
-    p[P_LD_SHP] = (int16_t)(S.ldst == 1 ? S.ldep * 48 / 127 : 0);
+    p[P_LD_PIT] = (int16_t)(S.ldst == LD_PITCH ? S.ldep / 2 : 0);
+    p[P_LD_AMP] = (int16_t)(S.ldst == LD_VOL ? S.ldep : 0);
+    p[P_LD_SHP] = (int16_t)(S.ldst == LD_FILT ? S.ldep * 48 / 127 : 0);
     p[P_M1SRC] = MS_LFO;
     p[P_M1DST] = MD_PAN;
-    p[P_M1AMT] = (int16_t)(S.ldst == 2 ? S.ldep / 4 : 0);   /* (64 = toute la plage, 128 : la moitié de part et d'autre du centre) */
+    p[P_M1AMT] = (int16_t)(S.ldst == LD_PAN ? S.ldep / 4 : 0);   /* (64 = toute la plage, 128 : la moitié de part et d'autre du centre) */
+    tox.lat = (uint16_t)at;
+    tox.lhi = (uint8_t)hi;
+    tox.ldep = (uint8_t)S.ldep;
     fm1_irq_on();
 }
 /* CRUSH : l'INSERT de Felucca, moins de bits et un échantillon tenu (la courbe de la maquette : 11 bits de moins, 1 échantillon sur 16) */

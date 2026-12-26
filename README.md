@@ -8,7 +8,7 @@
 
 [![Licence : GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-8A2BE2.svg)](LICENSE)
 
-### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/) &nbsp;·&nbsp; ⬇️ [Installer la version 1.3](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/)
+### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/) &nbsp;·&nbsp; ⬇️ [Installer la version 1.4](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/)
 
 [Le projet](#1-le-projet) · [Ce qu'il y a dedans](#2-ce-quil-y-a-dedans) · [Les sonorités](#3-les-sonorités) · [Les écrans](#4-les-écrans) · [L'installer](#5-linstaller)
 
@@ -110,7 +110,7 @@ Tous les réglages et les gestes : [L'interface](docs/interface/README.md).
 
 ## 5. L'installer
 
-**Version 1.3.** Il faut un FM-1, un câble USB qui transporte les données, et Chrome ou Edge sur un ordinateur.
+**Version 1.4.** Il faut un FM-1, un câble USB qui transporte les données, et Chrome ou Edge sur un ordinateur.
 
 1. Branche le FM-1 directement sur l'ordinateur et allume-le.
 2. Ouvre l'[installeur](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/), clique sur **Vérifier** et autorise l'accès MIDI : la page doit dire « FM-1 trouvé ».
@@ -132,7 +132,7 @@ chargement du firmware. **Ctrl + C** arrête le serveur.
 
 ```sh
 pip3 install mido python-rtmidi
-python3 tools/fm1_install.py docs/firmware/toxic-1.3.fwsc
+python3 tools/fm1_install.py docs/firmware/toxic-1.4.fwsc
 ```
 
 Maintenir **HOME** affiche la version installée. TOXIC ne reprend ni les sons ni les boucles d'un autre firmware : sauvegarde d'abord ce que tu veux

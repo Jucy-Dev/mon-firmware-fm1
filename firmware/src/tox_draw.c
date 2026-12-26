@@ -193,6 +193,10 @@ static void tox_value(uint32_t id, char *o)             /* la valeur d'un régla
         str_cpy(o, N_SFX_RATIO[tox_pa.ratio & 15], 16);
         return;
     }
+    if (id == X_LDEST && v >= LD_A && v <= LD_C) {      /* A B C : le nom du potard de l'algo */
+        str_cpy(o, tox_label(X_A + (uint32_t)(v - LD_A)), 16);
+        return;
+    }
     if (TX[id].names) {
         str_cpy(o, TX[id].names[clamp(v, 0, TX[id].hi)], 16);
         return;
@@ -360,16 +364,18 @@ static void top_lfo(void)
 static void top_fx(void)
 {
     static const uint8_t id[4] = {X_DRIVE, X_CRUSH, X_DELAY, X_REVERB};
-    int32_t i;
+    static const uint8_t wd[4] = {50, 54, 54, 64};      /* chaque case à la largeur de son nom, en 16 px comme les potards */
+    int32_t i, x = 3;
     for (i = 0; i < 4; i++) {
-        int32_t x = 8 + i * 58, v = tox_get(id[i]);
-        td_box(x, 34, 50, 36, v ? C_V1 : C_LINE);
-        td_box(x + 1, 35, 48, 34, C_BG);
+        int32_t v = tox_get(id[i]), w = wd[i], tx = x + (w - td_w(TX[id[i]].label, 16) + 2) / 2;
+        td_box(x, 32, w, 40, v ? C_V1 : C_LINE);
+        td_box(x + 1, 33, w - 2, 38, C_BG);
         if (v)
-            td_box(x + 1, 69 - v * 33 / 127, 48, v * 33 / 127, C_V2);
-        td_text(TX[id[i]].label, x + 25, 55, 8, v ? C_W : C_DIM, 1);
+            td_box(x + 1, 71 - v * 37 / 127, w - 2, v * 37 / 127, C_V2);
+        td_text(TX[id[i]].label, tx, 57, 16, v ? C_W : C_DIM, 0);
         if (i < 3)
-            td_box(x + 51, 51, 6, 2, C_MID);
+            td_box(x + w, 51, 4, 2, C_MID);
+        x += w + 4;
     }
 }
 static void top_slice(void)
@@ -565,7 +571,7 @@ static void page_pot(uint32_t k)
 #undef PA0
 #undef PSP
     tox_value(id, t);
-    if (td_w(t, 16) > 58)
+    if (td_w(t, 16) > (id == X_LDEST ? 60 : 58))       /* (DEST : 2 px de plus, le vide après la dernière lettre ; BOUCLE reste grand) */
         td_text(t, x, 194, 8, C_W, 1);
     else
         td_text(t, x, 197, 16, C_W, 1);

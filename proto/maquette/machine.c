@@ -77,7 +77,7 @@ static const struct { int16_t lo, hi, def; } M_DESC[M_NPARAM] = {
     {0, 127, 127}, {0, 127, 0}, {0, 127, 0}, {0, 127, 0},
     {0, 127, 127}, {0, 127, 0}, {0, 127, 0}, {0, 127, 64}, {0, SFX_NFILT - 1, SFX_OFF}, {0, 127, 64}, {0, SFX_NALGO - 1, 0},
     {0, 127, 0}, {0, 127, 42}, {0, 127, 60}, {0, 127, 22},
-    {0, 127, 50}, {0, 127, 0}, {0, 2, 0}, {0, 4, 0},
+    {0, 127, 50}, {0, 127, 0}, {0, 17, 0}, {0, 4, 0},
     {0, 127, 0}, {0, 127, 0}, {0, 127, 0}, {0, 127, 0},
     {0, 2, 0}, {1, 16, 1}, {0, 5, 2}, {0, 100, 100},
     {0, 127, 100}, {0, 1, 1}, {0, 127, 40}, {0, SFX_NTAG - 1, 0},
@@ -108,7 +108,7 @@ static struct {
     int32_t rnote, rstep, rlen;                         /* enregistrement en cours */
     int32_t gain;
     /* LFO, effets */
-    uint32_t lph; int32_t lsh, lseed;
+    uint32_t lph; int32_t lsh, lseed, lfy;
     int32_t kenv; uint32_t kph, kinc;
     int32_t ch, cl, cr;                                 /* crush : échantillon tenu */
     uint32_t dw; int32_t dlp[2];
@@ -558,6 +558,46 @@ static int32_t m_lfo(void)                              /* une valeur par bloc, 
     }
 }
 
+/* DEST au-delà de VOLUME : le réglage bouge le temps du bloc, puis m_lfo_end le remet (le calcul de firmware/src/tox_play.c) */
+static struct { int16_t *p; uint8_t *b; int16_t keep; } m_lf;
+static void m_lfo_begin(int32_t lfo)
+{
+    static const uint8_t x[11] = {M_RESO, M_FENV, M_FDEC, M_ROUGH, M_MAMT, M_ATK, M_DEC, M_SUS, M_REL, M_DELAY, M_REVERB};
+    int32_t d = M.v[M_LDEST], id, w = -1, hi = 127, v;
+    m_lf.p = 0;
+    m_lf.b = 0;
+    if (d < 4 || !M.v[M_LDEPTH]) {
+        M.lfy = 0;
+        return;
+    }
+    id = d < 7 ? m_abc(d - 4) : x[d - 7];
+    if (id == -1)
+        w = (int32_t)offsetof(sfx_patch_t, a) + d - 4;
+    else if (id == -2) {
+        w = offsetof(sfx_patch_t, ratio);
+        hi = M.pr->nat == 2 ? 15 : 31;
+    } else
+        w = id == -3 ? (int32_t)offsetof(sfx_patch_t, index) : m_where(id);
+    M.lfy += (lfo - M.lfy) / 4;
+    v = (M.lfy * M.v[M_LDEPTH] / 32768) * (hi + 1) * 3 / 512;
+    if (w >= 0 && w < 0x100) {
+        m_lf.b = (uint8_t *)&sfx_sync(&trk[0])->pa + w;
+        m_lf.keep = *m_lf.b;
+        *m_lf.b = (uint8_t)clamp(m_lf.keep + v, 0, hi);
+    } else {
+        m_lf.p = w >= 0x100 ? &trk[0].p[P_E0 + (w & 7)] : &M.v[id];
+        m_lf.keep = *m_lf.p;
+        *m_lf.p = (int16_t)clamp(m_lf.keep + v, 0, hi);
+    }
+}
+static void m_lfo_end(void)
+{
+    if (m_lf.b)
+        *m_lf.b = (uint8_t)m_lf.keep;
+    if (m_lf.p)
+        *m_lf.p = m_lf.keep;
+}
+
 /* ================================================================ effets --- */
 #define DL_LEN 65536u
 static int16_t m_dl[2][DL_LEN];
@@ -667,6 +707,7 @@ static void m_block(int16_t *out)
     m_clock();
     M.blk++;
     lfo = m_lfo();
+    m_lfo_begin(lfo);
     ENG_SFX.block(t);
     for (k = 0; k < NVOICE; k++) {
         voice_t *v = &t->v[k];
@@ -685,6 +726,8 @@ static void m_block(int16_t *out)
         m.inc = pitch_inc((uint32_t)m.pitch16);
         m.amp0 = M.last[k];
         m.amp1 = m.envq15 = mulq15(a, 16000 + v->vel * 132);
+        if (dst == 3)                                   /* VOLUME : du plein niveau au silence */
+            m.amp1 = mulq15(m.amp1, 32767 - mulq15((lfo + 32768) >> 1, dep * 258));
         m.shape = (64 << 8) + (dst == 1 ? (lfo * dep >> 15) * 96 : 0);
         M.last[k] = m.amp1;
         memset(vo, 0, sizeof vo);
@@ -709,6 +752,7 @@ static void m_block(int16_t *out)
     m_slice(l, r);
     m_delay(l, r);
     m_reverb(l, r);
+    m_lfo_end();
     for (i = 0; i < CTL; i++) {
         int32_t kk = 0;
         if (M.kenv > 40) {

@@ -43,11 +43,13 @@ La liste des algos et des presets peut évoluer : c'est moi qui décide.
 
 **Version 1.3 (2026-12-26)** : textes des 34 algos réécrits, famille de l'accueil en violet secondaire (à l'essai), ALGORITHM choisit toujours le pas sur STEP, installeur en étapes.
 
-Le site de `docs/` et le README proposent la 1.3 depuis le 2026-12-26.
+**Version 1.4 (2026-12-26)** : 18 destinations pour le LFO, démarrage sur tout l'écran, textes de la page FX agrandis. Installée sur le FM-1, essai en cours : `prive/docs/test-materiel.md` § 8.
+
+Le site de `docs/` et le README proposent la 1.4 depuis le 2026-12-26.
 
 Reste à faire :
-1. Installer la 1.3 et finir l'essai sur la machine. Une fois la 1.3 poussée, tout changement du firmware part en **1.4** (liste : `prive/JOURNAL.md`).
-2. Place des sons en flash, puis le bouton SAVE (à décider avec moi : règles FLASH).
+1. Finir l'essai de la 1.4 sur la machine. Une fois la 1.4 poussée, tout changement du firmware part en **1.5** (liste : `prive/JOURNAL.md`).
+2. Place des sons en flash, puis le bouton SAVE (à décider avec moi : règles FLASH). Étude des patterns : `prive/docs/patterns.md`.
 
 Publier une version : `./build.sh --release X.Y`, puis `python3 web/make_site.py build/toxic-X.Y.fwsc X.Y docs` (installeur et paquet sur GitHub Pages).
 
