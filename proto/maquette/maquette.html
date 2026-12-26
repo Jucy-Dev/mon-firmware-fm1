@@ -32,7 +32,7 @@ table{border-collapse:collapse;font-size:15px}td{padding:3px 12px 3px 0;vertical
 <div id="stage"><div id="zoom"><canvas id="lcd" width="240" height="240" aria-label="écran du FM-1, agrandi"></canvas></div><div id="fm"><div id="body"></div></div></div>
 <div id="help"><div><h2>Les gestes de la souris</h2><ul><li><b>Potard</b> : molette, ou glisser vers le haut et le bas.</li><li><b>Bouton maintenu</b> (une demi-seconde) : il clignote et reste enfoncé jusqu'au geste suivant.</li><li><b>Clavier de l'ordinateur</b> : la rangée Q S D F G… joue les touches blanches, la rangée du dessus les noires. Espace : PLAY.</li></ul></div>
 <div><h2>Pour commencer</h2><ul><li>PLAY, puis tourne ALGORITHM : la pop-up explique chaque algo.</li><li>SEL ouvre les réglages de l'algo choisi, sur KNOB1 à KNOB4.</li><li>Tourne ALGORITHM d'un geste de LOGIC à MARKOV : il joue avec LOGIC.</li><li>ARP deux fois ouvre COMPO : une composition sans changer de timbre.</li></ul></div>
-<div><h2>Les gestes à deux mains</h2><table><tr><td>EDIT maintenu + touche</td><td>OP1 à OP6 : une page. MONO, POLY : le mode.</td></tr><tr><td>OCT maintenu + ALGORITHM</td><td>transpose</td></tr><tr><td>REC maintenu + PLAY 1 s</td><td>efface la boucle</td></tr></table></div></div></main>
+<div><h2>Les gestes à deux mains</h2><table><tr><td>EDIT maintenu + touche</td><td>OP1 à OP6 : une page. MONO, POLY : le mode.</td></tr><tr><td>OCT maintenu + ALGORITHM</td><td>transpose</td></tr><tr><td>REC maintenu 2 s</td><td>efface les notes de la boucle</td></tr><tr><td>REC maintenu 1 s, puis PLAY 1 s</td><td>les efface aussi</td></tr></table></div></div></main>
 <script>
 const D = /*DATA*/null;
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -53,7 +53,9 @@ function audio() {
 let level = 0;
 /* ---- fin du moteur (repris par ecoute.html) */
 const P = {}; D.params.forEach((n, i) => P[n] = i);
-const get = n => W.w_get(P[n]), set = (n, v) => W.w_set(P[n], clampN(v, W.w_lo(P[n]), W.w_hi(P[n])));
+/* CLOCK n'est pas dans le moteur de la maquette : la page n'a ni USB ni TRS, elle garde toujours son horloge interne. Le réglage se montre seulement */
+let clock = 0; P.CLOCK = -1;
+const lo = n => n === "CLOCK" ? 0 : W.w_lo(P[n]), hi = n => n === "CLOCK" ? 2 : W.w_hi(P[n]), get = n => n === "CLOCK" ? clock : W.w_get(P[n]), set = (n, v) => { v = clampN(v, lo(n), hi(n)); if (n === "CLOCK") clock = v; else W.w_set(P[n], v); };
 /* ================================================================ l'état de l'interface */
 const A = [...D.T, ...D.K], NT = D.T.length;
 const S = { sel: 4, ti: 4, tp: 0, cp: -1, page: "home", foc: 0, pop: null, slide: 0, org: null, latch: null, clear: 0 };
@@ -80,8 +82,10 @@ function preset(d) {
 /* ================================================================ les pages : 4 potards, puis les réglages SELECT + ALGORITHM */
 const pn = D.pn, pct = v => v + "%", semi = v => (v > 0 ? "+" : "") + v, NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], nn = n => n < 0 ? "--" : NOTE[n % 12] + (Math.floor(n / 12) - 1);
 const E = (l, n, names) => ({ l, n, f: v => typeof names === "function" ? names(v) : names ? names[v] : String(v), en: Array.isArray(names) });
+/* RATIO de FM (16 rapports) et MASK de BITMASK (32) : un cran = une valeur, sinon l'arrondi la rend et le potard ne bouge pas */
+const RATIO = ["0.5", "1", "1.5", "2", "2.5", "3", "3.5", "4", "5", "6", "7", "8", "9", "11", "13", "1.41"], step1 = () => isC() ? 0 : { FM: 8, BITMASK: 4 }[me().name] || 0;
 const PAGES = {
-  algo: { tab: "ALGO", k: () => [...(isC() ? pn.C : pn.A).map((n, i) => E(me().pots[i], n)), E("PITCH", "PITCH", semi)], x: () => [E("FINE", "FINE", v => semi(Math.trunc((v - 64) * 50 / 63))), E("SCOOP", "SCOOP")] },
+  algo: { tab: "ALGO", k: () => [...(isC() ? pn.C : pn.A).map((n, i) => E(me().pots[i], n, !i && step1() === 8 ? v => RATIO[v >> 3] : 0)), E("PITCH", "PITCH", semi)], x: () => [E("FINE", "FINE", v => semi(Math.trunc((v - 64) * 50 / 63))), E("SCOOP", "SCOOP")] },
   mod: { tab: "MOD", k: () => [E("TYPE", "MTYPE", N.mod), E("AMOUNT", "MAMT"), E("SPEED", "MSPEED"), E("SHAPE", "MSHAPE")], x: () => [E("DELAY", "MDELAY", v => v === 127 ? "REL" : String(v))] },
   mix: { tab: "MIX", k: () => [E("OSC", "OSC"), E("NOISE", "NOISE"), E("RING", "RING"), E("ROUGH", "ROUGH")], x: () => [] },
   filt: { tab: "FILT", k: () => [E("CUTOFF", "CUT"), E("RESO", "RESO"), E("ENV", "FENV"), E("DECAY", "FDEC")], x: () => [E("TYPE", "FTYPE", N.filt), E("ACCNT", "ACC"), E("ALGO", "VAR", N.vari)] },
@@ -93,7 +97,7 @@ const PAGES = {
   arp: { tab: "ARP", grp: "arp", k: () => [E("MODE", "AMODE", N.arp), E("RATE", "ARATE", N.div), E("OCT", "AOCT"), E("GATE", "AGATE", pct)], x: () => [] },
   compo: { tab: "COMPO", grp: "arp", k: () => { const c = ci(), a = c < 0 ? ["-", "-", "-"] : D.K[c].pots; return [E("COMPO", "COMPO", v => v ? D.K[v - 1].name : "OFF"), ...pn.C.map((n, i) => E(a[i], n))]; }, x: () => [] },
   step: { tab: "STEP", grp: "seq", k: () => [E("STEP", "STEP", v => String(v + 1)), E("NOTE", "SNOTE", nn), E("LONG", "SLONG"), E("FLAG", "SFLAG", ["NONE", "ACC", "SLD", "A+S"])], x: () => [] },
-  seq: { tab: "SEQ", grp: "seq", k: () => [E("BPM", "BPM"), E("LEN", "LEN", v => String(8 << v)), E("SWING", "SWING", pct), E("GATE", "GATE", pct)], x: () => [] },
+  seq: { tab: "SEQ", grp: "seq", k: () => [E("BPM", "BPM"), E("LEN", "LEN", v => String(8 << v)), E("SWING", "SWING", pct), E("GATE", "GATE", pct)], x: () => [E("CLOCK", "CLOCK", ["INT", "USB", "TRS"])] },
 };
 const SOUND = ["algo", "mod", "mix", "filt", "env", "lfo", "fx", "prst"], GROUP = { arp: ["arp", "compo"], seq: ["step", "seq"] };
 const all = p => [...PAGES[p].k(), ...PAGES[p].x()];
@@ -104,7 +108,7 @@ function turn(k, d) {
 }
 function bump(e, d) {
   if (e.n === "COMPO") { const v = clampN(get("COMPO") + Math.sign(d), 0, D.K.length); if (v) compo(v - 1, D.K[v - 1].list[0][3]); else set("COMPO", 0); if (isC()) S.sel = v ? NT + v - 1 : S.ti; S.cp = -1; return; }
-  const r = W.w_hi(P[e.n]) - W.w_lo(P[e.n]); set(e.n, get(e.n) + (r <= 40 ? Math.sign(d) : d));
+  const r = hi(e.n) - lo(e.n); set(e.n, get(e.n) + (e.n === pn.A[0] && step1() ? Math.sign(d) * step1() : r <= 40 ? Math.sign(d) : d));
 }
 const KNOB = {
   MASTER: d => set("MASTER", get("MASTER") + d), KNOB1: d => turn(0, d), KNOB2: d => turn(1, d), KNOB3: d => turn(2, d), KNOB4: d => turn(3, d),
@@ -120,8 +124,8 @@ const TAP = {
   "OCT-": () => set("OCT", get("OCT") - 1), "OCT+": () => set("OCT", get("OCT") + 1),
 };
 /* ================================================================ dessin au pixel, police Tiny5 en table */
-/* v2 = violet secondaire officiel ; v2l = sa variante plus claire, autorisée sur l'écran seulement, pour les petits textes (charte, § 1) */
-const cv = $("#lcd"), g = cv.getContext("2d"), C = { v1: "#CB00F5", v2: "#8A2BE2", rose: "#E040FB", dim: "#C1C0C0", line: "#421468", mid: "#561A89", off: "#2F0E47", bg: "#080108", w: "#FFFFFF", v2l: "#A65CF0" };
+/* v2 = violet secondaire officiel ; v2l = sa variante plus claire, pour les dessins ; glow = violet lumineux, pour les textes secondaires (charte, § 1) */
+const cv = $("#lcd"), g = cv.getContext("2d"), C = { v1: "#CB00F5", v2: "#8A2BE2", glow: "#BC13FE", rose: "#E040FB", dim: "#C1C0C0", line: "#421468", mid: "#561A89", off: "#2F0E47", bg: "#080108", w: "#FFFFFF", v2l: "#A65CF0" };
 const tw = (s, z = 8) => { let w = 0; for (const c of s) w += (D.font[c] || D.font["?"])[0]; return w * z / 8; };
 function text(s, x, y, z, col, al = 0, a = 1) { const n = z / 8; x = Math.round(x - tw(s, z) * al); g.fillStyle = col; g.globalAlpha = a; for (const c of s) { const G = D.font[c] || D.font["?"]; for (let r = 0; r < 13; r++) if (G[r + 1]) for (let b = 0; b < 12; b++) if (G[r + 1] >> b & 1) g.fillRect(x + (b - 1) * n, y + (r - 9) * n, n, n); x += G[0] * n; } g.globalAlpha = 1; }
 function wrap(s, w, z = 8) { const L = []; let l = ""; for (const x of s.split(" ")) { const t = l ? l + " " + x : x; if (tw(t, z) > w && l) { L.push(l); l = x; } else l = t; } L.push(l); return L; }
@@ -135,7 +139,10 @@ const wavePts = (x, y, w, h, n) => { const s = scope(n), Q = []; for (let i = 0;
 /* les notes jouées, pour les compositions */
 const events = () => { const b = new Int32Array(mem.buffer, W.w_events(), 192), L = []; for (let i = 0; i < 64; i++) if (b[i * 3] >= 0) L.push([b[i * 3], b[i * 3 + 1], b[i * 3 + 2]]); return L.sort((p, q) => p[0] - q[0]); };
 function roll(x, y, w, h, n) { const v = look(), s = v[CO], cw = w / n; for (let i = 0; i < n; i++) if ((s - n + i & 3) === 0) box(x + i * cw, y, 1, h, "#241030"); for (const [q, no, p] of events()) { const a = s - q; if (a < 0 || a >= n) continue; box(x + (n - 1 - a) * cw, y + h - 4 - clampN((no - 24) / 72, 0, 1) * (h - 6), cw - 1, 3, a ? p > 128 ? C.rose : p < 128 ? C.v2l : C.v1 : C.w); } return v; }
-const trail = [], dots = Array.from({ length: 44 }, () => [Math.random(), Math.random(), 0, 0]), par2 = n => { let p = 0; while (n) { p ^= n & 1; n >>>= 1; } return p; }, au = n => W.w_get(P[pn.A[n]]) / 127;
+const trail = [], dots = Array.from({ length: 44 }, () => [Math.random(), 1, 0, 0]), par2 = n => { let p = 0; while (n) { p ^= n & 1; n >>>= 1; } return p; }, au = n => W.w_get(P[pn.A[n]]) / 127;
+/* la courbe du filtre : t LP, BP, HP ; c CUTOFF ; r RESO (0..1) ; 1,0 = u px au-dessus de `base` */
+function curve(t, c, r, x, base, w, u) { const Q = []; for (let i = 0; i <= w; i += 2) { const d = (i / w - c / 127) * 8, pk = r * 1.1 * Math.exp(-d * d * (3 + r * 14)), b = t === 0 ? 1 / (1 + Math.exp(d * 4)) : t === 2 ? 1 / (1 + Math.exp(-d * 4)) : Math.exp(-d * d * .9); Q.push([x + i, base - Math.min(1.25, b * .7 + pk * .55) * u]); } poly(Q, C.v1); }
+const peaks = [0, 0, 0, 0];
 const VIEW = {
   wave: (x, y, w, h) => { line(x, y + h / 2, x + w, y + h / 2, C.off); poly(wavePts(x, y, w, h, 2), C.v1); },
   slices: (x, y, w, h) => { const s = scope(1); for (let i = 0; i < w; i++) { const v = s.f(i / w) * h * .47; box(x + i, Math.min(y + h / 2, y + h / 2 - v), 1, Math.abs(v) + 1, (i * 16 / w | 0) & 1 ? C.v1 : C.v2); } for (let i = 0; i <= 16; i++) box(x + i * w / 16, y, 1, h, C.bg); },
@@ -144,14 +151,19 @@ const VIEW = {
   long: (x, y, w, h) => { const b = new Int16Array(mem.buffer, W.w_scope(), 2048), v = look(); for (let i = 0; i < w; i++) { let m = 0; for (let k = 0; k < 9; k++) m = Math.max(m, Math.abs(b[(v[1] + i * 9 + k) & 2047])); m = m / 32768 * h * .48; box(x + i, y + h / 2 - m, 1, m * 2 + 1, C.v1); } },
   points: (x, y, w, h) => { const s = scope(1), n = 3 + Math.floor(W.w_get(P[pn.A[2]]) / 10), Q = []; for (let i = 0; i <= n; i++) Q.push([x + i * (w - 3) / n + 1, y + h / 2 - s.o(i % n) / 32768 * h * .45]); poly(Q, C.v1); for (const p of Q) box(p[0] - 1, p[1] - 1, 4, 4, C.w); },
   partials: (x, y, w, h) => { const s = scope(1), a = au(0), b = au(1), add = T().key === "ADDITIVE"; for (let k = 0; k < 16; k++) { const n = k + 1, f = add ? n * (1 + a * a * n * n / 256) : 1 + k * (.25 + a * 3.97), e = add ? s.o(k) / 4096 * Math.pow(.29 + .69 * b, k) : Math.pow(b * .935, k); if (f > 33) break; const q = h * .92 * Math.sqrt(Math.max(0, e)); box(x + (f - 1) / 32 * (w - 4), y + h - q, 4, q, k ? C.v1 : C.rose); } box(x, y + h, w, 1, C.line); },
-  terrain: (x, y, w, h) => { const cx = performance.now() / 4000 * au(2), r = .12 + au(0) * .75, m = Math.floor(1 + au(1) * 4.9); for (let j = 0; j < h; j += 3) for (let i = 0; i < w; i += 3) { const z = Math.sin(i / w * 11 + cx * 5 + 1.9 * Math.sin(j / h * 6 + cx * 3)) + 1; g.fillStyle = "rgb(" + (20 + 34 * z) + "," + (6 + 8 * z) + "," + (32 + 42 * z) + ")"; g.fillRect(x + i, y + j, 3, 3); } const at = t => [x + w / 2 + Math.cos(t) * r * w * .48, y + h / 2 + Math.sin(t * m) * r * h * .48], Q = []; for (let i = 0; i <= 60; i++) Q.push(at(i / 60 * 2 * Math.PI)); poly(Q, C.rose); const q = at(performance.now() / 350); box(q[0] - 2, q[1] - 2, 5, 5, C.w); },
-  bend: (x, y, w, h) => { const d = .03 + au(0) * .94, v = Math.min(1, .125 + au(1) * .85); box(x, y, 1, h, C.line); box(x, y + h, h, 1, C.line); line(x, y + h, x + d * h, y + h - v * h, C.rose); line(x + d * h, y + h - v * h, x + h, y, C.rose); box(x + d * h - 2, y + h - v * h - 2, 5, 5, C.w); poly(wavePts(x + h + 12, y, w - h - 12, h, 1), C.v1); },
+  /* le vrai relief et la vraie orbite (alg_terrain.c), vus sur 3 tours ; seul le point blanc est ralenti */
+  terrain: (x, y, w, h) => { const v = look(), T2 = 2 * Math.PI, cx = v[4] / 65536 * T2, cy = v[5] / 65536 * T2, ph = v[6] / 65536 * T2, r = (3000 + au(0) * au(0) * 163840) * 32767 / 4294967296 / 3, m = 1 + Math.floor(au(1) * 127 / 26); for (let j = 0; j < h; j += 3) for (let i = 0; i < w; i += 3) { const z = Math.sin(cx + (i / w - .5) * 3 * T2 + 1.917 * Math.sin(cy + (j / h - .5) * 3 * T2)) + 1; g.fillStyle = "rgb(" + (20 + 34 * z) + "," + (6 + 8 * z) + "," + (32 + 42 * z) + ")"; g.fillRect(x + i, y + j, 3, 3); } const at = t => [x + w / 2 + Math.cos(t) * r * w, y + h / 2 + Math.sin(t * m + ph) * r * h], Q = []; for (let i = 0; i <= 96; i++) Q.push(at(i / 96 * T2)); poly(Q, C.rose); const q = at(performance.now() / 350); box(q[0] - 2, q[1] - 2, 5, 5, C.w); },
+  /* le chemin de lecture du sinus (alg_vps.c) : HAUTEUR de 0,25 à 6,25 tours, puis retour à 1 tour */
+  bend: (x, y, w, h) => { const d = (120 + au(0) * 3856) / 4096, v = .25 + au(1) * 6, m = Math.max(1, v), X = x + d * h, Y = y + h - v / m * h, e = y + h - h / m; box(x, y, 1, h, C.line); box(x, y + h, h, 1, C.line); box(x, e, h, 1, C.off); line(x, y + h, X, Y, C.rose); line(X, Y, x + h, e, C.rose); box(X - 2, Y - 2, 5, 5, C.w); poly(wavePts(x + h + 12, y, w - h - 12, h, 1), C.v1); },
   bands: (x, y, w, h) => { const s = scope(1); for (let i = 0; i < 8; i++) { const q = Math.min(1, s.o(i) / 9000) * h; box(x + i * w / 8 + 2, y, w / 8 - 5, h, "#1a0a22"); box(x + i * w / 8 + 2, y + h - q, w / 8 - 5, q, C.v1); } },
   register: (x, y, w, h) => { const v = look(); for (let i = 0; i < 8; i++) box(x + i * w / 8 + 3, y, w / 8 - 6, 20, v[3] >> 7 - i & 1 ? i > 4 ? C.rose : C.v1 : C.off); poly(wavePts(x, y + 27, w, h - 27, 3), C.v1); },
-  modes: (x, y, w, h) => { const R = [[1, 2.756, 5.404, 8.933], [1, 2.32, 4.25, 6.63], [1, 1.005, 2.98, 5.7], [1, 1.41, 1.93, 2.71]][Math.min(3, W.w_get(P[pn.A[0]]) >> 5)], t = performance.now() / 90; R.forEach((r, k) => { const Q = []; for (let i = 0; i <= 56; i++) Q.push([x + i * w / 56, y + (k + .5) * h / 4 + Math.sin(i / 56 * Math.PI * Math.round(r + k * .4)) * Math.sin(t * (1 + k * .37)) * Math.min(1, level) * h * .15 / (1 + k * .4)]); poly(Q, k ? C.v1 : C.rose); }); },
-  string: (x, y, w, h) => { const s = scope(1), Q = []; for (let i = 0; i <= w; i += 2) Q.push([x + i, y + h / 2 - s.f(i / w * .98) * Math.sin(i / w * Math.PI) * h * .6]); poly(Q, C.v1); box(x - 1, y + h / 2 - 5, 3, 11, C.w); box(x + w - 1, y + h / 2 - 5, 3, 11, C.w); },
+  /* la vraie sortie des 4 passe-bandes (alg_banded.c), sommet retenu ; ventres et vitesse = le rapport du mode */
+  modes: (x, y, w, h) => { const v = look(), R = [[1, 2.756, 5.404, 8.933], [1, 2.32, 4.25, 6.63], [1, 1.005, 2.98, 5.7], [1, 1.41, 1.93, 2.71]][Math.min(3, W.w_get(P[pn.A[0]]) >> 5)], t = performance.now() / 1000 * 2 * Math.PI; R.forEach((r, k) => { peaks[k] = Math.max(Math.abs(v[4 + k]), peaks[k] * 7 / 8); const a = Math.sqrt(Math.min(1, peaks[k] / 4096)) * h / 9 * Math.sin(t * r), Q = []; for (let i = 0; i <= 56; i++) Q.push([x + i * w / 56, y + (k + .5) * h / 4 + Math.sin(i / 56 * Math.PI * Math.round(r)) * a]); poly(Q, k ? C.v1 : C.rose); }); },
+  /* la boucle de retard (alg_karplus.c), fermée sur elle-même : du bruit qui s'use en passant devant la tête */
+  string: (x, y, w, h) => { const v = look(), X = x + w / 2, Y = y + h / 2, t = v[3] / 65536 * 2 * Math.PI + performance.now() * 5.85e-4, Q = []; for (let i = 0; i <= 64; i++) { const r = 1 + v[4 + (i & 63)] / 65536, a = t - i / 64 * 2 * Math.PI; Q.push([X + Math.cos(a) * r * w * .3, Y + Math.sin(a) * r * h * .32]); } poly(Q, C.v1); box(X - 1, y, 3, h * .3, C.w); },
   skin: (x, y, w, h) => { const s = scope(1), q = h / 8, r = q + 5; for (let i = 0; i < 64; i++) { const u = clampN(s.o(i) / 500, -1, 1); g.fillStyle = u > 0 ? "rgb(" + (30 + 173 * u) + "," + 10 * u + "," + (40 + 205 * u) + ")" : "rgb(" + (30 - 90 * u) + ",10," + (40 - 170 * u) + ")"; g.fillRect(x + w / 2 - r * 4 + (i & 7) * r, y + (i >> 3) * q, r - 1, q - 1); } },
-  grains: (x, y, w, h) => { for (const d of dots) { if (Math.random() < level * .4) { d[2] = (Math.random() - .5) * .12; d[3] = -Math.random() * .12; } d[3] += .008; d[0] += d[2]; d[1] += d[3]; if (d[1] > 1) { d[1] = 1; d[3] *= -.3; d[2] *= .7; } if (d[1] < 0) { d[1] = 0; d[3] *= -.5; } if (d[0] < 0 || d[0] > 1) { d[2] *= -1; d[0] = clampN(d[0], 0, 1); } box(x + 30 + d[0] * (w - 64), y + d[1] * (h - 4), 3, 3, d[1] < .9 ? C.rose : C.v2); } box(x + 26, y, 1, h, C.line); box(x + w - 28, y, 1, h, C.line); box(x + 26, y + h, w - 53, 1, C.line); },
+  /* les grains sautent avec l'énergie de la secousse (alg_phisem.c) ; DENSITE = leur nombre */
+  grains: (x, y, w, h) => { const e = look()[4] / 262144, n = 6 + au(0) * 38 | 0; for (const d of dots.slice(0, n)) { if (Math.random() < e) { d[2] = (Math.random() - .5) * .12; d[3] = -Math.random() * .12; } d[3] += .008; d[0] += d[2]; d[1] += d[3]; if (d[1] > 1) { d[1] = 1; d[3] *= -.3; d[2] *= .7; } if (d[1] < 0) { d[1] = 0; d[3] *= -.5; } if (d[0] < 0 || d[0] > 1) { d[2] *= -1; d[0] = clampN(d[0], 0, 1); } box(x + 30 + d[0] * (w - 64), y + d[1] * (h - 4), 3, 3, d[1] < .9 ? C.rose : C.v2); } box(x + 26, y, 1, h, C.line); box(x + w - 28, y, 1, h, C.line); box(x + 26, y + h, w - 53, 1, C.line); },
   divs: (x, y, w, h) => { const s = scope(1), q = h / 6; for (let i = 0; i < 6; i++) { const d = s.o(i * 2) || i + 1, a = s.o(i * 2 + 1) / 4096; if (a > .05) { box(x, y + i * q, (w - 40) / d, q - 3, a > .7 ? C.v1 : C.mid); text("/" + d, x + (w - 40) / d + 5, y + i * q + 8, 8, C.w); } } },
   butterfly: (x, y, w, h) => { const s = scope(1); trail.push([x + w / 2 + s.o(0) / 5500 * w * .4, y + h - s.o(2) / 12500 * h]); while (trail.length > 260) trail.shift(); for (let i = 1; i < trail.length; i++) line(...trail[i - 1], ...trail[i], i > 200 ? C.v1 : i > 90 ? C.v2 : C.line); const e = trail[trail.length - 1]; box(e[0] - 2, e[1] - 2, 5, 5, C.w); },
   cells: (x, y, w, h) => { const a = new Int16Array(mem.buffer, W.w_lenia(), 576); for (let i = 0; i < 576; i++) { const u = a[i] / 4096; if (u < .06) continue; g.fillStyle = "rgb(" + (20 + u * 190) + "," + u * u * 70 + "," + (30 + u * 220) + ")"; g.fillRect(x + (i % 24) * w / 24, y + Math.floor(Math.floor(i / 24) * h / 24), Math.ceil(w / 24), Math.ceil(h / 24)); } },
@@ -161,19 +173,24 @@ const VIEW = {
   birds: (x, y, w, h) => { const v = look(); box(x + w / 2, y, 1, h, C.off); for (let i = 0; i < 6; i++) { const X = x + v[CO + 24 + i * 2] / 65536 * (w - 10), Y = y + h - 8 - v[CO + 25 + i * 2] / 65536 * (h - 10), f = performance.now() / 120 + i * 2 & 1, c = X > x + w / 2 ? C.rose : C.v2l; line(X, Y + (f ? 0 : 4), X + 5, Y + 2, c); line(X + 5, Y + 2, X + 10, Y + (f ? 0 : 4), c); box(X + 4, Y + 2, 3, 3, C.w); } },
   grid: (x, y, w, h) => { const v = look(), s = v[CO] + 15 & 15; for (let i = 0; i < 8; i++) for (let j = 0; j < 16; j++) box(x + j * w / 16, y + i * h / 8, w / 16 - 2, h / 8 - 1, v[CO + 16 + i] >> j & 1 ? j === s ? C.w : C.v1 : j === s ? C.line : "#1a0a22"); },
   circles: (x, y, w, h) => { const v = look(); for (let t = 0; t < 3; t++) { const n = v[CO + 5 + t * 3] || 8, k = v[CO + 6 + t * 3], now = v[CO + 7 + t * 3], X = x + w * (t + .5) / 3, Y = y + h / 2, r = Math.min(h / 2 - 4, 34); for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI - Math.PI / 2, hit = i * k % n < k, q = i === now ? 7 : hit ? 5 : 2; box(X + Math.cos(a) * r - q / 2, Y + Math.sin(a) * r - q / 2, q, q, i === now ? C.w : hit ? C.v1 : C.mid); } text(k + "/" + n, X, Y + 5, 16, C.dim, .5); } },
+  /* ACID, NOISE : l'onde brute, et devant elle le filtre qui la taille ; la coupure suit l'enveloppe de la note */
+  filter: (x, y, w, h) => { const f = look()[4], t = get("FTYPE"); poly(wavePts(x, y, w, h, 2), C.v2); if (t !== 3) curve(t, get("CUT") + (f < 0 ? 0 : t === 1 ? -get("FENV") * 36 / 127 * (1 - f / 4096) : get("FENV") * 48 / 127 * f / 4096), get("RESO") / 127, x, y + h - 1, w, h * .75); },
+  /* en haut l'onde qui fait vibrer (RATIO : ses tours, INDEX : sa hauteur), en bas ce qui sort */
+  fm: (x, y, w, h) => { const v = look(), q = h * .4, k = Math.sqrt(clampN(v[5] / 161290, 0, 1)), Q = []; for (let i = 0; i < w; i++) Q.push([x + i, y + q / 2 - Math.sin(i / w * 4 * Math.PI * v[6] / 4096) * k * (q / 2 - 1)]); poly(Q, C.rose); box(x, y + q + 2, w, 1, C.off); poly(wavePts(x, y + q + 5, w, h - q - 5, 2), C.v1); },
   morse: (x, y, w, h) => { const v = look(); for (let q = 0; q < 3; q++) for (let i = 0; i < 32; i++) { const n = (v[CO + 14] >> q) - 16 + i; if (n >= 0) box(x + i * w / 32, y + q * h / 3, w / 32 - 1, h / 3 - 4, i === 16 ? C.w : par2(n) ? C.v1 : C.off); } },
 };
 /* ================================================================ les écrans */
 const cur = () => isC() ? S.cp : S.tp, free = () => isC() && S.cp < 0, pname = i => { const x = me().list[i]; return x ? String(i + 1).padStart(2, "0") + " " + x[0] : ""; };
+/* le dessin (72 px) et le texte : un bloc centré entre l'en-tête et les presets, que le texte ait 2 ou 3 lignes (tox_draw.c home_top) */
 function home() {
-  const a = me(), c = ci(); text(a.name, 8, 19, 16, C.v1); text("140 BPM".replace("140", get("BPM")), 232, 12, 8, C.dim, 1);
-  text(a.type + " - " + a.fam, 8, 31, 8, C.rose); text(isC() ? "+ " + T().name : c >= 0 ? "+ " + D.K[c].name : String(S.sel + 1).padStart(2, "0") + "/" + A.length, 232, 31, 8, isC() || c >= 0 ? C.w : C.v2l, 1);
-  VIEW[a.view](8, 38, 224, 72);
-  wrap(a.text, 224, 16).slice(0, 5).forEach((l, i) => text(l, 8, 132 + i * 17, 16, C.w));
-  box(8, 211, 224, 1, C.line);
-  /* les presets, tout petits : le choisi, et le suivant qui monte */
-  const i = cur(), n = a.list.length, o = S.slide * 11, nx = mod(free() ? 0 : i + 1, n), s = free() ? "LIBRE" : pname(i), w = tw(s);
-  g.save(); g.beginPath(); g.rect(0, 213, 240, 27); g.clip(); text(s, 120, 224 + o, 8, C.w, .5); if (!o) { text("{", 120 - w / 2 - 6, 224, 8, C.v1, 1); text("}", 120 + w / 2 + 6, 224, 8, C.v1); } if (!free() && a.list[i][1]) box(120 + w / 2 + 14, 219 + o, 3, 3, C.rose); if (n > 1 || free()) text(pname(nx), 120, 235 + o, 8, C.dim, .5, .6); g.restore();
+  const a = me(), c = ci(), txt = wrap(a.text, 224, 16).slice(0, 4), top = 36 + Math.floor((166 - (72 + 14 + 10 + (txt.length - 1) * 17)) / 2); text(a.name, 8, 19, 16, C.v1); text("140 BPM".replace("140", get("BPM")), 232, 12, 8, C.dim, 1);
+  text(a.type + " - " + a.fam, 8, 31, 8, C.rose); text(isC() ? "+ " + T().name : c >= 0 ? "+ " + D.K[c].name : String(S.sel + 1).padStart(2, "0") + "/" + A.length, 232, 31, 8, isC() || c >= 0 ? C.w : C.v1, 1);
+  VIEW[a.view](8, top, 224, 72);
+  txt.forEach((l, i) => text(l, 8, top + 96 + i * 17, 16, C.w));
+  box(8, 203, 224, 1, C.v2);
+  /* les presets : le choisi, et le suivant qui monte */
+  const i = cur(), n = a.list.length, o = S.slide * 17, nx = mod(free() ? 0 : i + 1, n), s = free() ? "LIBRE" : pname(i), w = tw(s, 16);
+  g.save(); g.beginPath(); g.rect(0, 205, 240, 35); g.clip(); text(s, 120, 219 + o, 16, C.w, .5); if (!o) { text("{", 112 - w / 2, 219, 16, C.v1, 1); text("}", 128 + w / 2, 219, 16, C.v1); } if (!free() && a.list[i][1]) box(146 + w / 2, 212 + o, 4, 4, C.rose); if (n > 1 || free()) text(pname(nx), 120, 236 + o, 16, C.glow, .5); g.restore();
   S.slide *= .7; if (Math.abs(S.slide) < .08) S.slide = 0;
 }
 function pot(k, e, on) {
@@ -181,7 +198,7 @@ function pot(k, e, on) {
   text(e.l, X, 113, 8, on ? C.rose : C.w, .5); if (on) box(X - w / 2, 116, w, 1, C.rose);
   const pt = (a, r, c, z) => box(X + Math.sin(a) * r - z / 2, Y - Math.cos(a) * r - z / 2, z, z, c), a0 = -2.35, sp = 4.7;
   for (let i = 0; i <= 60; i++) { const u = i / 60, inn = two ? u >= Math.min(.5, fr) && u <= Math.max(.5, fr) : u <= fr, m = two ? 1 : fr ? u / fr : 0; pt(a0 + u * sp, 20, inn ? "rgb(" + (138 + 65 * m | 0) + "," + (43 - 43 * m | 0) + "," + (226 + 19 * m | 0) + ")" : C.off, 4); }
-  for (let i = 0; i < 40; i++) pt(i / 40 * 6.283, 12, on ? C.rose : C.mid, 1);
+  for (let i = 0; i < 40; i++) pt(i / 40 * 6.283, 12, on ? C.rose : C.v2, 1);
   const a = a0 + fr * sp; line(X + Math.sin(a) * 3, Y - Math.cos(a) * 3, X + Math.sin(a) * 11, Y - Math.cos(a) * 11, C.w); const z = tw(s, 16) > 58 ? 8 : 16; text(s, X, z === 16 ? 187 : 184, z, C.w, .5);
 }
 const SL = [0x5555, 0xB6DB, 0x5249, 0xB777, 0x6D6D, 0x0F0F, 0x1111, 0x54A5, 0x5333, 0xA929, 0xAAFF, 0xD501, 0xAAAA, 0xAB6B, 0xBB5D, 0x7597];
@@ -193,7 +210,7 @@ const TOP = {
   algo() { const a = me(); text(a.name, 8, 44, 24, C.v1); text(isC() ? "+ " + T().name : a.fam, 232, 41, 8, isC() ? C.w : C.rose, 1); phrase(a.phrase); },
   mod() { const t = get("MTYPE"), a = get("MAMT") / 127, sp = get("MSPEED") / 127, sh = get("MSHAPE") / 127, f = u => { const c = v => sh < .5 ? v * v * (1 - 2 * sh) + v * 2 * sh : v * (2 - 2 * sh) + (1 - (1 - v) * (1 - v)) * (2 * sh - 1), w = u * (1 + sp * 7); return [0, c(Math.max(0, 1 - u * (.6 + sp * 5))), 1 - c(Math.max(0, 1 - u * (.6 + sp * 5))), (1 - Math.cos(w * 6.28)) / 2, ((Math.floor(w * 2) * 7919) % 13) / 13, 1 - c(Math.max(0, 1 - u * (.6 + sp * 5))), (1 - Math.cos(w * 3.14)) / 2][t] * a; }, Q = []; for (let i = 0; i <= 224; i += 2) Q.push([8 + i, 76 - f(i / 224) * 48]); box(8, 77, 224, 1, C.off); poly(Q, C.v1); },
   mix() { [["OSC", "OSC"], ["NOISE", "NOISE"], ["RING", "RING"], ["ROUGH", "ROUGH"]].forEach(([l, n], i) => { const y = 26 + i * 15, v = get(n) / 127; text(l, 8, y + 7, 8, C.w); box(48, y, 184, 8, C.off); for (let k = 0; k < 184 * v; k += 4) { const m = k / 184; box(48 + k, y, 3, 8, "rgb(" + (138 + 65 * m | 0) + "," + (43 - 43 * m | 0) + "," + (226 + 19 * m | 0) + ")"); } }); },
-  filt() { const t = get("FTYPE"), c = get("CUT") / 127, r = get("RESO") / 127, Q = []; if (t === 3) { text("SANS FILTRE : L'ALGO NU", 120, 50, 8, C.dim, .5); box(8, 60, 224, 1, C.v1); return; } for (let i = 0; i <= 224; i += 2) { const d = (i / 224 - c) * 8, pk = r * 1.1 * Math.exp(-d * d * (3 + r * 14)), b = t === 0 ? 1 / (1 + Math.exp(d * 4)) : t === 2 ? 1 / (1 + Math.exp(-d * 4)) : Math.exp(-d * d * .9); Q.push([8 + i, 76 - Math.min(1.25, b * .7 + pk * .55) * 40]); } box(8, 77, 224, 1, C.off); poly(Q, C.v1); },
+  filt() { const t = get("FTYPE"); if (t === 3) { text("SANS FILTRE : L'ALGO NU", 120, 50, 8, C.dim, .5); box(8, 60, 224, 1, C.v1); return; } box(8, 77, 224, 1, C.off); curve(t, get("CUT"), get("RESO") / 127, 8, 76, 224, 40); },
   env() { const q = n => 6 + get(n) / 127 * 48, a = q("ATK"), d = q("DEC"), r = q("REL"), s = 80 - get("SUS") / 127 * 52, x = 8 + a, y = x + d, z = Math.max(y + 10, 226 - r); poly([[8, 80], [x, 26], [y, s], [z, s], [Math.min(232, z + r), 80]], C.v1); for (const [X, Y] of [[x, 26], [y, s], [z, s]]) box(X - 2, Y - 2, 5, 5, C.w); box(8, 81, 224, 1, C.off); },
   lfo() { const w = get("LWAVE"), dp = get("LDEPTH") / 127, n = 1 + get("LRATE") / 127 * 7, Q = [], t = performance.now() / 1000; for (let i = 0; i <= 224; i += 2) { const u = i / 224 * n + t * .3, p = u % 1, v = [Math.sin(p * 6.28), 1 - 4 * Math.abs(p - .5), 1 - 2 * p, p < .5 ? 1 : -1, (((Math.floor(u) * 7919) % 17) / 8.5) - 1][w]; Q.push([8 + i, 52 - v * dp * 25]); } box(8, 52, 224, 1, C.off); poly(Q, C.v1); const d = get("LDEST"); text(["GRAVE", "FERME", "GAUCHE"][d], 8, 88, 8, C.dim); text(["AIGU", "OUVERT", "DROITE"][d], 232, 88, 8, C.dim, 1); },
   fx() { ["DRIVE", "CRUSH", "DELAY", "REVERB"].forEach((n, i) => { const x = 8 + i * 58, v = get(n), on = v > 0; box(x, 34, 50, 36, on ? C.v2 : C.line); box(x + 1, 35, 48, 34, C.bg); if (on) box(x + 1, 69 - v / 127 * 33, 48, v / 127 * 33, C.off); text(n, x + 25, 55, 8, on ? C.w : C.dim, .5); if (i < 3) box(x + 51, 51, 6, 2, C.mid); }); },
@@ -202,27 +219,27 @@ const TOP = {
   arp() { const m = get("AMODE"), o = get("AOCT"), seq = [0, 1, 2, 3], n = 4 * o, gt = get("AGATE") / 100; if (!m) { text("OFF", 120, 56, 16, C.dim, .5); return; } for (let i = 0; i < 16; i++) { const sp = 2 * n - 2, k = m === 2 ? n - 1 - i % n : m === 3 ? (i % sp < n ? i % sp : sp - i % sp) : m === 7 ? n - 1 - (i % sp < n ? i % sp : sp - i % sp) : m === 4 || m === 13 ? (i * 7 + 3) % n : m === 6 ? 0 : i % n; box(8 + i * 14, 74 - k * 46 / n, 12 * gt + 1, 4, C.v1); } for (let i = 1; i < o; i++) for (let x = 8; x < 232; x += 6) box(x, 76 - i * 46 / o, 2, 1, C.mid); },
   compo() { const c = ci(); if (c < 0) { text("OFF", 8, 44, 24, C.dim); phrase("Une composition joue avec le timbre en cours : " + T().name); return; } const a = D.K[c]; text(a.name, 8, 44, 24, C.v1); text("+ " + T().name, 232, 41, 8, C.w, 1); phrase(a.phrase); },
   step() { const st = steps(), len = 8 << get("LEN"), cs = get("STEP"), b = Math.floor((ps() >= 0 && ci() < 0 ? ps() : cs) / 16) * 16, now = ps(), ns = st.filter(s => s.n >= 0).map(s => s.n), lo = Math.min(...ns, 60), hi = Math.max(...ns, lo + 12), Y = n => 86 - (n - lo) / (hi - lo) * 54; for (let i = 0; i < 16; i++) { const k = b + i, x = 8 + i * 14; if (k === now && ci() < 0) box(x, 28, 13, 62, C.off); if (!(i & 3)) { box(x, 28, 1, 62, C.line); } if (k >= len) box(x + 3, 58, 7, 1, C.off); } st.forEach((s, k) => { if (s.n < 0 || k < b || k >= b + 16) return; const x = 8 + (k - b) * 14, h = s.f & 1 ? 7 : 4, on = now >= k && now < k + s.l && ci() < 0; box(x + 1, Y(s.n) - h / 2, Math.min(s.l, 16 - (k - b)) * 14 - 3, h, on ? C.w : C.v1); if (s.f & 2) for (let i = 0; i < 4; i++) box(x + s.l * 14 + i * 3 - 2, Y(s.n), 1, 2, C.dim); }); if (cs >= b && cs < b + 16) box(8 + (cs - b) * 14, 92, 12, 3, C.v1); for (let i = 0; i < 4; i++) box(118 + i * 11, 6, 8, 4, i * 16 >= len ? C.off : i * 16 === b ? C.v1 : C.v2); },
-  seq() { const st = steps(), len = 8 << get("LEN"), now = ps(), f = new Array(64).fill(0); st.forEach((s, k) => { if (s.n >= 0) { f[k] = 1; for (let i = 1; i < s.l && k + i < 64; i++) f[k + i] = f[k + i] || 2; } }); for (let i = 0; i < 64; i++) { const x = 9 + (i & 15) * 14, y = 24 + (i >> 4) * 18; if (i >= len) { box(x, y, 11, 14, C.off); box(x + 1, y + 1, 9, 12, C.bg); } else box(x, y, 11, 14, i === now && ci() < 0 ? C.w : f[i] === 1 ? C.v1 : f[i] ? C.v2 : C.off); } },
+  seq() { const st = steps(), len = 8 << get("LEN"), now = ps(), f = new Array(64).fill(0); st.forEach((s, k) => { if (s.n >= 0) { f[k] = 1; for (let i = 1; i < s.l && k + i < 64; i++) f[k + i] = f[k + i] || 2; } }); for (let i = 0; i < 64; i++) { const x = 9 + (i & 15) * 14, y = 23 + (i >> 4) * 17; if (i >= len) { box(x, y, 11, 13, C.off); box(x + 1, y + 1, 9, 11, C.bg); } else box(x, y, 11, 13, i === now && ci() < 0 ? C.w : f[i] === 1 ? C.v1 : f[i] ? C.v2 : C.off); } },
 };
 const ps = () => look()[2];
 function state() { const rec = get("REC"), pl = playing(), s = rec ? "REC" : pl ? "PLAY" : "STOP", c = rec || pl ? C.v1 : C.line; if (rec && (performance.now() / 250 & 1)) return; box(190, 2, 42, 12, c); box(191, 3, 40, 10, C.bg); if (rec) box(194, 6, 5, 5, c); else if (pl) { for (let i = 0; i < 4; i++) box(195 + i, 5 + i, 1, 7 - i * 2, c); } else box(195, 6, 5, 5, C.dim); text(s, 203, 11, 8, rec || pl ? C.w : C.dim); }
 function page() {
   const p = PAGES[S.page], G = GROUP[p.grp] || SOUND, L = p.k(), X = p.x(); let x = 8;
-  G.forEach(t => { const on = t === S.page || (t === "fx" && S.page === "slice"), l = t === "fx" && S.page === "slice" ? "SLICE" : PAGES[t].tab; text(l, x, 11, 8, on ? C.w : C.v2l); if (on) box(x, 14, tw(l), 1, C.rose); x += tw(l) + (p.grp ? 12 : 8); }); if (p.grp) state();
+  G.forEach(t => { const on = t === S.page || (t === "fx" && S.page === "slice"), l = t === "fx" && S.page === "slice" ? "SLICE" : PAGES[t].tab; text(l, x, 11, 8, on ? C.w : C.v1); if (on) box(x, 14, tw(l), 1, C.rose); x += tw(l) + (p.grp ? 12 : 8); }); if (p.grp) state();
   TOP[S.page]();
-  X.forEach((e, i) => { const on = S.foc === 4 + i, xx = 8 + i * 76; text(e.l, xx, 98, 8, on ? C.rose : C.dim); if (on) box(xx, 101, tw(e.l), 1, C.rose); text(e.f(get(e.n)), xx + tw(e.l) + 5, 98, 8, C.w); });
+  X.forEach((e, i) => { const on = S.foc === 4 + i, xx = 8 + i * 76; text(e.l, xx, 98, 8, on ? C.rose : C.glow); if (on) box(xx, 101, tw(e.l), 1, C.rose); text(e.f(get(e.n)), xx + tw(e.l) + 5, 98, 8, C.w); });
   L.forEach((e, k) => pot(k, e, S.foc === k));
-  box(0, 208, 240, 1, C.line); const i = cur(), n = free() ? "--" : String(i + 1).padStart(2, "0"); text(n, 8, 229, 16, C.v2l); text(free() ? "LIBRE" : me().list[i][0], 14 + tw(n, 16), 229, 16, C.w); const q = S.page === "slice" ? 6 : G.indexOf(S.page); text((q + 1) + "/" + G.length, 232, 227, 8, C.dim, 1); text(me().name, 210, 227, 8, C.rose, 1);
+  box(0, 208, 240, 1, C.v2); const i = cur(), n = free() ? "--" : String(i + 1).padStart(2, "0"); text(n, 8, 229, 16, C.v1); text(free() ? "LIBRE" : me().list[i][0], 14 + tw(n, 16), 229, 16, C.w); const q = S.page === "slice" ? 6 : G.indexOf(S.page); text((q + 1) + "/" + G.length, 232, 229, 8, C.dim, 1); text(me().name, 214, 229, 16, C.rose, 1);
 }
 function frame(y, h) { const d = g.getImageData(0, 0, 240, 240), p = d.data; for (let i = 0; i < p.length; i++) if ((i & 3) < 3) p[i] >>= 2; g.putImageData(d, 0, 0); box(12, y, 216, h, C.v1); box(13, y + 1, 214, h - 2, C.bg); for (const [X, Y] of [[12, y], [227, y], [12, y + h - 1], [227, y + h - 1]]) box(X, Y, 1, 1, C.bg); }
-function brace(s, y, num) { const w1 = num ? tw(num, 16) + 8 : 0, z = w1 + tw(s, 24) > 176 ? 16 : 24, w = w1 + tw(s, z), X = 120 - w / 2; if (num) text(num, X, y, 16, C.v2l); text(s, X + w1, y, z, C.w); text("{", X - 8, y, 24, C.v1, 1); text("}", X + w + 8, y, 24, C.v1); }
+function brace(s, y, num) { const w1 = num ? tw(num, 16) + 8 : 0, z = w1 + tw(s, 24) > 176 ? 16 : 24, w = w1 + tw(s, z), X = 120 - w / 2; if (num) text(num, X, y, 16, C.v1); text(s, X + w1, y, z, C.w); text("{", X - 8, y, 24, C.v1, 1); text("}", X + w + 8, y, 24, C.v1); }
 function popup() {
   const k = S.pop.kind, a = me(), n = A.length;
-  if (k === "algo") { frame(34, 172); text(A[mod(S.sel - 1, n)].name, 120, 57, 16, C.dim, .5); brace(a.name, 88, String(S.sel + 1).padStart(2, "0")); text(A[mod(S.sel + 1, n)].name, 120, 113, 16, C.dim, .5); box(24, 122, 192, 1, C.line); text(a.type + " - " + a.fam, 120, 136, 8, C.rose, .5); wrap(a.phrase, 200, 16).slice(0, 3).forEach((l, i) => text(l, 120, 155 + i * 17, 16, C.w, .5)); return; }
+  if (k === "algo") { frame(34, 172); text(A[mod(S.sel - 1, n)].name, 120, 57, 16, C.glow, .5); brace(a.name, 88, String(S.sel + 1).padStart(2, "0")); text(A[mod(S.sel + 1, n)].name, 120, 113, 16, C.glow, .5); box(24, 122, 192, 1, C.v2); text(a.type + " - " + a.fam, 120, 136, 8, C.rose, .5); wrap(a.phrase, 200, 16).slice(0, 3).forEach((l, i) => text(l, 120, 155 + i * 17, 16, C.w, .5)); return; }
   frame(75, 88);
   if (k === "msg") return brace(S.pop.x, 127);
   if (k === "clear") { brace("CLEAR ?", 118); box(40, 136, 160, 6, C.off); box(40, 136, 160 * S.clear, 6, C.v1); return; }
-  const L = a.list, i = cur(); if (L.length > 1) { text(pname(mod(i - 1, L.length)), 120, 97, 16, C.dim, .5); text(pname(mod(i + 1, L.length)), 120, 155, 16, C.dim, .5); } brace(L[i][0], 127, String(i + 1).padStart(2, "0"));
+  const L = a.list, i = cur(); if (L.length > 1) { text(pname(mod(i - 1, L.length)), 120, 97, 16, C.glow, .5); text(pname(mod(i + 1, L.length)), 120, 155, 16, C.glow, .5); } brace(L[i][0], 127, String(i + 1).padStart(2, "0"));
 }
 let mini;
 /* l'écran de démarrage : le même calcul que firmware/src/ui_splash.c (spl_hash, mêmes dates, mêmes formes) ; un clic ou une touche le passe */
@@ -252,8 +269,8 @@ let hold = 0; const HOLD = { EDIT: 1, "OCT-": 1, "OCT+": 1, REC: 1 };
 function unlatch() { if (S.latch) { BTN[S.latch].classList.remove("latch"); S.latch = null; } }
 function button(name, x, y, c) {
   const e = el("button", c); name.split("\n").forEach((t, i) => { if (i) e.append(el("br")); e.append(t); }); e.setAttribute("aria-label", name.replace("\n", " ")); BTN[name] = at(e, x, y); let t0 = 0, tm = 0, done = false, raf = 0;
-  const down = () => { audio(); t0 = performance.now(); done = false; e.classList.add("dn"); if (S.latch === "REC" && name === "PLAY\nSTOP") { const f = () => { S.clear = Math.min(1, (performance.now() - t0) / 1000); pop("clear", 200); if (S.clear >= 1) { W.w_clear(); done = true; clearInterval(raf); unlatch(); pop("msg", 1000, "CLEAR"); } }; raf = setInterval(f, 30); return; } if (HOLD[name]) tm = setTimeout(() => { done = true; unlatch(); S.latch = name; hold = performance.now() + 5000; e.classList.add("latch"); }, 450); };
-  const up = () => { clearTimeout(tm); clearInterval(raf); e.classList.remove("dn"); if (!t0) return; t0 = 0; if (S.pop && S.pop.kind === "clear") { S.pop = null; unlatch(); return; } if (done) return; if (S.latch === name) { unlatch(); return; } TAP[name](); };
+  const down = () => { audio(); t0 = performance.now(); done = false; e.classList.add("dn"); if (S.latch === "REC" && name === "PLAY\nSTOP") { const f = () => { S.clear = Math.min(1, (performance.now() - t0) / 1000); pop("clear", 200); if (S.clear >= 1) { W.w_clear(); done = true; clearInterval(raf); unlatch(); pop("msg", 1000, "CLEAR"); } }; raf = setInterval(f, 30); return; } if (HOLD[name]) tm = setTimeout(() => { done = true; unlatch(); S.latch = name; hold = performance.now() + 5000; e.classList.add("latch"); }, 450); if (name === "REC") raf = setInterval(() => { const ms = performance.now() - t0; if (ms < 600) return; S.clear = Math.min(1, ms / 2000); pop("clear", 200); if (ms >= 2000) { W.w_clear(); done = true; clearInterval(raf); unlatch(); pop("msg", 1000, "CLEAR"); } }, 30); };
+  const up = () => { clearTimeout(tm); clearInterval(raf); e.classList.remove("dn"); if (!t0) return; t0 = 0; if (S.pop && S.pop.kind === "clear") { S.pop = null; if (name !== "REC") unlatch(); return; } if (done) return; if (S.latch === name) { unlatch(); return; } TAP[name](); };
   e.onpointerdown = v => { e.setPointerCapture(v.pointerId); down(); }; e.onpointerup = up; e.onpointercancel = () => { clearTimeout(tm); clearInterval(raf); t0 = 0; e.classList.remove("dn"); };
   e.onkeydown = v => { if ((v.key === "Enter" || v.key === " ") && !v.repeat) { v.preventDefault(); v.stopPropagation(); down(); } }; e.onkeyup = v => { if (v.key === "Enter" || v.key === " ") up(); };
 }

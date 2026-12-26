@@ -60,8 +60,52 @@ Le réglage **ALGO** de la page FILT change l'intérieur du filtre.
 
 ## 3. Les algos au circuit particulier
 
-Ils remplacent ou détournent une partie de la chaîne. Les autres entrent simplement au premier étage. FM, CROISEE, RUNGLER, KARPLUS et LORENZ sont
-dessinés dans le [README](../README.md#la-chaîne-du-son).
+Ils remplacent ou détournent une partie de la chaîne. Les autres entrent simplement au premier étage.
+
+**FM** : l'enveloppe du filtre fait baisser la brillance de la FM. Le son s'assombrit en s'éteignant, comme un métal frappé.
+
+```mermaid
+flowchart LR
+  O2[Onde 2] -->|INDEX| O1[Onde 1] --> C([MIX, FILTRE...])
+  E{{Enveloppe<br>du filtre}} -.->|fait baisser INDEX| O2
+```
+
+**CROISEE** : une voix muette donne sa forme à une matière.
+
+```mermaid
+flowchart LR
+  V[Voix cachée<br>ou o a é i] --> M8[8 filtres<br>mesurent] -.->|forme de la voix| I8[8 filtres<br>imposent]
+  X[Vent, métal ou feu] --> I8 --> C([MIX, FILTRE...])
+```
+
+**RUNGLER** : deux ondes se dérèglent l'une l'autre, en boucle.
+
+```mermaid
+flowchart LR
+  A[Onde 1] --> C([MIX, FILTRE...])
+  A -->|haut ou bas ?| R[Mémoire<br>de 8 bits]
+  B[Onde 2] -->|bat la mesure| R
+  R -.->|change la hauteur| A
+  R -.->|change la hauteur| B
+```
+
+**KARPLUS** : une corde, c'est du bruit qui tourne en rond.
+
+```mermaid
+flowchart LR
+  N[Bruit] --> L[Boucle<br>longueur = la note] --> D[Adoucit] --> C([MIX, FILTRE...])
+  D -->|à chaque tour| L
+```
+
+**LORENZ** : un papillon chaotique tient trois réglages à la fois.
+
+```mermaid
+flowchart LR
+  S[5 scies] --> F[Filtre] --> C([MIX, FILTRE...]) --> R[RÉVERB]
+  P{{Papillon<br>de Lorenz}} -.->|X : ouvre| F
+  P -.->|Y : mélange| S
+  P -.->|Z : agrandit la salle| R
+```
 
 **BITMASK** : l'enveloppe du filtre fait défiler les masques.
 

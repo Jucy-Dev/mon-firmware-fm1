@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" font-family="ui-monospace,Menlo,Consolas,monospace" text-anchor="middle">
+<title>Le trajet du son : clavier ou composition, ALGO, MIX, FILTRE, DRIVE, RING, ROUGH, VOLUME, EFFETS, sortie</title>
+<rect width="1000" height="330" rx="14" fill="#080104"/>
+<defs><marker id="f" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8A2BE2"/></marker></defs>
+<text x="135" y="36" font-size="17" fill="#C1C0C0">clavier ou composition</text>
+<g fill="none" stroke="#8A2BE2" stroke-width="3" marker-end="url(#f)">
+<path d="M135 46V70" stroke-dasharray="5 4"/>
+<path d="M242 120H267"/>
+<path d="M482 120H507"/>
+<path d="M722 120H747"/>
+<path d="M242 245H267"/>
+<path d="M482 245H507"/>
+<path d="M722 245H747"/>
+<path d="M855 162V182H135V201"/>
+<path d="M855 288V312H700"/>
+</g>
+<rect x="30" y="75" width="210" height="86" rx="8" fill="#CB00F5" stroke="#E040FB" stroke-width="2"/><text x="135" y="113" font-size="24" font-weight="bold" fill="#FFFFFF">ALGO</text><text x="135" y="139" font-size="16" fill="#FFFFFF">fabrique la matière</text>
+<rect x="270" y="75" width="210" height="86" rx="8" fill="#1A0A22" stroke="#CB00F5" stroke-width="2"/><text x="375" y="113" font-size="24" font-weight="bold" fill="#FFFFFF">MIX</text><text x="375" y="139" font-size="16" fill="#C1C0C0">ajoute du bruit</text>
+<rect x="510" y="75" width="210" height="86" rx="8" fill="#1A0A22" stroke="#CB00F5" stroke-width="2"/><text x="615" y="113" font-size="24" font-weight="bold" fill="#FFFFFF">FILTRE</text><text x="615" y="139" font-size="16" fill="#C1C0C0">ouvre et ferme</text>
+<rect x="750" y="75" width="210" height="86" rx="8" fill="#1A0A22" stroke="#CB00F5" stroke-width="2"/><text x="855" y="113" font-size="24" font-weight="bold" fill="#FFFFFF">DRIVE</text><text x="855" y="139" font-size="16" fill="#C1C0C0">sature</text>
+<rect x="30" y="200" width="210" height="86" rx="8" fill="#1A0A22" stroke="#CB00F5" stroke-width="2"/><text x="135" y="238" font-size="24" font-weight="bold" fill="#FFFFFF">RING</text><text x="135" y="264" font-size="16" fill="#C1C0C0">rend métallique</text>
+<rect x="270" y="200" width="210" height="86" rx="8" fill="#1A0A22" stroke="#CB00F5" stroke-width="2"/><text x="375" y="238" font-size="24" font-weight="bold" fill="#FFFFFF">ROUGH</text><text x="375" y="264" font-size="16" fill="#C1C0C0">fait trembler</text>
+<rect x="510" y="200" width="210" height="86" rx="8" fill="#1A0A22" stroke="#CB00F5" stroke-width="2"/><text x="615" y="238" font-size="24" font-weight="bold" fill="#FFFFFF">VOLUME</text><text x="615" y="264" font-size="16" fill="#C1C0C0">et place L / R</text>
+<rect x="750" y="200" width="210" height="86" rx="8" fill="#1A0A22" stroke="#CB00F5" stroke-width="2"/><text x="855" y="238" font-size="24" font-weight="bold" fill="#FFFFFF">EFFETS</text><text x="855" y="264" font-size="16" fill="#C1C0C0">écho, réverbération</text>
+<text x="650" y="318" font-size="17" fill="#C1C0C0">sortie</text>
+</svg>

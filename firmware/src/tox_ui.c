@@ -126,7 +126,8 @@ static struct {
     char msg[24];
     int32_t slide;                                      /* la ligne des presets défile (Q8, -256 .. 256) */
     uint32_t used;                                      /* boutons qui ont servi à un geste : leur relâchement ne fait rien (bit = B_*) */
-    uint32_t clr_t, home_t;                             /* REC + PLAY, HOME tenus depuis (0 = non) */
+    uint32_t clr_t, home_t, rec_t;                      /* l'effacement, HOME et REC seul tenus depuis (0 = non) */
+    uint32_t clr_ms;                                    /* durée à tenir pour effacer : REC + PLAY 1 s, REC seul 2 s */
     uint32_t kb_seen;
     int16_t ldep, ldst, crush, cur;                     /* LFO DEPTH et DEST, CRUSH, le pas choisi */
     uint32_t enc_ms[4];
@@ -145,7 +146,7 @@ enum {
     X_A, X_B, X_C, X_PITCH, X_FINE, X_SCOOP, X_MTYPE, X_MAMT, X_MSPEED, X_MSHAPE, X_MDELAY, X_OSC, X_NOISE, X_RING, X_ROUGH,
     X_CUT, X_RESO, X_FENV, X_FDEC, X_FTYPE, X_ACC, X_VAR, X_ATK, X_DEC, X_SUS, X_REL, X_LRATE, X_LDEPTH, X_LDEST, X_LWAVE,
     X_DRIVE, X_CRUSH, X_DELAY, X_REVERB, X_SLMODE, X_SLPAT, X_SLRATE, X_SLDEPTH, X_VOLUME, X_VMODE, X_SPREAD, X_TAG,
-    X_BPM, X_LEN, X_SWING, X_GATE, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_COMPO, X_CA, X_CB, X_CC, X_STEP, X_SNOTE, X_SLONG, X_SFLAG, X_N
+    X_BPM, X_LEN, X_SWING, X_GATE, X_CLOCK, X_AMODE, X_ARATE, X_AOCT, X_AGATE, X_COMPO, X_CA, X_CB, X_CC, X_STEP, X_SNOTE, X_SLONG, X_SFLAG, X_N
 };
 enum { F_NUM, F_SGN, F_PC, F_FINE, F_REL, F_VPOLY, F_LENS, F_STEPN, F_NOTES, F_CMP };   /* comment une valeur s'écrit */
 static const char *const N_TLDEST[] = {"PITCH", "FILT", "PAN"};
@@ -179,6 +180,7 @@ static const struct { const char *label, *const *names; int16_t lo, hi; uint16_t
     [X_SPREAD] = {"SPREAD", 0, 0, 127, P_SPRD, 0}, [X_TAG] = {"TAG", NM(N_SFX_TAG), TV_PATCH(tag), 0},
     [X_BPM] = {"BPM", 0, 40, 240, TV_SPEC, 0}, [X_LEN] = {"LEN", 0, 0, 3, TV_SPEC, F_LENS}, [X_SWING] = {"SWING", 0, 0, 100, P_SSWING, F_PC},
     [X_GATE] = {"GATE", 0, 5, 99, TV_SPEC, F_PC},
+    [X_CLOCK] = {"CLOCK", NM(N_CLOCK), TV_SPEC, 0},     /* INT, USB, TRS : params.c */
     [X_AMODE] = {"MODE", NM(N_AMODE), P_AMODE, 0}, [X_ARATE] = {"RATE", NM(N_TARATE), P_ARATE, 0},
     [X_AOCT] = {"OCT", 0, 1, 4, P_AOCT, 0}, [X_AGATE] = {"GATE", 0, 5, 99, TV_SPEC, F_PC},
     [X_COMPO] = {"COMPO", 0, 0, TOX_NK, TV_SPEC, F_CMP}, [X_CA] = {"A", 0, 0, 127, TV_SPEC, 0}, [X_CB] = {"B", 0, 0, 127, TV_SPEC, 0},
@@ -204,7 +206,7 @@ static const struct { const char *tab; uint8_t grp, btn, k[4], x[3]; } TPG[PG_N]
     [PG_ARP] = {"ARP", 1, B_ARP, {X_AMODE, X_ARATE, X_AOCT, X_AGATE}, NOX},
     [PG_COMPO] = {"COMPO", 1, B_ARP, {X_COMPO, X_CA, X_CB, X_CC}, NOX},
     [PG_STEP] = {"STEP", 2, B_SEQ, {X_STEP, X_SNOTE, X_SLONG, X_SFLAG}, NOX},
-    [PG_SEQ] = {"SEQ", 2, B_SEQ, {X_BPM, X_LEN, X_SWING, X_GATE}, NOX},
+    [PG_SEQ] = {"SEQ", 2, B_SEQ, {X_BPM, X_LEN, X_SWING, X_GATE}, {X_CLOCK, X_N, X_N}},
 };
 static const uint8_t TGRP[3][8] = {{PG_ALGO, PG_MOD, PG_MIX, PG_FILT, PG_ENV, PG_LFO, PG_FX, PG_PRST}, {PG_ARP, PG_COMPO}, {PG_STEP, PG_SEQ}};
 static const uint8_t TGRP_N[3] = {8, 2, 2};
@@ -357,6 +359,7 @@ static int32_t tox_get(uint32_t id)
     case X_SLDEPTH: return (TT->p[P_SLDEPTH] * 100 + 63) / 127;
     case X_VMODE: return TT->p[P_VOICE] == V_POLY;
     case X_BPM: return song.g[G_BPM];
+    case X_CLOCK: return song.g[G_CLOCK];
     case X_LEN: return TT->p[P_SLEN] > 32 ? 3 : TT->p[P_SLEN] > 16 ? 2 : TT->p[P_SLEN] > 8;
     case X_GATE: return (TT->p[P_SGATE] * 100 + 64) / 128;
     case X_AGATE: return (TT->p[P_AGATE] * 100 + 64) / 128;
@@ -453,7 +456,11 @@ static void tox_set(uint32_t id, int32_t v)
         panic_req |= 1u;
         TT->p[P_VOICE] = (int16_t)(v ? V_POLY : V_MONO);
         break;
-    case X_BPM: song.g[G_BPM] = (int16_t)v; break;
+    case X_BPM:
+        if (!song.g[G_CLOCK])                           /* (horloge externe : c'est elle qui donne le tempo) */
+            song.g[G_BPM] = (int16_t)v;
+        break;
+    case X_CLOCK: song.g[G_CLOCK] = (int16_t)v; break;  /* (events_block arrête la lecture et repart de zéro) */
     case X_LEN: TT->p[P_SLEN] = (int16_t)(8 << v); break;
     case X_GATE: TT->p[P_SGATE] = (int16_t)((v * 128 + 50) / 100); break;
     case X_AGATE: TT->p[P_AGATE] = (int16_t)((v * 128 + 50) / 100); break;
@@ -733,7 +740,15 @@ static void tox_bump(uint32_t id, int32_t d)
         S.cp = -1;
         return;
     }
-    if (TX[id].hi - TX[id].lo <= 40)                    /* peu de valeurs : un cran à la fois */
+    if (id == X_BPM && song.g[G_CLOCK]) {
+        tox_msg(song.g[G_CLOCK] == 1 ? "HORLOGE USB" : "HORLOGE TRS", 1000);
+        return;
+    }
+    /* RATIO de FM (16 rapports) et MASQUE de BITMASK (32) occupent toute la course du potard : un cran = une valeur. Avec d = 1, l'arrondi de
+     * tox_set rendait la même valeur, et le potard tourné lentement ne bougeait jamais */
+    if (id <= X_C && tox_abc(id) == -2)
+        d = (d > 0 ? 1 : -1) * (tox_pr.nat == 2u ? 8 : 4);
+    else if (TX[id].hi - TX[id].lo <= 40)               /* peu de valeurs : un cran à la fois */
         d = d > 0 ? 1 : -1;
     if (id == X_ARATE) {                                /* de la plus longue à la plus courte, comme Felucca */
         static const uint8_t order[6] = {0, 1, 4, 2, 5, 3};
@@ -849,6 +864,7 @@ static void tox_edit_keys(uint32_t keys)
     }
 }
 
+#define TOX_REC_MS 600                                  /* REC tenu : le pop-up CLEAR ? apparaît */
 /* chaque passage de la boucle principale (main.c), comme ui_input */
 static void tox_input(void)
 {
@@ -874,6 +890,10 @@ static void tox_input(void)
         ui.msg_t = 0;
         tox_msg(ui.msg, 1800);
     }
+    if (clock_lost) {                                   /* PLAY sans horloge externe, ou câble retiré : la lecture s'est arrêtée (seq.c) */
+        tox_msg(clock_lost == 1u ? "PAS D'HORLOGE USB" : "PAS D'HORLOGE TRS", 1800);
+        clock_lost = 0;
+    }
     for (b = 0; b < NB; b++) {
         down |= ((fm1_in.buttons >> panel.btn[b]) & 1u) << b;
         hit |= ((pressed >> panel.btn[b]) & 1u) << b;
@@ -886,16 +906,28 @@ static void tox_input(void)
         tox_edit_keys(lk);
     if ((down >> B_OCTDN & 1u) && (down >> B_OCTUP & 1u))
         S.used |= 1u << B_OCTDN | 1u << B_OCTUP;        /* le mode de secours (main.c), pas un changement d'octave */
-    /* REC tenu + PLAY 1 s : effacer */
+    /* effacer les notes : REC tenu 2 s, ou REC tenu + PLAY 1 s. Le pop-up n'arrive qu'après TOX_REC_MS : un appui normal sur REC ne le montre
+     * pas ; dès qu'il est là, relâcher annule tout (REC ne change pas). Jouer une touche avec REC tenu n'efface jamais rien */
+    if (hit >> B_REC & 1u)
+        S.rec_t = now | 1u;
+    if (!(down >> B_REC & 1u) || notes)
+        S.rec_t = 0;
     if ((hit >> B_PLAY & 1u) && (down >> B_REC & 1u)) {
         S.used |= 1u << B_PLAY | 1u << B_REC;
         S.clr_t = now | 1u;
+        S.clr_ms = 1000;
+        S.rec_t = 0;
+    } else if (S.rec_t && !S.clr_t && (int32_t)(now - S.rec_t) >= TOX_REC_MS) {
+        S.used |= 1u << B_REC;
+        S.clr_t = S.rec_t;                              /* (la barre compte depuis l'appui) */
+        S.clr_ms = 2000;
+        S.rec_t = 0;
     }
     if (S.clr_t) {
-        if (!(down >> B_PLAY & 1u) || !(down >> B_REC & 1u)) {
+        if (!(down >> B_REC & 1u) || (S.clr_ms == 1000u ? !(down >> B_PLAY & 1u) : notes != 0u)) {
             S.clr_t = 0;
             S.pop = POP_NONE;
-        } else if ((int32_t)(now - S.clr_t) >= 1000) {
+        } else if (now - S.clr_t >= S.clr_ms) {
             S.clr_t = 0;
             tox_clear();
             tox_msg("CLEAR", 1000);

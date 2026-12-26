@@ -84,6 +84,14 @@ static inline int32_t alg_bp(const tsvf_t *c, int32_t in, int32_t *ic)
     ic[1] = clamp(2 * v2 - ic[1], -150000, 150000);
     return v1;
 }
+/* ce filtre réglé sur une fréquence (incrément, 11 kHz au plus) : g = tan(pi f / fs), k = 1 / Q en Q12. Une division, par bloc */
+static void alg_bp_at(tsvf_t *c, uint32_t inc, int32_t k)
+{
+    int32_t g = sine_i(inc >> 1) * 4096 / alg_cos(inc >> 1), den = 4096 + ((g * (g + k)) >> 12);
+    c->a1 = (4096 << 13) / den;
+    c->a2 = (c->a1 * g) >> 12;
+    c->a3 = (c->a2 * g) >> 12;
+}
 /* une onde en marches d'escalier, sans saut brutal : la marche est étalée sur ~1 échantillon.
  * f = position dans la marche (2^32 = une marche), r = alg_step_r(vitesse) */
 static uint32_t alg_step_r(uint32_t sinc) { return (1u << 27) / ((sinc >> 12) | 1u); }

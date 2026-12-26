@@ -147,9 +147,12 @@ def page(d):
         algos.append(dict(n=i + 1, name=a["name"], compo=a.get("kind", 0), fam=a["fam"].lower(), an=c["an"], auteur=c["auteur"], texte=c["texte"], pots=a["pots"],
                           sources=c["sources"], son=r[0], row=r[2], p=r[3] if len(r) > 3 else None, avec=liste.T[r[4]]["name"] if len(r) > 4 else None))
     mot = s[s.index("/* ================================================================ le moteur"):s.index("/* ---- fin du moteur")]
+    if os.environ.get("ALG_ESSAIS"):                    # les timbres à l'écoute : tous leurs presets, et les 3 potards
+        algos = [dict(x, sons=[dict(n=r[0], row=r[2], p=o[1]) for r, o in zip(a["list"], a["own"])]) for x, a in zip(algos, liste.T) if a["key"] in liste.NOUVEAUX]
     mini = dict(algos=algos, params=params, pn=data["pn"], heap=data["heap"], wasm=data["wasm"])
-    e = open(os.path.join(HERE, "ecoute.html"), encoding="utf-8").read().replace("/*MOTEUR*/", mot)
-    out = os.path.join(d, "ecoute.html")
+    nom = "nouveaux.html" if os.environ.get("ALG_ESSAIS") else "ecoute.html"
+    e = open(os.path.join(HERE, nom), encoding="utf-8").read().replace("/*MOTEUR*/", mot)
+    out = os.path.join(d, nom)
     open(out, "w", encoding="utf-8").write(e.replace("/*DATA*/null", json.dumps(mini, ensure_ascii=False).replace("</", "<\\/")))
     print("-> %s" % out)
 

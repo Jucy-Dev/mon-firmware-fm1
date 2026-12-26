@@ -131,6 +131,29 @@ f("MORSE", "cmp_morse", "1851, 1906 et 1921", "Eugène Prouhet, Axel Thue et Mar
   "On écrit le numéro de chaque pas en 0 et en 1, et on compte les 1 : pair ou impair. Cette question toute bête donne une suite qui ne se répète jamais, et où aucun motif ne revient trois fois de suite. En la lisant à trois vitesses, on place trois sons. Le groove a l'air cassé, presque joué à la main, mais il n'y a aucun hasard : il est toujours le même.",
   [("Thue-Morse sequence", W + "Thue%E2%80%93Morse_sequence"), ("J. Shallit, université de Waterloo (PDF)", "https://cs.uwaterloo.ca/~shallit/Talks/piday2.pdf")], "CASSE")
 
+# ---------------------------------------------------------------- à l'écoute (faire.sh nouveaux)
+f("LARSEN", "alg_larsen", "vers 1910", "Søren Larsen (l'effet) ; Julius O. Smith (la boucle guitare et ampli) ; choix de l'harmonique : maison",
+  "On approche un micro de son enceinte : le son tourne en rond, grossit à chaque tour et devient un sifflement. HARMON. choisit la hauteur où il accroche, GAIN la violence. MICRO fait bouger le micro : le sifflement lâche une hauteur et saute sur une autre.",
+  [("J. O. Smith, « Amplifier Feedback », Physical Audio Signal Processing", JOS + "pasp05/Amplifier_Feedback.html"), ("Audio feedback", W + "Audio_feedback")], "ACCROCHE")
+f("SYRINX", "alg_syrinx", "2011 (le modèle lu)", "Gabriel Mindlin et son équipe (Buenos Aires)",
+  "Un oiseau chante avec deux gestes : il souffle, et il tend un muscle. Selon que la tension vient avant ou après le souffle, la syllabe monte, descend ou fait une bosse. Ici, un vrai petit modèle de sa gorge vibre et se tait selon la pression. Très vite, on n'entend plus un oiseau mais un insecte.",
+  [("E. Arneodo, Y. Sanz Perl, G. Mindlin, « Acoustic signatures of sound source-tract coupling », 2011", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3909991"), ("E. Arneodo et al., « Prosthetic Avian Vocal Organ », PLoS Comput. Biol., 2012", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3386162")], "MERLE")
+f("RESSORT", "alg_ressort", "2009", "Vesa Välimäki, Jonathan Abel, Julius O. Smith ; Julian Parker (réverbération à ressort)",
+  "Dans un ressort, les aigus voyagent plus vite que les graves. Un simple clic en ressort étalé : l'aigu d'abord, le grave ensuite, et on entend « piou », comme un laser de film. Ici, 24 petits filtres retardent chaque hauteur différemment, et le son refait le tour plusieurs fois.",
+  [("J. Parker, « Efficient Dispersion Generation Structures for Spring Reverb Emulation », 2011 (PDF)", "https://acris.aalto.fi/ws/portalfiles/portal/13004391/art_10.1155_2011_646134.pdf"), ("V. Välimäki, J. Abel, J. O. Smith, « Spectral Delay Filters », JAES 57, 2009", None)], "PIOU")
+f("HEXA", "alg_hexa", "1980", "Roland, pour la TR-808 ; étude du circuit : Kurt Werner, Jonathan Abel, Julius O. Smith (2014)",
+  "La cymbale de la TR-808 n'est pas du bruit : ce sont six ondes carrées volontairement désaccordées, dont on ne garde que l'aigu. Ça grésille comme du métal. Ici la note déplace les six ondes ensemble, et FER les multiplie entre elles pour un son plus dur.",
+  [("K. Werner, J. Abel, J. O. Smith, « The TR-808 Cymbal », ICMC-SMC, 2014 (PDF)", "https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf"), ("G. Reid, « Practical Cymbal Synthesis », Sound On Sound, 2002", "https://www.soundonsound.com/techniques/practical-cymbal-synthesis")], "CYMBALE")
+f("SPIRALE", "alg_spirale", "1964", "Roger Shepard ; Jean-Claude Risset pour la montée continue",
+  "Une illusion : le son monte sans arrêt et n'arrive jamais. Plusieurs sons montent ensemble, espacés du même intervalle. Celui du haut s'éteint doucement pendant qu'un autre naît en bas, et l'oreille ne remarque pas l'échange. C'est l'escalier sans fin, idéal avant un drop.",
+  [("Shepard tone", "https://mathworld.wolfram.com/ShepardTone.html"), ("Shepard/Risset tones, université de Southampton", "https://blog.soton.ac.uk/soundwaves/hearing-sounds/2-shepardrisset-tones/")], "MONTEE")
+f("SYNC", "alg_sync", "années 1970 ; calcul de 2010", "inventeur non trouvé ; calcul : Jari Kleimola, Victor Lazzarini, Joseph Timoney, Vesa Välimäki",
+  "Une première onde donne la note. Une deuxième, plus rapide, est obligée de repartir de zéro à chaque tour de la première. Quand on accélère la deuxième, la note ne bouge pas mais le timbre se déchire. C'est le lead qui hurle des synthés analogiques.",
+  [("J. Kleimola et al., « Phaseshaping Oscillator Algorithms for Musical Sound Synthesis », SMC, 2010 (PDF)", "https://mural.maynoothuniversity.ie/4100/1/SMC2010.pdf"), ("Oscillator sync", W + "Oscillator_sync")], "DECHIRE")
+f("POKEY", "alg_pokey", "1979", "Atari (puce POKEY)",
+  "Les vieilles consoles n'avaient pas de vrai bruit : elles lisaient une suite de 0 et de 1 qui semble due au hasard, mais qui se répète. Très courte, la suite devient une note métallique. En sautant des chiffres, on tombe sur un autre motif : chaque DIVISEUR est un autre timbre.",
+  [("POKEY", W + "POKEY")], "PUCE")
+
 
 def main():
     """recopie année, auteur et sources dans l'en-tête des fichiers C (le code n'est pas touché)"""

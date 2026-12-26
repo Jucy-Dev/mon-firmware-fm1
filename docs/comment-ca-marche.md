@@ -186,10 +186,13 @@ baveux et les cris stridents.
 | **LEN** | la longueur de la boucle : 8, 16, 32 ou 64 pas |
 | **SWING** | retarde un pas sur deux : le groove balance |
 | **GATE** | notes piquées ou liées |
+| **CLOCK** (SELECT) | qui donne le tempo : INT le FM-1, USB l'ordinateur, TRS une machine en MIDI |
+
+Pour repartir de zéro, garde **REC** enfoncé 2 secondes : les notes de la boucle s'effacent.
 
 ## Ce que le FM-1 retient
 
-Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle et le tempo. Pour qu'il les retienne, arrête la boucle et attends une minute
+Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle, le tempo et le choix de l'horloge. Pour qu'il les retienne, arrête la boucle et attends une minute
 avant d'éteindre.
 
 Les réglages que tu changes dans un son ne s'enregistrent pas : à l'allumage, le preset revient comme il était.

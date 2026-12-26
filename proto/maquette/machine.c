@@ -812,6 +812,33 @@ static int32_t *m_look(void)
     m_view[1] = m_scope_w;
     m_view[2] = M.v[M_PLAY] ? M.step : -1;
     m_view[3] = run == alg_rungler ? ((const alg_rung_t *)s)->reg : 0;
+    if (!run) {                                         /* onde du moteur : enveloppe du filtre, indice FM en cours, RATIO */
+        o[0] = trk[0].v[vi].active ? trk[0].v[vi].s[0] >> 12 : -1;
+        o[1] = ((const sfx_part_t *)ENG_MEM(0))->vx[vi].kprev;
+        o[2] = SFX_RATIO_Q12[m_pa.ratio & 15];
+    }
+    if (run == alg_terrain) {
+        const alg_terrain_t *a = s;
+        uint32_t m = 1u + (uint32_t)m_get(M_A) / 26u;
+        o[0] = (int32_t)(a->cx * 32u >> 16);
+        o[1] = (int32_t)(a->cy * 32u >> 16);
+        o[2] = (int32_t)((a->p2 - m * a->p1) >> 16);
+    }
+    if (run == alg_band)
+        for (k = 0; k < 4; k++)
+            o[k] = trk[0].v[vi].active ? ((const alg_band_t *)s)->y1[k] : 0;
+    if (run == alg_phisem)
+        o[0] = trk[0].v[vi].active ? ((const alg_phisem_t *)s)->e : 0;
+    if (run == alg_ks) {                                /* la boucle en 64 points, et la place de la tête dans la période */
+        const alg_ks_t *a = s;
+        uint32_t p8 = 0xFFFFFFFFu / ((m_scope_inc >> 8) | 1u);
+        while (p8 > (ALG_KN - 3u) << 8)
+            p8 /= 2u;
+        p8 = p8 < 512u ? 512u : p8;
+        m_view[3] = (int32_t)(((a->w - 1u) << 8) % p8 * (0xFFFFFFFFu / p8) >> 16);
+        for (k = 0; k < 64; k++)
+            o[k] = trk[0].v[vi].active ? a->d[(a->w - 1u - (k * p8 >> 14)) & (ALG_KN - 1u)] : 0;
+    }
     if (run == alg_gendyn)
         for (k = 0; k < 16; k++)
             o[k] = ((const alg_gendyn_t *)s)->amp[k];

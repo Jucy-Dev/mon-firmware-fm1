@@ -40,7 +40,7 @@ l'algo en cours, et des pages de réglages communes à tous. Ce que chaque régl
 | **EDIT maintenu + une touche** | OP1 ALGO, OP2 MOD, OP3 MIX, OP4 FILT, OP5 ENV, OP6 LFO, PIT la hauteur (PITCH), GLO PRST ; **MONO** et **POLY** : le mode de voix, avec un pop-up. Sans EDIT, ces touches jouent leur note |
 | **OCT maintenu + ALGORITHM** | transposition, ±12 demi-tons, avec un pop-up |
 | **HOME maintenu** | la version, la batterie, les auteurs et la licence |
-| **REC maintenu + PLAY/STOP 1 s** | efface la boucle : pop-up `{ CLEAR ? }`, une barre se remplit ; lâcher avant = rien |
+| **REC maintenu 2 s**, ou **REC maintenu + PLAY/STOP 1 s** | efface les notes de la boucle : pop-up `{ CLEAR ? }`, une barre se remplit ; lâcher avant, ou jouer une touche = rien |
 
 OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1, vite à ±2, reste allumée à ±3.
 
@@ -54,7 +54,7 @@ OCT− et OCT+ seuls changent d'octave (±3). Leur LED clignote lentement à ±1
 
 ### Ce que le FM-1 retient
 
-Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle et le tempo. Pour qu'il les retienne, arrête la boucle et attends une minute
+Le FM-1 retrouve à l'allumage l'algo, le preset, la composition, la boucle, le tempo et le choix de l'horloge. Pour qu'il les retienne, arrête la boucle et attends une minute
 avant d'éteindre. Un son retouché, lui, revient à son preset.
 
 ---
@@ -68,10 +68,10 @@ avant d'éteindre. Un son retouché, lui, revient à son preset.
 De haut en bas :
 - le **nom** de l'algo et le tempo ;
 - son **type** : TIMBRE ou COMPO, et sa famille ; à droite, son numéro. Si une composition joue, l'autre nom s'affiche là : `+ LOGIC` ou `+ MARKOV` ;
-- une **animation propre à l'algo**, faite avec le vrai signal ou le vrai état : les bits de LOGIC, le papillon de LORENZ, les créatures de LENIA, les
-  cercles d'EUCLIDE... Les algos sans image parlante montrent leur onde ;
+- une **animation propre à l'algo**, faite avec le vrai signal ou le vrai état : le filtre d'ACID qui s'ouvre devant l'onde, la boucle de bruit de
+  KARPLUS qui s'use, le papillon de LORENZ, les créatures de LENIA, les cercles d'EUCLIDE... Les autres montrent leur onde ;
 - une **explication** en une ou deux phrases ;
-- tout en bas, **en tout petit**, le preset choisi entre accolades et le suivant. Un point rose = preset commun à tous les algos.
+- tout en bas, le preset choisi entre accolades et le suivant. Un point rose = preset commun à tous les algos.
 
 L'animation n'est **que** sur l'accueil : les pages de réglages gardent leurs propres dessins.
 
@@ -223,6 +223,17 @@ qui joue ; tiret violet = le pas qu'on règle ou qu'on enregistre. **STEP** le p
 
 Les 64 pas en 4 rangées de 16. **BPM** 40 à 240, **LEN** 8, 16, 32 ou 64 pas, **SWING**, **GATE** la durée de chaque note dans son pas. Un pas vaut
 toujours une double croche.
+
+SELECT : **CLOCK**, qui donne le tempo.
+
+| CLOCK | Le tempo vient de |
+|---|---|
+| **INT** | le FM-1 : réglage BPM |
+| **USB** | l'ordinateur, par le câble USB |
+| **TRS** | une machine branchée sur l'entrée MIDI TRS, une boîte à rythmes par exemple |
+
+En USB et TRS, le FM-1 suit aussi le départ et l'arrêt de l'autre machine. BPM affiche le tempo reçu et ne se règle plus à la main ; l'accueil écrit
+`USB 128 BPM`. Sans horloge, la lecture s'arrête et l'écran affiche `PAS D'HORLOGE USB` ou `PAS D'HORLOGE TRS`.
 
 ### Effacer la boucle, transposer
 

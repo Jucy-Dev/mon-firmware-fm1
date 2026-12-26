@@ -1,184 +1,132 @@
-# 34 algos pour le FM-1
+<div align="center">
+
+<img src="docs/interface/img/demarrage.gif" width="240" alt="L'écran de démarrage : TOXIC, by Psychollapse">
+
+# TOXIC
+
+**34 machines à sons pour le synthétiseur M-VAVE FM-1**
 
 [![Licence : GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-8A2BE2.svg)](LICENSE)
 
-Un firmware libre pour le synthétiseur **M-VAVE FM-1**, pensé pour la tekno mentale : bruits aigus, métal, nappes instables et rythmes qui se
-réécrivent tout seuls. On tourne le potard **ALGORITHM**, on change de machine à sons.
+### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/) &nbsp;·&nbsp; ⬇️ [Installer la version 1.0](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/)
 
-- **27 timbres** : acid, FM, bytebeat, vocodeur, chaos, cordes, peaux, nappes.
-- **7 compositions** qui écrivent les notes : riffs, mélodies sombres, nuées stéréo, rythmes.
-- **287 presets** : 279 propres à un algo, 8 communs à presque tous les timbres.
-- **Un écran qui explique** : chaque algo a son animation et sa phrase.
-- Séquenceur de 64 pas, arpégiateur, LFO, découpage rythmique, écho et réverbération.
+[Le projet](#1-le-projet) · [Ce qu'il y a dedans](#2-ce-quil-y-a-dedans) · [Les sonorités](#3-les-sonorités) · [Les écrans](#4-les-écrans) · [L'installer](#5-linstaller)
 
-### 🔊 [Écouter les 34 algos](https://jucy-dev.github.io/mon-firmware-fm1/)
+</div>
 
-### ⬇️ [Installer la version 1.0](https://jucy-dev.github.io/mon-firmware-fm1/webapp/installer/)
+---
 
-## Documentation
+## 1. Le projet
 
-| | |
-|---|---|
-| [**Comment ça marche**](docs/comment-ca-marche.md) | les pages, et ce que chaque réglage fait au son |
-| [Les 34 algos](docs/algos.md) | l'histoire de chacun, ses potards, un extrait |
-| [Le moteur](docs/moteur.md) | la chaîne du son, étage par étage |
-| [L'interface](docs/interface/README.md) | tous les boutons, gestes et écrans |
+TOXIC est un firmware libre qui remplace celui du **FM-1**, un petit synthétiseur de poche. Il est fait pour jouer de la **tekno mentale** en live, à
+côté d'une boîte à rythmes : bruits aigus et stridents, métal, nappes instables, sons qui passent de gauche à droite.
 
-## Les algos
+L'idée tient en un geste : on tourne le potard **ALGORITHM**, et le FM-1 devient une autre machine. L'écran montre comment elle fabrique son son.
 
-La page d'écoute lit les sons en ligne ; ici, 🔊 télécharge l'extrait.
+<img src="docs/interface/img/accueils.png" width="1000" alt="Huit écrans d'accueil : ACID, FM, LOGIC, TERRAIN, KARPLUS, LENIA, NUEE et CELLULES, chacun avec son animation et son explication">
 
-### 27 timbres
+## 2. Ce qu'il y a dedans
 
-**Classiques**
+Un **algo** est une façon de fabriquer du son ou des notes. Il y en a 34, de deux sortes :
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 01 | [**ACID**](docs/algos.md#01-acid) | Une scie ou un carré dans un filtre qui couine. | [🔊](docs/sons/01-acid.mp3?raw=true) |
-| 02 | [**FM**](docs/algos.md#02-fm) | Une onde en fait vibrer une autre : du métal. | [🔊](docs/sons/02-fm.mp3?raw=true) |
-| 03 | [**BITMASK**](docs/algos.md#03-bitmask) | Un sinus coupé en 16 tranches, chacune modifiée. | [🔊](docs/sons/03-bitmask.mp3?raw=true) |
-| 04 | [**NOISE**](docs/algos.md#04-noise) | Du bruit blanc sculpté par le filtre. | [🔊](docs/sons/04-noise.mp3?raw=true) |
+| | | |
+|---|---|---|
+| **27 timbres** | fabriquent le son | on les joue au clavier, avec l'arpégiateur ou avec la boucle |
+| **7 compositions** | choisissent les notes | elles jouent toutes seules, avec le timbre en cours |
 
-**Numériques**
+Avec eux : **287 presets**, un séquenceur de 64 pas qui suit une horloge interne, USB ou MIDI TRS, un arpégiateur, un LFO et des effets.
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 05 | [**LOGIC**](docs/algos.md#05-logic) | Deux ondes mélangées bit à bit : XOR, AND, OR. | [🔊](docs/sons/05-logic.mp3?raw=true) |
-| 06 | [**WALSH**](docs/algos.md#06-walsh) | Une somme d'ondes carrées à deux valeurs. | [🔊](docs/sons/06-walsh.mp3?raw=true) |
-| 07 | [**BYTEBEAT**](docs/algos.md#07-bytebeat) | Une formule de calcul jouée comme un son. | [🔊](docs/sons/07-bytebeat.mp3?raw=true) |
-| 08 | [**FBAM**](docs/algos.md#08-fbam) | Une onde dont le volume se module lui-même. | [🔊](docs/sons/08-fbam.mp3?raw=true) |
-| 09 | [**FEEDFM**](docs/algos.md#09-feedfm) | Une FM qui se module avec sa propre sortie. | [🔊](docs/sons/09-feedfm.mp3?raw=true) |
+### Le trajet du son
 
-**Brillants**
+Tous les timbres traversent la même chaîne, dans cet ordre. Un étage à zéro laisse passer le son intact.
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 10 | [**MODFM**](docs/algos.md#10-modfm) | Une FM lisse : les harmoniques montent ensemble. | [🔊](docs/sons/10-modfm.mp3?raw=true) |
-| 11 | [**DSF**](docs/algos.md#11-dsf) | Une infinité d'harmoniques en une seule formule. | [🔊](docs/sons/11-dsf.mp3?raw=true) |
-| 12 | [**VPS**](docs/algos.md#12-vps) | Un cosinus dont on tord la lecture. | [🔊](docs/sons/12-vps.mp3?raw=true) |
-| 13 | [**FOLD**](docs/algos.md#13-fold) | Une onde dont les sommets se replient. | [🔊](docs/sons/13-fold.mp3?raw=true) |
-| 14 | [**TERRAIN**](docs/algos.md#14-terrain) | Un point tourne sur un relief : l'altitude sonne. | [🔊](docs/sons/14-terrain.mp3?raw=true) |
-| 15 | [**ADDITIF**](docs/algos.md#15-additif) | 16 sinus empilés, qui dérivent peu à peu. | [🔊](docs/sons/15-additif.mp3?raw=true) |
+<p><img src="docs/img/chaine-du-son.svg" width="800" alt="Clavier ou composition, puis ALGO, MIX, FILTRE, DRIVE, RING, ROUGH, VOLUME, EFFETS, et la sortie"></p>
 
-**Voix**
+Quelques algos y ajoutent leur propre circuit : [ils sont dessinés ici](docs/moteur.md#3-les-algos-au-circuit-particulier).
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 16 | [**VOSIM**](docs/algos.md#16-vosim) | Des petites bosses, puis du silence : un nez. | [🔊](docs/sons/16-vosim.mp3?raw=true) |
-| 17 | [**CROISEE**](docs/algos.md#17-croisee) | Une voix invisible sculpte du vent ou du feu. | [🔊](docs/sons/17-croisee.mp3?raw=true) |
+## 3. Les sonorités
 
-**Chaotiques**
+### 🔊 [Ouvrir la page d'écoute](https://jucy-dev.github.io/mon-firmware-fm1/)
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 18 | [**GENDYN**](docs/algos.md#18-gendyn) | L'onde se redessine au hasard à chaque tour. | [🔊](docs/sons/18-gendyn.mp3?raw=true) |
-| 19 | [**RUNGLER**](docs/algos.md#19-rungler) | Deux ondes se bousculent via 8 bits de mémoire. | [🔊](docs/sons/19-rungler.mp3?raw=true) |
-| 20 | [**PULSAR**](docs/algos.md#20-pulsar) | Des grains espacés : du battement au drone. | [🔊](docs/sons/20-pulsar.mp3?raw=true) |
+Un extrait par algo, avec son explication, son année et son auteur. Chaque nom ci-dessous ouvre directement le bon extrait.
 
-**Métal**
+**Les timbres**
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 21 | [**BANDES**](docs/algos.md#21-bandes) | Verre, barre ou bol : frappé ou frotté. | [🔊](docs/sons/21-bandes.mp3?raw=true) |
-| 22 | [**KARPLUS**](docs/algos.md#22-karplus) | Une corde de bruit qui tourne en rond. | [🔊](docs/sons/22-karplus.mp3?raw=true) |
-| 23 | [**MESH**](docs/algos.md#23-mesh) | Une vraie petite peau de 64 points. | [🔊](docs/sons/23-mesh.mp3?raw=true) |
-| 24 | [**PHISEM**](docs/algos.md#24-phisem) | Des grains qui s'entrechoquent dans une coque. | [🔊](docs/sons/24-phisem.mp3?raw=true) |
+| Famille | Ce qu'on entend | Écouter |
+|---|---|---|
+| **Classiques** | l'acid qui couine, les cloches FM, le vent, la vapeur | [ACID](https://jucy-dev.github.io/mon-firmware-fm1/#acid) · [FM](https://jucy-dev.github.io/mon-firmware-fm1/#fm) · [BITMASK](https://jucy-dev.github.io/mon-firmware-fm1/#bitmask) · [NOISE](https://jucy-dev.github.io/mon-firmware-fm1/#noise) |
+| **Numériques** | du métal sale, des bips de vieille console, des calculs qui déraillent | [LOGIC](https://jucy-dev.github.io/mon-firmware-fm1/#logic) · [WALSH](https://jucy-dev.github.io/mon-firmware-fm1/#walsh) · [BYTEBEAT](https://jucy-dev.github.io/mon-firmware-fm1/#bytebeat) · [FBAM](https://jucy-dev.github.io/mon-firmware-fm1/#fbam) · [FEEDFM](https://jucy-dev.github.io/mon-firmware-fm1/#feedfm) |
+| **Brillants** | des sons clairs et tranchants, des balayages résonants | [MODFM](https://jucy-dev.github.io/mon-firmware-fm1/#modfm) · [DSF](https://jucy-dev.github.io/mon-firmware-fm1/#dsf) · [VPS](https://jucy-dev.github.io/mon-firmware-fm1/#vps) · [FOLD](https://jucy-dev.github.io/mon-firmware-fm1/#fold) · [TERRAIN](https://jucy-dev.github.io/mon-firmware-fm1/#terrain) · [ADDITIF](https://jucy-dev.github.io/mon-firmware-fm1/#additif) |
+| **Voix** | un robot nasal, une voix cachée dans du vent ou du feu | [VOSIM](https://jucy-dev.github.io/mon-firmware-fm1/#vosim) · [CROISEE](https://jucy-dev.github.io/mon-firmware-fm1/#croisee) |
+| **Chaotiques** | des ondes qui se redessinent, qui se bousculent, des grains | [GENDYN](https://jucy-dev.github.io/mon-firmware-fm1/#gendyn) · [RUNGLER](https://jucy-dev.github.io/mon-firmware-fm1/#rungler) · [PULSAR](https://jucy-dev.github.io/mon-firmware-fm1/#pulsar) |
+| **Métal** | barres, bols, cordes, peaux et maracas | [BANDES](https://jucy-dev.github.io/mon-firmware-fm1/#bandes) · [KARPLUS](https://jucy-dev.github.io/mon-firmware-fm1/#karplus) · [MESH](https://jucy-dev.github.io/mon-firmware-fm1/#mesh) · [PHISEM](https://jucy-dev.github.io/mon-firmware-fm1/#phisem) |
+| **Nappes** | des drones lents, qui bougent tout seuls | [SUBHARM](https://jucy-dev.github.io/mon-firmware-fm1/#subharm) · [LORENZ](https://jucy-dev.github.io/mon-firmware-fm1/#lorenz) · [LENIA](https://jucy-dev.github.io/mon-firmware-fm1/#lenia) |
 
-**Nappes**
+**Les compositions**
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 25 | [**SUBHARM**](docs/algos.md#25-subharm) | La note divisée par 2, 3, 4 : un accord dessous. | [🔊](docs/sons/25-subharm.mp3?raw=true) |
-| 26 | [**LORENZ**](docs/algos.md#26-lorenz) | Un papillon chaotique pilote toute la nappe. | [🔊](docs/sons/26-lorenz.mp3?raw=true) |
-| 27 | [**LENIA**](docs/algos.md#27-lenia) | Des créatures floues règlent 8 harmoniques. | [🔊](docs/sons/27-lenia.mp3?raw=true) |
+| Famille | Ce qu'on entend | Écouter |
+|---|---|---|
+| **Mélodies** | un riff qui se réinvente, une phrase qui pousse, une nuée qui vole de gauche à droite | [MARKOV](https://jucy-dev.github.io/mon-firmware-fm1/#markov) · [PLANTES](https://jucy-dev.github.io/mon-firmware-fm1/#plantes) · [MARCHE](https://jucy-dev.github.io/mon-firmware-fm1/#marche) · [NUEE](https://jucy-dev.github.io/mon-firmware-fm1/#nuee) |
+| **Rythmes** | des boucles qui se réécrivent, des cercles décalés, un groove cassé | [CELLULES](https://jucy-dev.github.io/mon-firmware-fm1/#cellules) · [EUCLIDE](https://jucy-dev.github.io/mon-firmware-fm1/#euclide) · [MORSE](https://jucy-dev.github.io/mon-firmware-fm1/#morse) |
 
-### 7 compositions
+## 4. Les écrans
 
-Elles choisissent les notes et jouent avec le timbre en cours.
+Tout part de l'**accueil**, et **HOME** y ramène toujours. Chaque autre bouton ouvre une page ; un 2e appui ouvre sa voisine.
 
-**Mélodies**
+### L'accueil : choisir
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 28 | [**MARKOV**](docs/algos.md#28-markov) | Il apprend un riff et le continue à sa façon. | [🔊](docs/sons/28-markov.mp3?raw=true) |
-| 29 | [**PLANTES**](docs/algos.md#29-plantes) | Une phrase qui pousse comme une plante. | [🔊](docs/sons/29-plantes.mp3?raw=true) |
-| 30 | [**MARCHE**](docs/algos.md#30-marche) | Une mélodie sombre qui rampe vers le grave. | [🔊](docs/sons/30-marche.mp3?raw=true) |
-| 31 | [**NUEE**](docs/algos.md#31-nuee) | 6 oiseaux : leur vol donne note et panoramique. | [🔊](docs/sons/31-nuee.mp3?raw=true) |
+<table>
+<tr>
+<td width="260"><img src="docs/interface/img/00-accueil.png" width="240" alt="Accueil de l'algo LOGIC"></td>
+<td>
 
-**Rythmes**
+**Bouton HOME**
 
-| N° | Algo | En une phrase | MP3 |
-|---|---|---|---|
-| 32 | [**CELLULES**](docs/algos.md#32-cellules) | Une boucle de 16 pas qui se réécrit seule. | [🔊](docs/sons/32-cellules.mp3?raw=true) |
-| 33 | [**EUCLIDE**](docs/algos.md#33-euclide) | Trois cercles de longueurs différentes. | [🔊](docs/sons/33-euclide.mp3?raw=true) |
-| 34 | [**MORSE**](docs/algos.md#34-morse) | Un groove cassé qui ne se répète jamais. | [🔊](docs/sons/34-morse.mp3?raw=true) |
+- **ALGORITHM** change d'algo, **PRESETS** change de preset.
+- Au milieu, une animation dessinée à partir du son ou des calculs de l'algo, puis son explication.
+- En bas, le preset en cours et le suivant.
 
-## La chaîne du son
+</td>
+</tr>
+</table>
 
-Chaque timbre passe par la même chaîne. Un réglage à zéro laisse passer le son intact.
+### Le son : le transformer
 
-```mermaid
-flowchart LR
-  A([ALGO]) --> M[MIX<br>+ bruit] --> F[FILTRE] --> D[DRIVE<br>saturation] --> R[RING<br>métal] --> G[ROUGH<br>rugosité] --> V[VOLUME] --> P[GAUCHE<br>DROITE] --> S([SORTIE])
-  P -.-> E[ÉCHO<br>RÉVERB] -.-> S
-```
+Quatre réglages par page, un par potard : **KNOB 1 à 4**.
 
-Certains algos ont leur propre circuit, placé avant cette chaîne ou branché dessus.
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/05-algo.png" width="190" alt="Écran ALGO"><br><b>ALGO</b><br>bouton <b>SEL</b><br><sub>les réglages propres à l'algo</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/06-mod.png" width="190" alt="Écran MOD"><br><b>MOD</b><br>bouton <b>SEL</b>, 2e appui<br><sub>la hauteur qui bouge</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/07-mix.png" width="190" alt="Écran MIX"><br><b>MIX</b><br>bouton <b>EDIT</b><br><sub>le mélange des couches</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/08-filt.png" width="190" alt="Écran FILT"><br><b>FILT</b><br>bouton <b>EDIT</b>, 2e appui<br><sub>le filtre</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/09-env.png" width="190" alt="Écran ENV"><br><b>ENV</b><br>bouton <b>ENV</b><br><sub>la forme du volume</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/10-lfo.png" width="190" alt="Écran LFO"><br><b>LFO</b><br>bouton <b>LFO</b><br><sub>un mouvement lent</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/11-fx.png" width="190" alt="Écran FX"><br><b>FX</b><br>bouton <b>FX</b><br><sub>saturation, écho, réverbération</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/12-slice.png" width="190" alt="Écran SLICE"><br><b>SLICE</b><br>bouton <b>FX</b>, 2e appui<br><sub>le son découpé en rythme</sub></td>
+</tr>
+</table>
 
-**FM** : l'enveloppe du filtre fait baisser la brillance de la FM. Le son s'assombrit en s'éteignant, comme un métal frappé.
+**GLO** ouvre une dernière page, PRST : le volume, le nombre de voix et la largeur stéréo du preset.
 
-```mermaid
-flowchart LR
-  O2[Onde 2] -->|INDEX| O1[Onde 1] --> C([MIX, FILTRE...])
-  E{{Enveloppe<br>du filtre}} -.->|fait baisser INDEX| O2
-```
+### Le jeu : faire tourner
 
-**CROISEE** : une voix muette donne sa forme à une matière.
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/14-arp.png" width="190" alt="Écran ARP"><br><b>ARP</b><br>bouton <b>ARP</b><br><sub>l'arpégiateur</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/15-compo.png" width="190" alt="Écran COMPO"><br><b>COMPO</b><br>bouton <b>ARP</b>, 2e appui<br><sub>la composition qui joue</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/16-step.png" width="190" alt="Écran STEP"><br><b>STEP</b><br>bouton <b>SEQ</b><br><sub>les notes de la boucle</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/interface/img/18-seq.png" width="190" alt="Écran SEQ"><br><b>SEQ</b><br>bouton <b>SEQ</b>, 2e appui<br><sub>tempo, longueur, horloge</sub></td>
+</tr>
+</table>
 
-```mermaid
-flowchart LR
-  V[Voix cachée<br>ou o a é i] --> M8[8 filtres<br>mesurent] -.->|forme de la voix| I8[8 filtres<br>imposent]
-  X[Vent, métal ou feu] --> I8 --> C([MIX, FILTRE...])
-```
+**PLAY/STOP** lance ou arrête, **REC** enregistre ce qu'on joue au clavier. Ils marchent depuis n'importe quelle page.
 
-**RUNGLER** : deux ondes se dérèglent l'une l'autre, en boucle.
+Tous les réglages et les gestes : [L'interface](docs/interface/README.md).
 
-```mermaid
-flowchart LR
-  A[Onde 1] --> C([MIX, FILTRE...])
-  A -->|haut ou bas ?| R[Mémoire<br>de 8 bits]
-  B[Onde 2] -->|bat la mesure| R
-  R -.->|change la hauteur| A
-  R -.->|change la hauteur| B
-```
-
-**KARPLUS** : une corde, c'est du bruit qui tourne en rond.
-
-```mermaid
-flowchart LR
-  N[Bruit] --> L[Boucle<br>longueur = la note] --> D[Adoucit] --> C([MIX, FILTRE...])
-  D -->|à chaque tour| L
-```
-
-**LORENZ** : un papillon chaotique tient trois réglages à la fois.
-
-```mermaid
-flowchart LR
-  S[5 scies] --> F[Filtre] --> C([MIX, FILTRE...]) --> R[RÉVERB]
-  P{{Papillon<br>de Lorenz}} -.->|X : ouvre| F
-  P -.->|Y : mélange| S
-  P -.->|Z : agrandit la salle| R
-```
-
-**Les compositions** ne font pas de son : elles jouent du clavier à ta place.
-
-```mermaid
-flowchart LR
-  K{{COMPOSITION}} -.->|notes| A([ALGO en cours]) --> C[Même chaîne] --> S([SORTIE])
-  K -.->|NUEE : place chaque note| P[GAUCHE / DROITE] --- C
-```
-
-## Installation
+## 5. L'installer
 
 **Version 1.0.** Il faut un FM-1, un câble USB qui transporte les données, et Chrome ou Edge sur un ordinateur.
 
@@ -214,6 +162,15 @@ C'est un firmware non officiel, sans garantie : tu l'installes à tes risques. S
 [FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter) pour le réparer.
 
 Pour compiler soi-même : [BUILDING.md](BUILDING.md).
+
+## Pour aller plus loin
+
+| | |
+|---|---|
+| [**Comment ça marche**](docs/comment-ca-marche.md) | ce que chaque réglage fait au son |
+| [**Les 34 algos**](docs/algos.md) | l'histoire de chacun, ses potards, un extrait à télécharger |
+| [**Le moteur**](docs/moteur.md) | la chaîne du son, étage par étage |
+| [**L'interface**](docs/interface/README.md) | tous les boutons, gestes et écrans |
 
 ## Crédits et licence
 

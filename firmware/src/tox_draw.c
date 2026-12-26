@@ -5,8 +5,8 @@
  *
  * Unités : px, ou Q8 (1/256 de px) quand c'est écrit ; angles en tours, 2^32 = un tour (sine_i : Q15) ; réglages 0 .. 127. */
 
-enum { C_BG = 0x0801, C_V1 = 0xC81E, C_V2 = 0x895C, C_ROSE = 0xE21F, C_W = 0xFFFF, C_DIM = 0xC618, C_V2L = 0xA2FE, C_LINE = 0x40AD,
-       C_MID = 0x50D1, C_OFF = 0x2868, C_NEXT = 0x73AE, C_CELL = 0x1864, C_BEAT = 0x2086 };
+enum { C_BG = 0x0801, C_V1 = 0xC81E, C_GLOW = 0xB89F, C_V2 = 0x895C, C_ROSE = 0xE21F, C_W = 0xFFFF, C_DIM = 0xC618, C_V2L = 0xA2FE, C_LINE = 0x40AD,
+       C_MID = 0x50D1, C_OFF = 0x2868, C_CELL = 0x1864, C_BEAT = 0x2086 };
 #define TURN(a, b) ((uint32_t)((0x100000000ull * (a)) / (b)))       /* a / b de tour, constantes seulement */
 
 /* ================================================================ primitives */
@@ -143,7 +143,7 @@ static int32_t td_exp(int32_t x) { return (int32_t)exp2_neg((uint32_t)clamp(x, 0
 
 /* ================================================================ ce que les animations lisent */
 static int16_t tox_snap[TOX_SCOPE] __attribute__((section(".pool")));      /* l'onde, figée pour l'image en cours */
-static struct { int16_t x[44], y[44], vx[44], vy[44]; int16_t tx[260], ty[260]; uint16_t tn; int32_t rng; } tox_fx __attribute__((section(".pool")));
+static struct { int16_t x[44], y[44], vx[44], vy[44]; int16_t tx[260], ty[260], md[4]; uint16_t tn; int32_t rng; } tox_fx __attribute__((section(".pool")));
 static struct { uint32_t w; int32_t z, len; } SC;       /* la fenêtre de l'onde dessinée */
 static const void *tox_st;                              /* l'état de l'algo, voix la plus récente */
 static int32_t tox_au(uint32_t k) { return clamp(tox_get(X_A + k), 0, 127); }
@@ -164,13 +164,32 @@ static void tox_scope_at(int32_t n)
     SC.z = z;
 }
 static int32_t tox_f(int32_t i, int32_t n) { return SAT(SC.z + i * SC.len / n); }      /* le point i sur n, Q15 */
-static void tox_wave(int32_t x, int32_t y, int32_t w, int32_t h, int32_t n)
+static void tox_wave(int32_t x, int32_t y, int32_t w, int32_t h, int32_t n, uint32_t c)
 {
     int32_t i;
     tox_scope_at(n);
-    td_poly(C_V1);
+    td_poly(c);
     for (i = 0; i < w; i++)
         td_to(x + i, y + h / 2 - (tox_f(i, w) * (h * 47 / 100) >> 15));
+}
+/* la courbe du filtre, sur w px, posée sur la ligne `base` ; 1,0 = u px. c : CUTOFF en Q8. d : distance à la coupure, Q8, 8 = toute la
+ * largeur ; e^-x = 2^(-1,4427 x) */
+static void tox_filter(int32_t t, int32_t c, int32_t r, int32_t x, int32_t base, int32_t w, int32_t u)
+{
+    int32_t i;
+    td_poly(C_V1);
+    for (i = 0; i <= w; i += 2) {
+        int32_t d = i * 2048 / w - c * 8 / 127, d2 = d * d >> 8, a = d < 0 ? -d : d, b, q;
+        int32_t pk = td_exp(d2 * clamp((768 + 3584 * r / 127) * 1477 / 1024, 0, 6300)) * r / 127 * 11 / 10;
+        if (t == SFX_BP)
+            b = td_exp(d2 * 332);
+        else {
+            q = td_exp(a * 1477);                       /* 1 / (1 + e^4d) */
+            b = ((d > 0) == (t == SFX_LP) ? q : 32768) * 256 / ((32768 + q) >> 7);
+        }
+        q = b * 7 / 10 + pk * 55 / 100;
+        td_to(x + i, base - ((q > 40960 ? 40960 : q) * u >> 15));
+    }
 }
 /* les notes d'une composition qui défilent : n pas sur w px ; la hauteur, et la couleur selon la gauche ou la droite */
 static void tox_roll(int32_t x, int32_t y, int32_t w, int32_t h, int32_t n)
@@ -254,37 +273,71 @@ static void view_partials(int32_t x, int32_t y, int32_t w, int32_t h)
     }
     td_box(x, y + h, w, 1, C_LINE);
 }
+/* ACID, NOISE : l'onde brute, et devant elle le filtre qui la taille. La coupure suit l'enveloppe de la note, comme dans eng_sfx.c : LP et HP
+ * s'ouvrent au-dessus de CUTOFF (+ 48 unités au plus), BP monte vers CUTOFF en partant de 36 unités plus bas. */
+static void view_filter(int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    int32_t t = tox_get(X_FTYPE), c = tox_get(X_CUT) << 8, e = tox_get(X_FENV);
+    tox_wave(x, y, w, h, 2, C_V2);
+    if (t == SFX_OFF)
+        return;
+    if (tox.tapv && t == SFX_BP)
+        c -= (e * 72 * (4096 - (tox.tapv->s[0] >> 12))) >> 12;
+    else if (tox.tapv)
+        c += (e * 96 * (tox.tapv->s[0] >> 12)) >> 12;
+    tox_filter(t, c, tox_get(X_RESO), x, y + h - 1, w, h * 3 / 4);
+}
+/* FM : en haut l'onde qui fait vibrer (RATIO : son nombre de tours ; INDEX, et son enveloppe : sa hauteur), en bas ce qui sort */
+static void view_fm(int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    const sfx_part_t *pm = ENG_MEM(0);
+    int32_t i, q = h * 2 / 5, k = tox.tapv ? pm->vx[(uint32_t)(tox.tapv - TT->v) % NVOICE].kprev : tox_pa.index * tox_pa.index * 10;
+    uint32_t st = 0xFFFFFFFFu / (uint32_t)w * 2u / 16u * (SFX_RATIO_Q12[tox_pa.ratio & 15] >> 8);      /* 2 périodes de l'onde 1 */
+    k = td_sqrt((uint32_t)clamp(k, 0, 161290) * 6656u);                                     /* INDEX^2 x 10 -> 0 .. 32767 */
+    td_poly(C_ROSE);
+    for (i = 0; i < w; i++)
+        td_to(x + i, y + q / 2 - (((sine_i((uint32_t)i * st) >> 3) * (k >> 3) >> 9) * (q / 2 - 1) >> 15));
+    td_box(x, y + q + 2, w, 1, C_OFF);
+    tox_wave(x, y + q + 5, w, h - q - 5, 2, C_V1);
+}
+/* TERRAIN : le vrai relief sin(x + 9,3e-6 x 40000 sin y), vu sur 3 tours de large et 3 de haut, et la vraie orbite (alg_terrain.c) :
+ * rayon, rapport vertical, décalage des deux phases, centre qui dérive. Seul le point blanc est ralenti. */
 static void view_terrain(int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    int32_t i, j, r = 31 + tox_au(0) * 192 / 127, m = 1 + tox_au(1) * 49 / 1270;      /* r Q8 */
-    uint32_t c = S.now * (uint32_t)tox_au(2), p5 = c * 6728u, p3 = c * 4037u, t;
+    static const alg_terrain_t still;
+    const alg_terrain_t *s = tox_run_is(alg_terrain) ? tox_st : &still;
+    int32_t i, j, a = tox_au(0) * 4096 / 127, r = 3000 + (a * a >> 12) * 40, rx = r * (w * 16 / 3) >> 17, ry = r * (h * 16 / 3) >> 17;   /* 1/16 px */
+    uint32_t m = 1u + (uint32_t)tox_au(1) / 26u, ph = s->p2 - m * s->p1, px = 0xFFFFFFFFu / (uint32_t)w * 3u, py = 0xFFFFFFFFu / (uint32_t)h * 3u, t;
     for (j = 0; j < h; j += 3) {
-        int32_t s = sine_i((uint32_t)j * (TURN(955, 1000) / 72u) + p3) * 39636;
+        uint32_t q = s->cx * 32u + (uint32_t)(sine_i(s->cy * 32u + (uint32_t)(j - h / 2) * py) * 40000);
         for (i = 0; i < w; i += 3) {
-            int32_t z = sine_i((uint32_t)i * (TURN(751, 1000) / 224u + 0xFFFFFFFFu / 224u) + p5 + (uint32_t)s) + 32768;
+            int32_t z = sine_i(q + (uint32_t)(i - w / 2) * px) + 32768;
             td_box(x + i, y + j, 3, 3, td_rgb(20 + (34 * z >> 15), 6 + (8 * z >> 15), 32 + (42 * z >> 15)));
         }
     }
     td_poly(C_ROSE);
-    for (i = 0; i <= 61; i++) {
-        t = i < 61 ? (uint32_t)i * (0xFFFFFFFFu / 60u) : S.now * 1953000u;
-        j = x + w / 2 + ((sine_i(t + 0x40000000u) >> 4) * (r * w * 48 / 100 >> 8) >> 11);
-        int32_t v = y + h / 2 + ((sine_i(t * (uint32_t)m) >> 4) * (r * h * 48 / 100 >> 8) >> 11);
-        if (i < 61)
+    for (i = 0; i <= 97; i++) {
+        t = i < 97 ? (uint32_t)i * (0xFFFFFFFFu / 96u) : S.now * 1953000u;
+        j = x + w / 2 + ((alg_cos(t) >> 3) * rx >> 16);
+        int32_t v = y + h / 2 + ((sine_i(t * m + ph) >> 3) * ry >> 16);
+        if (i < 97)
             td_to(j, v);
         else
             td_box(j - 2, v - 2, 5, 5, C_W);
     }
 }
+/* VPS : le chemin de lecture du sinus (alg_vps.c) : jusqu'à PLI, la phase monte à HAUTEUR (0,25 à 6,25 tours), puis elle rejoint 1 tour */
 static void view_bend(int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    int32_t d = h * (381 + tox_au(0) * 94) / 12700, v = h * clamp(1588 + tox_au(1) * 85, 0, 12700) / 12700;
+    int32_t d = h * (120 + tox_au(0) * 3856 / 127) >> 12, v = 1024 + tox_au(1) * 24576 / 127, m = v > 4096 ? v : 4096, e = h * 4096 / m;
+    v = h * v / m;
     td_box(x, y, 1, h, C_LINE);
     td_box(x, y + h, h, 1, C_LINE);
+    td_box(x, y + h - e, h, 1, C_OFF);                  /* 1 tour : une période du sinus */
     td_line(x, y + h, x + d, y + h - v, C_ROSE);
-    td_line(x + d, y + h - v, x + h, y, C_ROSE);
+    td_line(x + d, y + h - v, x + h, y + h - e, C_ROSE);
     td_box(x + d - 2, y + h - v - 2, 5, 5, C_W);
-    tox_wave(x + h + 12, y, w - h - 12, h, 1);
+    tox_wave(x + h + 12, y, w - h - 12, h, 1, C_V1);
 }
 static void view_bands(int32_t x, int32_t y, int32_t w, int32_t h)
 {
@@ -300,30 +353,46 @@ static void view_register(int32_t x, int32_t y, int32_t w, int32_t h)
     int32_t i, v = tox_run_is(alg_rungler) ? ((const alg_rung_t *)tox_st)->reg : 0;
     for (i = 0; i < 8; i++)
         td_box(x + i * w / 8 + 3, y, w / 8 - 6, 20, (v >> (7 - i)) & 1 ? (i > 4 ? C_ROSE : C_V1) : C_OFF);
-    tox_wave(x, y + 27, w, h - 27, 3);
+    tox_wave(x, y + 27, w, h - 27, 3, C_V1);
 }
+/* BANDES : les 4 modes de la matière. La hauteur est la vraie sortie de chaque passe-bande (sommet retenu, il redescend de 1/8 par image) ; le
+ * nombre de ventres et la vitesse suivent le rapport du mode (ALG_BW_R), très au ralenti. */
 static void view_modes(int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    static const uint8_t bumps[4][4] = {{1, 3, 6, 10}, {1, 3, 5, 8}, {1, 1, 4, 7}, {1, 2, 3, 4}};    /* ventres de chaque mode */
-    static const uint8_t amp[4] = {38, 27, 21, 17};     /* 0,15 / (1 + 0,4 k), Q8 */
-    int32_t k, i, m = tox_au(0) >> 5, lv = S.level > 256 ? 256 : S.level;
+    const alg_band_t *s = tox_run_is(alg_band) ? tox_st : 0;
+    int32_t k, i, m = tox_au(0) >> 5;
     for (k = 0; k < 4; k++) {
-        /* temps : t = ms / 90 radians, x (1 + 0,37 k) */
-        int32_t a = (sine_i(S.now * (7595000u + (uint32_t)k * 2810000u)) >> 3) * (lv * h * amp[k] >> 8) >> 12;     /* Q8 */
+        int32_t r = ALG_BW_R[m][k], n = (r + 2048) >> 12, a, p = s && tox.tapv ? s->y1[k] : 0, q = s && tox.tapv ? s->y2[k] : 0;
+        p = p < 0 ? -p : p;
+        q = q < 0 ? -q : q;
+        p = clamp(p > q ? p : q, 0, 32767);
+        if (R.dry && S.pop == POP_NONE)
+            tox_fx.md[k] = (int16_t)(p > tox_fx.md[k] * 7 / 8 ? p : tox_fx.md[k] * 7 / 8);
+        /* plein à 1/8 de l'échelle, en racine : un mode bien plus faible se voit encore ; h / 9 px au plus */
+        a = (sine_i(S.now * 17000u * (uint32_t)(r >> 4)) >> 3) * (td_sqrt((uint32_t)clamp(tox_fx.md[k] * 8, 0, 32767) << 15) * h / 9 >> 7) >> 12;    /* Q8 */
         td_poly(k ? C_V1 : C_ROSE);
         for (i = 0; i <= 56; i++)
-            td_to(x + i * w / 56, y + (2 * k + 1) * h / 8 + (((sine_i((uint32_t)(i * bumps[m][k]) * (0x80000000u / 56u)) >> 3) * a) >> 20));
+            td_to(x + i * w / 56, y + (2 * k + 1) * h / 8 + (((sine_i((uint32_t)(i * n) * (0x80000000u / 56u)) >> 3) * a) >> 20));
     }
 }
+/* KARPLUS : la boucle de retard, fermée sur elle-même. Remplie de bruit au départ, elle passe devant la tête (le trait blanc) et s'use à
+ * chaque tour. Chaque échantillon garde sa place dans la période : la forme ne tourne que de la lente rotation ajoutée ici. */
 static void view_string(int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    int32_t i;
-    tox_scope_at(1);
+    const alg_ks_t *s = tox_run_is(alg_ks) && tox.tapv ? tox_st : 0;
+    uint32_t p8 = 0xFFFFFFFFu / ((tox.inc >> 8) | 1u), i, t;
+    int32_t v, cx = x + w / 2, cy = y + h / 2;
+    while (p8 > (ALG_KN - 3u) << 8)
+        p8 /= 2u;
+    p8 = p8 < 512u ? 512u : p8;
+    t = s ? ((s->w - 1u) << 8) % p8 * (0xFFFFFFFFu / p8) : 0u;
+    t += S.now * 400000u;
     td_poly(C_V1);
-    for (i = 0; i <= w; i += 2)
-        td_to(x + i, y + h / 2 - ((tox_f(i, w + 5) * (sine_i((uint32_t)i * (0x80000000u / (uint32_t)w)) >> 1) >> 14) * (h * 6 / 10) >> 15));
-    td_box(x - 1, y + h / 2 - 5, 3, 11, C_W);
-    td_box(x + w - 1, y + h / 2 - 5, 3, 11, C_W);
+    for (i = 0; i <= 128u; i++) {
+        v = 32768 + (s ? s->d[(s->w - 1u - ((i & 127u) * p8 >> 15)) & (ALG_KN - 1u)] / 2 : 0);     /* le rayon : 1 +- 0,5 */
+        td_to(cx + ((alg_cos(t - (i << 25)) >> 3) * ((v * w * 3 / 10) >> 15) >> 12), cy + ((sine_i(t - (i << 25)) >> 3) * ((v * h * 32 / 100) >> 15) >> 12));
+    }
+    td_box(cx - 1, y, 3, h * 3 / 10, C_W);
 }
 static void view_skin(int32_t x, int32_t y, int32_t w, int32_t h)
 {
@@ -337,13 +406,14 @@ static void view_skin(int32_t x, int32_t y, int32_t w, int32_t h)
 }
 static void view_grains(int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    int32_t i, n;
+    /* PHISEM : DENSITE = le nombre de grains ; ils sautent avec l'énergie de la secousse (alg_phisem.c), une par croche tant que la note tient */
+    int32_t i, n, e = tox_run_is(alg_phisem) && tox.tapv ? ((const alg_phisem_t *)tox_st)->e / 4 : 0, ng = 6 + tox_au(0) * 38 / 127;
     if (R.dry && S.pop == POP_NONE)                     /* le mouvement : une fois par image ; positions et vitesses Q12 */
         for (n = clamp((int32_t)S.dt / 16, 1, 4); n; n--)
             for (i = 0; i < 44; i++) {
                 int32_t px = tox_fx.x[i], py = tox_fx.y[i], vx = tox_fx.vx[i], vy = tox_fx.vy[i];
                 uint32_t q = noise32(&tox_fx.rng);
-                if ((int32_t)(q & 0xFFFFu) < S.level * 102) {
+                if ((int32_t)(q & 0xFFFFu) < e) {
                     vx = (int32_t)((q >> 16) & 511u) - 256;
                     vy = -(int32_t)((q >> 25) * 4u);
                 }
@@ -358,7 +428,7 @@ static void view_grains(int32_t x, int32_t y, int32_t w, int32_t h)
                 tox_fx.vx[i] = (int16_t)vx;
                 tox_fx.vy[i] = (int16_t)vy;
             }
-    for (i = 0; i < 44; i++)
+    for (i = 0; i < ng; i++)
         td_box(x + 30 + (tox_fx.x[i] * (w - 64) >> 12), y + (tox_fx.y[i] * (h - 4) >> 12), 3, 3, tox_fx.y[i] < 3686 ? C_ROSE : C_V2);
     td_box(x + 26, y, 1, h, C_LINE);
     td_box(x + w - 28, y, 1, h, C_LINE);
@@ -504,7 +574,7 @@ static void view_morse(int32_t x, int32_t y, int32_t w, int32_t h)
 static void tox_view(uint32_t v, int32_t x, int32_t y, int32_t w, int32_t h)
 {
     switch (v) {
-    case TV_WAVE: td_line(x, y + h / 2, x + w, y + h / 2, C_OFF); tox_wave(x, y, w, h, 2); break;
+    case TV_WAVE: td_line(x, y + h / 2, x + w, y + h / 2, C_OFF); tox_wave(x, y, w, h, 2, C_V1); break;
     case TV_SLICES: view_bars(x, y, w, h, w, 0); break;
     case TV_STEPS: view_bars(x, y, w, h, 16, 1); break;
     case TV_BITS: view_bits(x, y, w, h); break;
@@ -528,6 +598,8 @@ static void tox_view(uint32_t v, int32_t x, int32_t y, int32_t w, int32_t h)
     case TV_BIRDS: view_birds(x, y, w, h); break;
     case TV_GRID: view_grid(x, y, w, h); break;
     case TV_CIRCLES: view_circles(x, y, w, h); break;
+    case TV_FILTER: view_filter(x, y, w, h); break;
+    case TV_FM: view_fm(x, y, w, h); break;
     case TV_MORSE: view_morse(x, y, w, h); break;
     default: break;
     }
@@ -565,6 +637,10 @@ static void tox_value(uint32_t id, char *o)             /* la valeur d'un régla
 {
     int32_t v = tox_get(id);
     static const char *const nn[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    if (id <= X_C && tox_abc(id) == -2 && tox_pr.nat == 2u) {     /* RATIO de FM : le vrai rapport */
+        str_cpy(o, N_SFX_RATIO[tox_pa.ratio & 15], 16);
+        return;
+    }
     if (TX[id].names) {
         str_cpy(o, TX[id].names[clamp(v, 0, TX[id].hi)], 16);
         return;
@@ -592,13 +668,25 @@ static void tox_value(uint32_t id, char *o)             /* la valeur d'un régla
 }
 
 /* ================================================================ l'accueil */
+/* le dessin (72 px) et le texte forment un bloc, centré entre l'en-tête et les presets : le vide est le même au-dessus et au-dessous, que le
+ * texte ait 2 ou 3 lignes. Rend le haut du dessin */
+enum { HOME_Y0 = 36, HOME_Y1 = 202, HOME_VH = 72, HOME_GAP = 14, HOME_LEAD = 17 };
+static int32_t home_top(void)
+{
+    int32_t n = td_wrap(TOX_ALGOS[S.sel].text, 0, 0, 224, 16, HOME_LEAD, 0, 0, 0);
+    n = n > 4 ? 4 : n;
+    return HOME_Y0 + (HOME_Y1 - HOME_Y0 - (HOME_VH + HOME_GAP + 10 + (n - 1) * HOME_LEAD)) / 2;   /* (10 : une capitale en 16 px) */
+}
 static void home_head(void)
 {
     const tox_algo_t *a = &TOX_ALGOS[S.sel];
     int32_t c = tox_comp();
     char t[40];
     td_text(a->name, 8, 19, 16, C_V1, 0);
-    str_cpy(tox_dec(t, song.g[G_BPM], 0), " BPM", 8);
+    str_cpy(t, song.g[G_CLOCK] ? N_CLOCK[song.g[G_CLOCK] == 1 ? 1 : 2] : "", 8);      /* « USB 128 BPM » : le tempo vient de l'horloge externe */
+    if (*t)
+        str_cpy(t + 3, " ", 2);
+    str_cpy(tox_dec(t + str_len(t), song.g[G_BPM], 0), " BPM", 8);
     td_text(t, 232, 12, 8, C_DIM, 2);
     tox_fam(t);
     td_text(t, 8, 31, 8, C_ROSE, 0);
@@ -608,35 +696,35 @@ static void home_head(void)
         td_text(t, 232, 31, 8, C_W, 2);
     } else {
         str_cpy(tox_two(t, S.sel + 1), "/34", 4);
-        td_text(t, 232, 31, 8, C_V2L, 2);
+        td_text(t, 232, 31, 8, C_V1, 2);
     }
 }
-static void home_text(void) { td_wrap(TOX_ALGOS[S.sel].text, 8, 132, 224, 16, 17, 5, C_W, 0); }
+static void home_text(void) { td_wrap(TOX_ALGOS[S.sel].text, 8, home_top() + HOME_VH + HOME_GAP + 10, 224, 16, HOME_LEAD, 4, C_W, 0); }
 static void home_foot(void)                             /* le preset choisi, et le suivant qui monte */
 {
-    int32_t i = tox_cur(), n = tox_ncur(), o = S.slide * 11 / 256, w, fr = tox_free();
+    int32_t i = tox_cur(), n = tox_ncur(), o = S.slide * 17 / 256, w, fr = tox_free();
     char t[24];
     tox_pr_t r;
-    td_box(8, 211, 224, 1, C_LINE);
+    td_box(8, 203, 224, 1, C_V2);
     if (fr)
         str_cpy(t, "LIBRE", sizeof t);
     else
         tox_nname(t, i);
-    w = td_w(t, 8);
-    if (o > -11)
-        td_text(t, 120, 224 + o, 8, C_W, 1);
+    w = td_w(t, 16);
+    if (o > -17)
+        td_text(t, 120, 219 + o, 16, C_W, 1);
     if (!o) {
-        td_text("{", 114 - w / 2, 224, 8, C_V1, 2);
-        td_text("}", 126 + w / 2, 224, 8, C_V1, 0);
+        td_text("{", 112 - w / 2, 219, 16, C_V1, 2);
+        td_text("}", 128 + w / 2, 219, 16, C_V1, 0);
     }
     if (!tox_isc()) {
         tox_find(S.ti, i, &r);
         if (r.common)                                   /* un preset commun à plusieurs algos */
-            td_box(134 + w / 2, 219 + o, 3, 3, C_ROSE);
+            td_box(146 + w / 2, 212 + o, 4, 4, C_ROSE);
     }
     if (n > 1 || fr) {
         tox_nname(t, fr ? 0 : (i + 1) % n);
-        td_text(t, 120, 235 + o, 8, C_NEXT, 1);
+        td_text(t, 120, 236 + o, 16, C_GLOW, 1);
     }
 }
 
@@ -695,26 +783,14 @@ static void top_mix(void)
 }
 static void top_filt(void)
 {
-    int32_t t = tox_get(X_FTYPE), c = tox_get(X_CUT), r = tox_get(X_RESO), i;
+    int32_t t = tox_get(X_FTYPE), c = tox_get(X_CUT), r = tox_get(X_RESO);
     if (t == SFX_OFF) {
         td_text("SANS FILTRE : L'ALGO NU", 120, 50, 8, C_DIM, 1);
         td_box(8, 60, 224, 1, C_V1);
         return;
     }
     td_box(8, 77, 224, 1, C_OFF);
-    td_poly(C_V1);
-    for (i = 0; i <= 224; i += 2) {                     /* d : distance à CUTOFF, Q8, 8 = toute la largeur ; e^-x = 2^(-1,4427 x) */
-        int32_t d = i * 2048 / 224 - c * 2048 / 127, d2 = d * d >> 8, a = d < 0 ? -d : d, b, q;
-        int32_t pk = td_exp(d2 * clamp((768 + 3584 * r / 127) * 1477 / 1024, 0, 6300)) * r / 127 * 11 / 10;
-        if (t == SFX_BP)
-            b = td_exp(d2 * 332);
-        else {
-            q = td_exp(a * 1477);                       /* 1 / (1 + e^4d) */
-            b = ((d > 0) == (t == SFX_LP) ? q : 32768) * 256 / ((32768 + q) >> 7);
-        }
-        q = b * 7 / 10 + pk * 55 / 100;
-        td_to(8 + i, 76 - ((q > 40960 ? 40960 : q) * 40 >> 15));
-    }
+    tox_filter(t, c << 8, r, 8, 76, 224, 40);
 }
 static void top_env(void)
 {
@@ -859,12 +935,12 @@ static void top_seq(void)
 {
     int32_t i, now = tox_playhead(), len = (int32_t)tox_len();
     for (i = 0; i < (int32_t)NSTEP; i++) {
-        int32_t x = 9 + (i & 15) * 14, y = 24 + (i >> 4) * 18;
+        int32_t x = 9 + (i & 15) * 14, y = 23 + (i >> 4) * 17;
         if (i >= len) {
-            td_box(x, y, 11, 14, C_OFF);
-            td_box(x + 1, y + 1, 9, 12, C_BG);
+            td_box(x, y, 11, 13, C_OFF);
+            td_box(x + 1, y + 1, 9, 11, C_BG);
         } else
-            td_box(x, y, 11, 14, i == now ? C_W : tox_note_at((uint32_t)i) ? C_V1 : TT->step[i].time == ST_TIE ? C_V2 : C_OFF);
+            td_box(x, y, 11, 13, i == now ? C_W : tox_note_at((uint32_t)i) ? C_V1 : TT->step[i].time == ST_TIE ? C_V2 : C_OFF);
     }
 }
 static void page_top(void)
@@ -890,7 +966,7 @@ static void page_top(void)
         int32_t x = 8 + ((int32_t)i - 4) * 76, w;
         id = tox_item(S.page, i);
         w = td_w(TX[id].label, 8);
-        td_text(TX[id].label, x, 98, 8, S.foc == i ? C_ROSE : C_DIM, 0);
+        td_text(TX[id].label, x, 98, 8, S.foc == i ? C_ROSE : C_GLOW, 0);
         if (S.foc == i)
             td_box(x, 101, w, 1, C_ROSE);
         tox_value(id, t);
@@ -905,7 +981,7 @@ static void page_tabs(void)
         uint32_t p = TGRP[g][i], on = p == S.page || (p == PG_FX && S.page == PG_SLICE);
         const char *l = TPG[on ? S.page : p].tab;
         w = td_w(l, 8);
-        td_text(l, x, 11, 8, on ? C_W : C_V2L, 0);
+        td_text(l, x, 11, 8, on ? C_W : C_V1, 0);
         if (on)
             td_box(x, 14, w, 1, C_ROSE);
         x += w + (g ? 12 : 8);
@@ -949,7 +1025,7 @@ static void page_pot(uint32_t k)
     }
     for (i = 0; i < 40; i++) {
         a = (uint32_t)i * TURN(1, 40);
-        td_dot(xq + (sine_i(a) * 12 >> 7), yq - (sine_i(a + 0x40000000u) * 12 >> 7), 1, on ? C_ROSE : C_MID);
+        td_dot(xq + (sine_i(a) * 12 >> 7), yq - (sine_i(a + 0x40000000u) * 12 >> 7), 1, on ? C_ROSE : C_V2);
     }
     a = PA0 + (uint32_t)fr * PSP;
     td_line((xq + (sine_i(a) * 3 >> 7)) >> 8, (yq - (sine_i(a + 0x40000000u) * 3 >> 7)) >> 8, (xq + (sine_i(a) * 11 >> 7)) >> 8,
@@ -966,18 +1042,18 @@ static void page_foot(void)
 {
     uint32_t g = TPG[S.page].grp, i;
     char t[12];
-    td_box(0, 208, 240, 1, C_LINE);
+    td_box(0, 208, 240, 1, C_V2);
     if (tox_free())
         str_cpy(t, "--", sizeof t);
     else
         tox_two(t, tox_cur() + 1);
-    td_text(t, 8, 229, 16, C_V2L, 0);
+    td_text(t, 8, 229, 16, C_V1, 0);
     td_text(tox_free() ? "LIBRE" : tox_pname(tox_cur()), 14 + td_w(t, 16), 229, 16, C_W, 0);
     for (i = 0; i < TGRP_N[g] && TGRP[g][i] != (S.page == PG_SLICE ? PG_FX : S.page); i++)
         ;
     str_cpy(tox_dec(t, (int32_t)i + 1, 0), g ? "/2" : "/8", 4);
-    td_text(t, 232, 227, 8, C_DIM, 2);
-    td_text(TOX_ALGOS[S.sel].name, 210, 227, 8, C_ROSE, 2);
+    td_text(t, 232, 229, 8, C_DIM, 2);
+    td_text(TOX_ALGOS[S.sel].name, 214, 229, 16, C_ROSE, 2);       /* (le plus long couple preset + algo finit à 188 px sur 206) */
 }
 
 /* ================================================================ les pop-ups, par-dessus */
@@ -998,7 +1074,7 @@ static void pop_brace(const char *s, int32_t y, const char *num)     /* { le cho
 {
     int32_t w1 = num ? td_w(num, 16) + 8 : 0, z = w1 + td_w(s, 24) > 176 ? 16 : 24, w = w1 + td_w(s, z), x = 120 - w / 2;
     if (num)
-        td_text(num, x, y, 16, C_V2L, 0);
+        td_text(num, x, y, 16, C_V1, 0);
     td_text(s, x + w1, y, z, C_W, 0);
     td_text("{", x - 8, y, 24, C_V1, 2);
     td_text("}", x + w + 8, y, 24, C_V1, 0);
@@ -1012,11 +1088,11 @@ static void pop_draw(void)
     if (S.pop == POP_ALGO) {
         const tox_algo_t *a = &TOX_ALGOS[S.sel];
         pop_frame(34, 172);
-        td_text(TOX_ALGOS[(S.sel + TOX_N - 1) % TOX_N].name, 120, 57, 16, C_DIM, 1);
+        td_text(TOX_ALGOS[(S.sel + TOX_N - 1) % TOX_N].name, 120, 57, 16, C_GLOW, 1);
         tox_two(t, S.sel + 1);
         pop_brace(a->name, 88, t);
-        td_text(TOX_ALGOS[(S.sel + 1) % TOX_N].name, 120, 113, 16, C_DIM, 1);
-        td_box(24, 122, 192, 1, C_LINE);
+        td_text(TOX_ALGOS[(S.sel + 1) % TOX_N].name, 120, 113, 16, C_GLOW, 1);
+        td_box(24, 122, 192, 1, C_V2);
         tox_fam(t);
         td_text(t, 120, 136, 8, C_ROSE, 1);
         td_wrap(a->phrase, 120, 155, 200, 16, 17, 3, C_W, 1);
@@ -1047,15 +1123,15 @@ static void pop_draw(void)
     } else if (S.pop == POP_CLEAR) {
         pop_brace("CLEAR ?", 118, 0);
         td_box(40, 136, 160, 6, C_OFF);
-        td_box(40, 136, (int32_t)clamp((int32_t)(S.now - S.clr_t), 0, 1000) * 160 / 1000, 6, C_V1);
+        td_box(40, 136, clamp((int32_t)(S.now - S.clr_t), 0, (int32_t)S.clr_ms) * 160 / (int32_t)S.clr_ms, 6, C_V1);
     } else {
         i = tox_cur();
         n = tox_ncur();
         if (n > 1) {
             tox_nname(t, (i + n - 1) % n);
-            td_text(t, 120, 97, 16, C_DIM, 1);
+            td_text(t, 120, 97, 16, C_GLOW, 1);
             tox_nname(t, (i + 1) % n);
-            td_text(t, 120, 155, 16, C_DIM, 1);
+            td_text(t, 120, 155, 16, C_GLOW, 1);
         }
         tox_two(t, i + 1);
         pop_brace(tox_pname(i), 127, t);
@@ -1070,7 +1146,7 @@ static void tox_region(uint32_t k, int32_t x, int32_t y, int32_t w, int32_t h, v
     R.w = w;
     R.h = h;
     R.dry = 1;
-    R.sum = 2166136261u + S.page * 77u;
+    R.sum = 2166136261u + S.page * 77u + (uint32_t)(y * 256 + h) * 65537u;   /* (une région qui bouge est toujours redessinée) */
     draw(arg);
     pop_draw();
     if (R.sum == tox_sum[k])
@@ -1088,7 +1164,7 @@ static void rg_home(uint32_t k)
     if (k == 0)
         home_head();
     else if (k == 1)
-        tox_view(TOX_ALGOS[S.sel].view, 8, 38, 224, 72);
+        tox_view(TOX_ALGOS[S.sel].view, 8, home_top(), 224, HOME_VH);
     else if (k == 2)
         home_text();
     else
@@ -1134,8 +1210,13 @@ static void tox_draw(void)
             tox_sum[i] = 0;
     }
     tox.tap = S.page == PG_HOME && !ui.uboot;
-    if (!tox_fx.rng)
+    if (!tox_fx.rng) {
         tox_fx.rng = 0x2F6E2B1;
+        for (i = 0; i < 44u; i++) {                     /* PHISEM : les grains au fond, étalés */
+            tox_fx.x[i] = (int16_t)(i * 1597u % 4096u);
+            tox_fx.y[i] = 4096;
+        }
+    }
     if (ui.uboot) {
         S.pop = POP_NONE;
         tox_region(0, 0, 0, 240, 60, rg_uboot, ui.uboot);
@@ -1156,9 +1237,10 @@ static void tox_draw(void)
         if (!tox_st)
             tox_st = ENG_MEM(0);
         tox_region(0, 0, 0, 240, 36, rg_home, 0);
-        tox_region(1, 0, 36, 240, 76, rg_home, 1);
-        tox_region(2, 0, 112, 240, 98, rg_home, 2);
-        tox_region(3, 0, 210, 240, 30, rg_home, 3);
+        i = (uint32_t)home_top() + HOME_VH + 4u;        /* la coupure entre le dessin et le texte */
+        tox_region(1, 0, HOME_Y0, 240, (int32_t)i - HOME_Y0, rg_home, 1);
+        tox_region(2, 0, (int32_t)i, 240, HOME_Y1 - (int32_t)i, rg_home, 2);
+        tox_region(3, 0, HOME_Y1, 240, 240 - HOME_Y1, rg_home, 3);
         S.slide = S.slide * 7 / 10;
         if (S.slide > -20 && S.slide < 20)
             S.slide = 0;

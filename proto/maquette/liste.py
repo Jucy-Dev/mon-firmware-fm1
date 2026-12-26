@@ -38,13 +38,13 @@ def t(key, name, fam, phrase, text, pots, view, own, without=()):
 
 # ---------------------------------------------------------------- 1. les classiques (moteur TOXIC, 193 presets déjà validés)
 t("NAT_ACID", "ACID", "CLASSIQUE", "Une scie ou un carré dans un filtre qui couine.",
-  "Le son TB-303 : la résonance poussée dans la saturation. Tes cris et tes acids sont ici.", ["CUTOFF", "RESO", "DRIVE"], "wave", [])
+  "Le son TB-303 : la résonance poussée dans la saturation. Tes cris et tes acids sont ici.", ["CUTOFF", "RESO", "DRIVE"], "filter", [])
 t("NAT_FM", "FM", "CLASSIQUE", "Une onde en fait vibrer une autre : du métal.",
-  "Deux sinus. Le rapport choisit la cloche ou la tôle, l'indice choisit l'éclat.", ["RATIO", "INDEX", "RING"], "wave", [])
+  "Deux sinus. Le rapport choisit la cloche ou la tôle, l'indice choisit l'éclat.", ["RATIO", "INDEX", "RING"], "fm", [])
 t("NAT_MASK", "BITMASK", "CLASSIQUE", "Un sinus coupé en 16 tranches, chacune modifiée.",
   "32 masques dessinent l'onde tranche par tranche. SCAN les fait défiler à l'attaque.", ["MASK", "SCAN", "SOUFFLE"], "slices", [])
 t("NAT_NOISE", "NOISE", "CLASSIQUE", "Du bruit blanc sculpté par le filtre.",
-  "Vent, vapeur, pluie : pas de note, seulement une couleur.", ["CUTOFF", "RESO", "DRIVE"], "wave", [])
+  "Vent, vapeur, pluie : pas de note, seulement une couleur.", ["CUTOFF", "RESO", "DRIVE"], "filter", [])
 # ---------------------------------------------------------------- 2. numérique et sale
 t("LOGIC", "LOGIC", "NUMERIQUE", "Deux ondes mélangées bit à bit : XOR, AND, OR.",
   "Du métal sale de vieille console. L'opération change tout, le rapport accorde ou casse.", ["RAPPORT", "OPERAT.", "BITS"], "bits",
@@ -145,6 +145,38 @@ t("LENIA", "LENIA", "NAPPE", "Des créatures floues règlent 8 harmoniques.",
   "Un jeu de la vie sans tout ou rien. Leurs passages sous les capteurs font le son.", ["ESPECE", "VITESSE", "ETIRE"], "cells",
   [("ABYSSE", (40, 100, 0), LENT, "", None, 0, N, 90), ("VIVANT", (90, 125, 60), LENT, "", None, 12, N, 70),
    ("GLAUQUE", (120, 80, 127), LENT, "", None, 0, N, 100)], SLOW)
+
+# ---------------------------------------------------------------- 8. à l'écoute (faire.sh nouveaux) : pas encore dans le firmware
+NOUVEAUX = ("LARSEN", "SYRINX", "RESSORT", "HEXA", "SPIRALE", "SYNC", "POKEY")
+if os.environ.get("ALG_ESSAIS"):
+    t("LARSEN", "LARSEN", "METAL", "Un micro trop près de son enceinte.",
+      "Le sifflement s'accroche, sature, et saute d'une harmonique à l'autre quand MICRO bouge.", ["HARMON.", "GAIN", "MICRO"], "wave",
+      [("ACCROCHE", (40, 20, 0), TENU, "", (0, 110), 0, H, 30), ("STRIDENT", (105, 70, 0), BREF, "", None, 0, R, 20),
+       ("MICRO", (60, 60, 100), TENU, "", None, 0, D, 35), ("HURLEUR", (30, 127, 40), BREF, "", (0, 90), 12, S, 30)], ("CRI",))
+    t("SYRINX", "SYRINX", "VOIX", "La gorge d'un oiseau : souffler et tendre.",
+      "GESTE dessine la syllabe : elle monte, fait une bosse, ou descend. VITESSE la répète.", ["GESTE", "VITESSE", "RAUQUE"], "wave",
+      [("MERLE", (40, 70, 0), TENU, "", (0, 100), 24, H, 40), ("CRIQUET", (90, 125, 20), BREF, "", None, 24, S, 30),
+       ("CORBEAU", (100, 50, 120), TENU, "", None, 0, H, 30), ("JUNGLE", (20, 85, 45), TENU, "", (0, 127), 24, M, 60)], ("NAPPE",))
+    t("RESSORT", "RESSORT", "METAL", "Un ressort qu'on frappe : piou.",
+      "Les aigus sortent avant les graves. ETIRE replie le son en plusieurs pious.", ["DISPERS.", "TENUE", "ETIRE"], "wave",
+      [("PIOU", (120, 60, 0), FRAPPE, "", None, 0, S, 30), ("SLINKY", (80, 122, 40), FRAPPE, "", None, 0, M, 45),
+       ("PISTOLET", (127, 20, 100), BREF, "", None, -12, R, 20), ("RAIL", (45, 126, 127), FRAPPE, "", (0, 90), 12, S, 50)], HIT)
+    t("HEXA", "HEXA", "METAL", "La tôle de la TR-808 : six ondes désaccordées.",
+      "Le principe de sa cymbale. A 64 : les vrais écarts. FER la rend plus dure.", ["ECART", "COULEUR", "FER"], "wave",
+      [("CYMBALE", (64, 90, 0), FRAPPE, "", None, 0, S, 25), ("CHARLEY", (64, 127, 30), BREF, "", None, 12, R, 10),
+       ("CLOCHE", (64, 20, 0), FRAPPE, "", None, 0, M, 30), ("BLINDAGE", (100, 70, 127), TENU, "", (0, 30), 0, H, 30)])
+    t("SPIRALE", "SPIRALE", "NAPPE", "Une montée qui ne finit jamais.",
+      "Au milieu, elle s'arrête. À gauche, elle descend. INTERV. resserre les voix.", ["VITESSE", "BRILLANT", "INTERV."], "wave",
+      [("MONTEE", (95, 100, 0), LENT, "", None, 12, N, 50), ("CHUTE", (35, 110, 0), LENT, "", None, 12, N, 60),
+       ("SIRENES", (115, 110, 60), TENU, "", None, 12, D, 40), ("VERTIGE", (80, 90, 110), LENT, "", (0, 30), 12, N, 80)], ("ACID",))
+    t("SYNC", "SYNC", "BRILLANT", "Une onde forcée de redémarrer par une autre.",
+      "TENSION déchire le son sans changer la note. ROND l'adoucit, ECART l'épaissit.", ["TENSION", "ROND", "ECART"], "wave",
+      [("DECHIRE", (10, 0, 0), TENU, "", (0, 120), 0, H, 20), ("LEAD", (55, 0, 40), BREF, "", (0, 100), 12, R, 20),
+       ("FLUTE", (40, 127, 0), TENU, "", (0, 110), 0, H, 35), ("SYNCACID", (70, 0, 20), -1, "ACID HI", (0, 20), 0, R, 15)])
+    t("POKEY", "POKEY", "NUMERIQUE", "Le bruit métallique des consoles Atari.",
+      "Un faux hasard très court qui devient une note. Chaque DIVISEUR a son timbre.", ["SUITE", "DIVISEUR", "DEFILE"], "bits",
+      [("PUCE", (5, 25, 0), BREF, "", None, 0, R, 10), ("BEGAIE", (30, 0, 90), TENU, "", None, 0, H, 15),
+       ("MOTEUR", (50, 40, 30), LOURD, "", None, 0, B, 15), ("TOLE", (75, 60, 0), FRAPPE, "", None, 12, S, 30)])
 
 # ---------------------------------------------------------------- compositions
 # preset : (nom, (A, B, C), timbre, nom du preset de ce timbre)
@@ -257,7 +289,7 @@ def firmware(path):
 
 
 VIEWS = ["wave", "slices", "steps", "bits", "long", "points", "partials", "terrain", "bend", "bands", "register", "modes", "string", "skin",
-         "grains", "divs", "butterfly", "cells", "markov", "lsys", "walk", "birds", "grid", "circles", "morse"]
+         "grains", "divs", "butterfly", "cells", "markov", "lsys", "walk", "birds", "grid", "circles", "morse", "filter", "fm"]
 
 
 def interface(path, gains):

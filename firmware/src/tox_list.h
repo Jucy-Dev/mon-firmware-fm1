@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Julien Salies */
 /* Écrit par : python3 proto/maquette/liste.py --interface firmware/src/tox_list.h build/proto/maquette/gains.json. Ne pas modifier :
  * les textes et les presets se changent dans liste.py. Police : Tiny5 (Stefan Schmidt, OFL 1.1). */
-enum { TV_WAVE, TV_SLICES, TV_STEPS, TV_BITS, TV_LONG, TV_POINTS, TV_PARTIALS, TV_TERRAIN, TV_BEND, TV_BANDS, TV_REGISTER, TV_MODES, TV_STRING, TV_SKIN, TV_GRAINS, TV_DIVS, TV_BUTTERFLY, TV_CELLS, TV_MARKOV, TV_LSYS, TV_WALK, TV_BIRDS, TV_GRID, TV_CIRCLES, TV_MORSE };
+enum { TV_WAVE, TV_SLICES, TV_STEPS, TV_BITS, TV_LONG, TV_POINTS, TV_PARTIALS, TV_TERRAIN, TV_BEND, TV_BANDS, TV_REGISTER, TV_MODES, TV_STRING, TV_SKIN, TV_GRAINS, TV_DIVS, TV_BUTTERFLY, TV_CELLS, TV_MARKOV, TV_LSYS, TV_WALK, TV_BIRDS, TV_GRID, TV_CIRCLES, TV_MORSE, TV_FILTER, TV_FM };
 enum { TOX_NT = 27, TOX_NK = 7 };
 /* preset propre : nom, A B C, enveloppe (-1 : celle de la chaîne), chaîne (preset TOXIC, -1 : l'algo nu), balayage (0..2, -1), jusqu'où,
  * PITCH, boucle, REVERB */
@@ -137,11 +137,11 @@ static const tox_algo_t TOX_ALGOS[TOX_NT + TOX_NK] = {
     {"ACID", "CLASSIQUE",
      "Une scie ou un carr\203 dans un filtre qui couine.",
      "Le son TB-303 : la r\203sonance pouss\203e dans la saturation. Tes cris et tes acids sont ici.",
-     {"CUTOFF", "RESO", "DRIVE"}, TV_WAVE, -1, 1, 0, 0, 0x00, 0},
+     {"CUTOFF", "RESO", "DRIVE"}, TV_FILTER, -1, 1, 0, 0, 0x00, 0},
     {"FM", "CLASSIQUE",
      "Une onde en fait vibrer une autre : du m\203tal.",
      "Deux sinus. Le rapport choisit la cloche ou la t\205le, l'indice choisit l'\203clat.",
-     {"RATIO", "INDEX", "RING"}, TV_WAVE, -1, 2, 0, 0, 0x7C, 122},
+     {"RATIO", "INDEX", "RING"}, TV_FM, -1, 2, 0, 0, 0x7C, 122},
     {"BITMASK", "CLASSIQUE",
      "Un sinus coup\203 en 16 tranches, chacune modifi\203e.",
      "32 masques dessinent l'onde tranche par tranche. SCAN les fait d\203filer \200 l'attaque.",
@@ -149,7 +149,7 @@ static const tox_algo_t TOX_ALGOS[TOX_NT + TOX_NK] = {
     {"NOISE", "CLASSIQUE",
      "Du bruit blanc sculpt\203 par le filtre.",
      "Vent, vapeur, pluie : pas de note, seulement une couleur.",
-     {"CUTOFF", "RESO", "DRIVE"}, TV_WAVE, -1, 3, 0, 0, 0x00, 188},
+     {"CUTOFF", "RESO", "DRIVE"}, TV_FILTER, -1, 3, 0, 0, 0x00, 188},
     {"LOGIC", "NUMERIQUE",
      "Deux ondes m\203lang\203es bit \200 bit : XOR, AND, OR.",
      "Du m\203tal sale de vieille console. L'op\203ration change tout, le rapport accorde ou casse.",

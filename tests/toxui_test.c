@@ -200,6 +200,41 @@ static void test_ui(void)
     run(100);
     shot("16-step-notes");
 
+    /* REC seul : tenu 2 s il efface ; lache avant, ou une touche jouee pendant, il n'efface rien */
+    k = song.rec;
+    web_buttons(1u << B_REC);
+    run(1500);
+    OK(S.pop == POP_CLEAR && tox_note_at(0), "REC tenu 1,5 s : le pop-up, rien d'efface");
+    shot("19-popup-clear-rec");
+    web_buttons(0);
+    run(100);
+    OK(tox_note_at(0) && S.pop == POP_NONE && song.rec == k, "REC lache avant 2 s : rien");
+    web_buttons(1u << B_REC);
+    run(1000);
+    web_keys(1u << 9);
+    run(1500);
+    web_keys(0);
+    web_buttons(0);
+    run(100);
+    OK(tox_note_at(0), "une touche jouee avec REC tenu : rien d'efface");
+    web_buttons(1u << B_REC);
+    run(300);
+    web_buttons(0);
+    run(60);
+    OK(song.rec != k && tox_note_at(0), "REC court : arme ou desarme");
+    tap(B_REC);
+    web_buttons(1u << B_REC);
+    run(2200);
+    for (i = 0, n = 0; i < NSTEP; i++)
+        n += (uint32_t)tox_note_at(i);
+    OK(!n && S.edited, "REC tenu 2 s : efface (%u notes)", n);
+    run(3000);
+    web_buttons(0);
+    run(100);
+    OK(song.rec == k, "REC tenu 2 s : l'enregistrement ne change pas");
+    n = 0;
+    run(1200);
+
     /* REC en jouant ; TRANSPOSE n'est pas compte deux fois */
     web_buttons(1u << B_OCTUP);
     run(50);
@@ -254,6 +289,78 @@ static void test_ui(void)
     OK(song.octave == 1, "OCT+");
     tap(B_OCTDN);
 
+    /* RATIO (FM) et MASQUE (BITMASK) : un cran lent = une valeur, dans les deux sens, jusqu'aux bouts */
+    for (n = 0; n < 2; n++) {
+        uint32_t nat = n ? 4 : 2, top = n ? 31 : 15;
+        tap(B_HOME);
+        while (tox_isc() || TOX_ALGOS[S.sel].nat != nat)
+            turn(EN_ALGO, 1);
+        tap(B_SCL);
+        OK(S.page == PG_ALGO, "page ALGO");
+        turn(EN_K1, -40);
+        OK(tox_pa.ratio == 0, "%s : bas, %d", TOX_ALGOS[S.sel].name, tox_pa.ratio);
+        for (i = 1; i <= top; i++) {
+            turn(EN_K1, 1);
+            run(60);
+            OK(tox_pa.ratio == i && sfx_patch_ui[0].ratio == i, "%s : cran %u, valeur %d", TOX_ALGOS[S.sel].name, i, tox_pa.ratio);
+        }
+        turn(EN_K1, 3);
+        OK(tox_pa.ratio == top, "%s : haut, %d", TOX_ALGOS[S.sel].name, tox_pa.ratio);
+        turn(EN_K1, -1);
+        OK(tox_pa.ratio == top - 1, "%s : un cran en arriere, %d", TOX_ALGOS[S.sel].name, tox_pa.ratio);
+        shot(n ? "24-bitmask" : "24-fm");
+    }
+    n = 0;
+
+    /* l'horloge : USB (1) puis TRS (2) a 120 BPM ; l'autre entree est ignoree ; sans horloge, un message */
+    if (song.playing)
+        tap(B_PLAY);
+    tox_go(PG_SEQ);
+    for (k = 1; k <= 2; k++) {
+        S.foc = 4;
+        turn(EN_ALGO, 1);
+        OK(song.g[G_CLOCK] == (int32_t)k, "CLOCK %d", song.g[G_CLOCK]);
+        midi_enqueue(0xFu | 0xFAu << 8, 3 - k);
+        run(60);
+        OK(!song.playing, "le START de l'autre entree est ignore");
+        midi_enqueue(0xFu | 0xFAu << 8, k);
+        for (i = 0; i < 96; i++) {                      /* 4 temps : 24 impulsions de 20,83 ms par temps */
+            midi_enqueue(0xFu | 0xF8u << 8, k);
+            run(i % 6 ? 21 : 20);
+        }
+        OK(song.playing && song.g[G_BPM] >= 119 && song.g[G_BPM] <= 121, "horloge %u : %d BPM, joue %d", k, song.g[G_BPM], song.playing);
+        OK(TT->seq_idx % 16u <= 1u || TT->seq_idx % 16u == 15u, "4 temps = 16 pas : %u", TT->seq_idx);
+        turn(EN_K1, 5);
+        OK(song.g[G_BPM] <= 121, "BPM ne se regle pas a la main");
+        run(1100);                                      /* plus rien n'arrive */
+        OK(!song.playing && !clock_lost && S.pop == POP_MSG, "horloge perdue");
+        shot("25-horloge-perdue");
+        run(2000);
+        shot("25-horloge");
+        midi_enqueue(0xFu | 0xFAu << 8, k);
+        run(60);
+        OK(song.playing, "START");
+        midi_enqueue(0xFu | 0xFCu << 8, k);
+        run(60);
+        OK(!song.playing, "STOP");
+        if (k == 1) {
+            tap(B_HOME);
+            run(300);
+            shot("25-accueil-usb");
+            tox_go(PG_SEQ);
+        }
+    }
+    S.foc = 4;
+    turn(EN_ALGO, -2);
+    OK(!song.g[G_CLOCK], "CLOCK INT");
+    turn(EN_K1, 2);
+    tap(B_PLAY);
+    run(1500);
+    OK(song.playing, "horloge interne : PLAY");
+    tap(B_PLAY);
+    S.foc = 4;
+    turn(EN_ALGO, 1);                                   /* (USB : doit revenir apres l'extinction) */
+
     /* eteindre, rallumer : l'algo, le preset, la composition et la boucle reviennent */
     tap(B_HOME);
     while (S.sel != 12)
@@ -282,6 +389,7 @@ static void test_ui(void)
         autosave_boot(1);
         tox_boot();
         OK(S.ti == ti && (uint32_t)S.tp == tp && tox.cmp == c && cmp_p[1] == 99, "rallumage : %d/%u %d/%u %d/%u", S.ti, ti, S.tp, tp, tox.cmp, c);
+        OK(song.g[G_CLOCK] == 1, "rallumage : horloge %d", song.g[G_CLOCK]);
         run(500);
         shot("23-rallumage");
     }
