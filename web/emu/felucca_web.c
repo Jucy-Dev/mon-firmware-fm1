@@ -304,6 +304,9 @@ static void web_frame(void)
     UI_INPUT();
     settings_poll();
     autosave_poll();
+#if FELUCCA_TOXUI
+    tox_pat_poll();
+#endif
     UI_LEDS();
     UI_DRAW();
 }

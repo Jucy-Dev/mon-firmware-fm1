@@ -119,7 +119,57 @@ static int patterns(void)
     m_pat_go(1);
     m_set(M_PLAY, 0);                                   /* l'arrêt annule celui qui attend */
     VRAI(MP.next == -1 && MP.cur == 0);
+    m_pat_erase(1);                                     /* un autre : la boucle en cours reste */
+    VRAI(!MP.p[1].pr && MP.p[0].pr && m_get(M_SNOTE) == 77 && !m_pat_dirty());
+    m_pat_erase(0);                                     /* celui en cours : sa boucle reste, rien à perdre tant qu'on n'y touche pas */
+    VRAI(!MP.p[0].pr && m_get(M_SNOTE) == 77 && !m_pat_dirty());
+    m_set(M_SNOTE, 76);
+    VRAI(m_pat_dirty());
     printf("patterns : bon, %u octets chacun dans la maquette\n", (unsigned)sizeof(pat_t));
+    return 0;
+}
+static int accords(void)
+{
+    static int16_t b[CTL * 2];
+    step_t *s = M.st;
+    int32_t k, n;
+    m_init();
+    m_set(M_VMODE, 1); m_clear(); m_set(M_STEP, 0); m_set(M_REC, 1);
+    m_key(60, 1); m_key(64, 1); m_key(67, 1);           /* tenues ensemble : un seul pas */
+    VRAI(M.v[M_STEP] == 0);
+    m_key(60, 0); m_key(64, 0);
+    VRAI(M.v[M_STEP] == 0);
+    m_key(67, 0);
+    VRAI(M.v[M_STEP] == 1 && s[0].note[0] == 60 && s[0].note[1] == 64 && s[0].note[2] == 67 && s[0].note[3] == -1);
+    for (k = 0; k < 5; k++) m_key(60 + k, 1);           /* 4 au plus */
+    for (k = 0; k < 5; k++) m_key(60 + k, 0);
+    VRAI(M.v[M_STEP] == 2 && s[1].note[3] == 63);
+    m_set(M_REC, 0); m_set(M_STEP, 0);
+    m_set(M_SNOTE, 57);                                 /* tout l'accord bouge */
+    VRAI(m_get(M_SNOTE) == 57 && s[0].note[1] == 61 && s[0].note[2] == 64);
+    m_set(M_SNOTE, 127);
+    VRAI(m_get(M_SNOTE) == 120 && s[0].note[2] == 127);
+    m_set(M_SNOTE, 60);
+    m_pat_save(0);
+    VRAI(!m_pat_dirty());
+    s[0].note[2] = 68;                                  /* une seule note de l'accord change : pas sauvé */
+    VRAI(m_pat_dirty());
+    s[0].note[2] = 67;
+    m_set(M_PLAY, 1);
+    m_block(b);
+    for (k = 0, n = 0; k < (int32_t)NVOICE; k++) n += trk[0].v[k].active && M.tag[k] == TAG_SEQ;
+    VRAI(n == 3 || (sfx_poly(&trk[0]) && n == (int32_t)sfx_poly(&trk[0])));
+    m_clear(); m_set(M_REC, 1);                         /* boucle lancée : l'accord va dans le pas qui joue */
+    m_key(60, 1); m_key(64, 1); m_key(60, 0); m_key(64, 0);
+    for (k = 0, n = 0; k < 64; k++) n += s[k].note[0] == 60 && s[k].note[1] == 64;
+    VRAI(n == 1);
+    m_set(M_PLAY, 0); m_clear(); m_set(M_VMODE, 0); m_set(M_STEP, 0);
+    m_key(60, 1); m_key(64, 1); m_key(60, 0); m_key(64, 0);     /* MONO : une touche, un pas */
+    VRAI(M.v[M_STEP] == 2 && s[0].note[1] == -1 && s[1].note[0] == 64);
+    m_clear(); m_set(M_STEP, 0); m_set(M_TRANS, 5);
+    m_key(60, 1); m_key(60, 0);
+    VRAI(s[0].note[0] == 60);                           /* TRANSPOSE n'est pas compté deux fois */
+    printf("accords : bon\n");
     return 0;
 }
 static void cout(void)
@@ -163,7 +213,7 @@ int main(int argc, char **argv)
     else if (argc > 1 && !strcmp(argv[1], "hasard"))
         return hasard(part, of);
     else if (argc > 1 && !strcmp(argv[1], "patterns"))
-        return patterns();
+        return patterns() || accords();
     else
         cout();
     return 0;

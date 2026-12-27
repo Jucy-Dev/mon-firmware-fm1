@@ -7,12 +7,12 @@
  * Ce fichier tourne dans la boucle principale, jamais dans l'interruption audio. Il écrit des variables simples (trk[0].p[], song.g[], le patch,
  * tox.*) que le rendu lit ; un changement de plusieurs valeurs à la fois se fait sous fm1_irq_off().
  *
- * SAUVEGARDE : rien de nouveau en flash. L'autosave de Felucca garde déjà les 4 pistes ; on y range, dans des champs qui existent :
+ * SAUVEGARDE : les 16 patterns ont leur place en flash (tox_patt.c). Pour le reste, l'autosave de Felucca garde déjà les 4 pistes ; on y range, dans des champs qui existent :
  *   piste 1 : preset = rang dans la liste de l'algo ; ses pas = la boucle ;    piste 2 (muette) : preset = l'algo.
  * Les pistes 2 à 4 sont muettes et gardent les moteurs de la version 1.0 : c'est à eux que tox_adopt reconnaît une session TOXIC. La 1.0 rangeait
  * une composition dans le preset de la piste 3 (0 à 7) : cette valeur est ignorée, pour que la boucle et le son de ces sessions reviennent.
  * À l'allumage on retrouve donc l'algo, le preset, la boucle et le tempo. Les retouches du son (un potard bougé depuis le preset)
- * ne reviennent pas : leur place en flash reste à décider.
+ * ne reviennent que si la boucle est celle d'un pattern enregistré (tox_pat_boot).
  *
  * DESSIN : l'écran est coupé en régions. Une région est d'abord dessinée « à blanc » : chaque trait est seulement ajouté à une somme de contrôle.
  * Si la somme n'a pas changé, rien n'est envoyé à l'écran (envoyer tout l'écran prend ~80 ms). Pas de liste à tenir de ce qui dépend de quoi. */
@@ -127,12 +127,14 @@ static struct {
     char msg[24];
     int32_t slide;                                      /* la ligne des presets défile (Q8, -256 .. 256) */
     uint32_t used;                                      /* boutons qui ont servi à un geste : leur relâchement ne fait rien (bit = B_*) */
+    uint32_t chord, chord_at;                           /* REC à l'arrêt : les touches tenues de l'accord en cours, et son pas */
     uint32_t clr_t, home_t, rec_t;                      /* l'effacement, HOME et REC seul tenus depuis (0 = non) */
-    uint32_t clr_ms;                                    /* durée à tenir pour effacer : REC + PLAY 1 s, REC seul 2 s */
+    uint32_t clr_ms;                                    /* durée à tenir pour effacer : REC + PLAY 1 s, REC seul 2 s, un pattern 3 s */
     uint32_t kb_seen;
     int16_t ldep, ldst, crush, cur;                     /* LFO DEPTH et DEST, CRUSH, le pas choisi */
     uint32_t enc_ms[4];
     uint8_t pcur, psel, punsv, pkey;                    /* patterns : en cours, choisi, refusé car PAS SAUVE, par une touche (tox_patt.c) */
+    uint8_t clr_pat;                                    /* REC tenu efface ce pattern (son numéro + 1), pas les notes de la boucle (0) */
     uint32_t save_t;                                    /* SAVE tenu depuis (0 = non) */
     uint32_t now, dt;
 } S;
@@ -248,12 +250,23 @@ static void tox_set_long(uint32_t i, uint32_t len)
     }
     fm1_irq_on();
 }
-static void tox_set_note(uint32_t i, int32_t note)      /* -1 = vide */
+/* la note la plus grave (hi : la plus aiguë) du pas i ; REC en jouant ne range pas les notes d'un accord dans l'ordre */
+static int32_t tox_note_end(uint32_t i, int hi)
+{
+    const step_t *s = &TT->step[i];
+    int32_t k, r = s->note[0];
+    for (k = 1; k < s->n && k < 4; k++)
+        if (hi ? s->note[k] > r : s->note[k] < r)
+            r = s->note[k];
+    return r;
+}
+static void tox_set_note(uint32_t i, int32_t note)      /* la note la plus grave ; un accord bouge d'un bloc. -1 = vide */
 {
     step_t *s = &TT->step[i];
+    uint32_t k;
     fm1_irq_off();
     if (note < 0) {
-        uint32_t k, was = tox_long(i);
+        uint32_t was = tox_long(i);
         for (k = 0; k < was; k++)
             step_clear(s + k);
     } else {
@@ -261,9 +274,26 @@ static void tox_set_note(uint32_t i, int32_t note)      /* -1 = vide */
             step_clear(s);
             s->time = ST_NOTE;
             s->n = 1;
+            s->note[0] = (uint8_t)note;
         }
-        s->note[0] = (uint8_t)note;
+        note = clamp(note - tox_note_end(i, 0), -127, 127 - tox_note_end(i, 1));    /* de combien ; l'aiguë s'arrête à 127 */
+        for (k = 0; k < s->n && k < 4u; k++)
+            s->note[k] = (uint8_t)(s->note[k] + note);
     }
+    fm1_irq_on();
+}
+/* une note de plus dans le pas i : 4 au plus, la 5e ne change rien */
+static void tox_add_note(uint32_t i, int32_t note)
+{
+    step_t *s = &TT->step[i];
+    uint32_t k;
+    for (k = 0; k < s->n && s->note[k] != note; k++)
+        ;
+    if (k < s->n || k >= 4u)
+        return;
+    fm1_irq_off();
+    s->note[k] = (uint8_t)note;
+    s->n = (uint8_t)(k + 1u);
     fm1_irq_on();
 }
 
@@ -360,7 +390,7 @@ static int32_t tox_get(uint32_t id)
     case X_GATE: return (TT->p[P_SGATE] * 100 + 64) / 128;
     case X_AGATE: return (TT->p[P_AGATE] * 100 + 64) / 128;
     case X_STEP: return S.cur;
-    case X_SNOTE: return tox_note_at((uint32_t)S.cur) ? s->note[0] : -1;
+    case X_SNOTE: return tox_note_at((uint32_t)S.cur) ? tox_note_end((uint32_t)S.cur, 0) : -1;
     case X_SLONG: return (int32_t)tox_long((uint32_t)S.cur);
     case X_SFLAG: return s->flags & (SF_ACCENT | SF_SLIDE);
     case X_PATT: return S.psel;
@@ -609,9 +639,11 @@ static void tox_adopt(void)
     tox_tracks();
     tox_load();
 }
+static void tox_pat_boot(void);                         /* tox_patt.c */
 static void tox_boot(void)
 {
     tox_adopt();
+    tox_pat_boot();
     tox.tap = 1;
     ui.msg_t = 0;                                       /* (« RESTORED » : inutile, on le voit) */
 }
@@ -796,9 +828,12 @@ static void tox_clear(void)                             /* la boucle est vide */
         step_clear(&TT->step[i]);
     TT->rh_n = TT->rskip_n = 0;
     fm1_irq_on();
+    S.chord = 0;
     S.edited = 1;
 }
-/* REC, boucle arrêtée : chaque note va dans le pas marqué, puis le marqueur avance */
+static void tox_step_next(uint32_t i) { S.cur = (int16_t)((i + 1u) % tox_len()); }
+/* REC, boucle arrêtée : chaque note va dans le pas marqué, puis le marqueur avance. En POLY, les touches tenues ensemble font un accord,
+ * dans le même pas : le marqueur attend que toutes soient relâchées (tox_chord_end) */
 static void tox_step_rec(uint32_t notes)
 {
     uint32_t k;
@@ -807,11 +842,37 @@ static void tox_step_rec(uint32_t notes)
             uint32_t i = (uint32_t)S.cur % tox_len(), n = kb_map(TT, k);
             if (n > 127u)
                 continue;
-            tox_set_note(i, clamp((int32_t)n - TT->p[P_TRANS], 0, 127));
-            tox_set_long(i, 1);
-            S.cur = (int16_t)((i + 1u) % tox_len());
+            n = (uint32_t)clamp((int32_t)n - TT->p[P_TRANS], 0, 127);
             S.edited = 1;
+            if (S.chord && tox_note_at(S.chord_at)) {
+                tox_add_note(S.chord_at, (int32_t)n);
+                S.chord |= 1u << k;
+                continue;
+            }
+            if (tox_note_at(i)) {                       /* une nouvelle prise remplace tout l'accord */
+                fm1_irq_off();
+                TT->step[i].n = 1;
+                fm1_irq_on();
+            }
+            tox_set_note(i, (int32_t)n);
+            tox_set_long(i, 1);
+            if (trk_vmode(TT) == V_POLY) {
+                S.chord = 1u << k;
+                S.chord_at = i;
+            } else
+                tox_step_next(i);
         }
+}
+/* à chaque passage, avant les nouvelles touches : l'accord finit quand sa dernière touche est relâchée, ou si REC ou PLAY change */
+static void tox_chord_end(void)
+{
+    if (!S.chord)
+        return;
+    S.chord &= fm1_in.notes;
+    if (!song.rec || song.playing)
+        S.chord = 0;
+    if (!S.chord && S.cur == (int32_t)S.chord_at)       /* (sauf si on a choisi un autre pas entre-temps) */
+        tox_step_next(S.chord_at);
 }
 /* EDIT tenu + une touche noire : OP1..OP6, PIT, GLO, MONO, POLY (leur nom est imprimé sur la machine) */
 static void tox_edit_keys(uint32_t keys)
@@ -894,7 +955,8 @@ static void tox_input(void)
     if ((down >> B_OCTDN & 1u) && (down >> B_OCTUP & 1u))
         S.used |= 1u << B_OCTDN | 1u << B_OCTUP;        /* le mode de secours (main.c), pas un changement d'octave */
     /* effacer les notes : REC tenu 2 s, ou REC tenu + PLAY 1 s. Le pop-up n'arrive qu'après TOX_REC_MS : un appui normal sur REC ne le montre
-     * pas ; dès qu'il est là, relâcher annule tout (REC ne change pas). Jouer une touche avec REC tenu n'efface jamais rien */
+     * pas ; dès qu'il est là, relâcher annule tout (REC ne change pas). Jouer une touche avec REC tenu n'efface jamais rien.
+     * Sur PATT, REC seul tenu 3 s efface le pattern choisi, et jamais les notes ; choisir une autre case annule */
     if (hit >> B_REC & 1u)
         S.rec_t = now | 1u;
     if (!(down >> B_REC & 1u) || notes)
@@ -903,21 +965,33 @@ static void tox_input(void)
         S.used |= 1u << B_PLAY | 1u << B_REC;
         S.clr_t = now | 1u;
         S.clr_ms = 1000;
+        S.clr_pat = 0;
         S.rec_t = 0;
     } else if (S.rec_t && !S.clr_t && (int32_t)(now - S.rec_t) >= TOX_REC_MS) {
         S.used |= 1u << B_REC;
         S.clr_t = S.rec_t;                              /* (la barre compte depuis l'appui) */
-        S.clr_ms = 2000;
+        S.clr_pat = S.page == PG_PATT ? (uint8_t)(S.psel + 1u) : 0u;
+        S.clr_ms = S.clr_pat ? 3000 : 2000;
         S.rec_t = 0;
+        if (S.clr_pat && !tox_pats[S.psel].used) {
+            S.clr_t = 0;
+            tox_pat_msg("PATTERN ", S.psel, " VIDE");
+        }
     }
     if (S.clr_t) {
-        if (!(down >> B_REC & 1u) || (S.clr_ms == 1000u ? !(down >> B_PLAY & 1u) : notes != 0u)) {
+        if (!(down >> B_REC & 1u) || (S.clr_ms == 1000u ? !(down >> B_PLAY & 1u) : notes != 0u) ||
+            (S.clr_pat && (S.page != PG_PATT || S.psel + 1u != S.clr_pat))) {
             S.clr_t = 0;
             S.pop = POP_NONE;
         } else if ((int32_t)(now - S.clr_t) >= (int32_t)S.clr_ms) {    /* (signé : now | 1 peut être 1 ms en avance) */
             S.clr_t = 0;
-            tox_clear();
-            tox_msg("CLEAR", 1000);
+            if (S.clr_pat) {
+                tox_pat_erase(S.psel);
+                tox_pat_said("EFFACE ", S.psel);
+            } else {
+                tox_clear();
+                tox_msg("CLEAR", 1000);
+            }
         } else {
             tox_pop(POP_CLEAR, 200);
         }
@@ -934,7 +1008,7 @@ static void tox_input(void)
         S.save_t = 0;
         S.used |= 1u << B_SAVE;
         tox_pat_save(to);
-        tox_pat_msg("SAUVE ", to, "");
+        tox_pat_said("SAUVE ", to);
     } else if (S.save_t && (int32_t)(now - S.save_t) >= TOX_SAVE_MS) {
         S.used |= 1u << B_SAVE;
         tox_pop(POP_SAVE, 200);
@@ -958,6 +1032,7 @@ static void tox_input(void)
         if (up >> b & 1u)
             S.used &= ~(1u << b);
     }
+    tox_chord_end();
     if (song.rec) {
         if (notes & ~kb_layer) {
             if (!song.playing)

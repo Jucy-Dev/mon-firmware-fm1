@@ -425,11 +425,11 @@ static void top_step(void)
 {
     int32_t i, now = tox_playhead(), b = step_bank(), len = (int32_t)tox_len(), lo = 60, hi, k;
     for (i = 0; i < (int32_t)NSTEP; i++)
-        if (tox_note_at((uint32_t)i) && TT->step[i].note[0] < lo)
-            lo = TT->step[i].note[0];
+        if (tox_note_at((uint32_t)i) && tox_note_end((uint32_t)i, 0) < lo)
+            lo = tox_note_end((uint32_t)i, 0);
     for (i = 0, hi = lo + 12; i < (int32_t)NSTEP; i++)
-        if (tox_note_at((uint32_t)i) && TT->step[i].note[0] > hi)
-            hi = TT->step[i].note[0];
+        if (tox_note_at((uint32_t)i) && tox_note_end((uint32_t)i, 1) > hi)
+            hi = tox_note_end((uint32_t)i, 1);
     for (i = 0; i < 16; i++) {
         if (b + i == now)
             td_box(8 + i * 14, 28, 13, 62, C_OFF);
@@ -440,18 +440,20 @@ static void top_step(void)
     }
     for (i = 0; i < 16; i++) {
         const step_t *s = &TT->step[b + i];
-        int32_t x = 8 + i * 14, l, h, y, on;
+        int32_t x = 8 + i * 14, l, h, y, on, j;
         if (!tox_note_at((uint32_t)(b + i)))
             continue;
         l = (int32_t)tox_long((uint32_t)(b + i));
         h = s->flags & SF_ACCENT ? 7 : 4;
-        y = 86 - (s->note[0] - lo) * 54 / (hi - lo);
         on = now >= b + i && now < b + i + l;
-        td_box(x + 1, y - h / 2, (l < 16 - i ? l : 16 - i) * 14 - 3, h, on ? C_W : C_V2);
-        if (!on)                                        /* le départ de la note en principal, sa tenue en secondaire */
-            td_box(x + 1, y - h / 2, 11, h, C_V1);
-        for (k = 0; (s->flags & SF_SLIDE) && k < 4; k++)
-            td_box(x + l * 14 + k * 3 - 2, y, 1, 2, C_DIM);
+        for (j = 0; j < s->n && j < 4; j++) {           /* un accord : une barre par note */
+            y = 86 - (s->note[j] - lo) * 54 / (hi - lo);
+            td_box(x + 1, y - h / 2, (l < 16 - i ? l : 16 - i) * 14 - 3, h, on ? C_W : C_V2);
+            if (!on)                                    /* le départ de la note en principal, sa tenue en secondaire */
+                td_box(x + 1, y - h / 2, 11, h, C_V1);
+            for (k = 0; (s->flags & SF_SLIDE) && k < 4; k++)
+                td_box(x + l * 14 + k * 3 - 2, y, 1, 2, C_DIM);
+        }
     }
     if (S.cur >= b && S.cur < b + 16)
         td_box(8 + (S.cur - b) * 14, 92, 12, 3, C_V1);
@@ -486,6 +488,8 @@ static void top_patt(void)
         td_box(x, y, 25, 22, on ? C_V1 : nx == i + 1u ? C_ROSE : used ? C_V2 : C_OFF);
         if (!on)
             td_box(x + 1, y + 1, 23, 20, C_BG);
+        if (tox_pat_wait(i))                            /* pas encore en flash */
+            td_box(x + 19, y + 3, 3, 3, on ? C_W : C_ROSE);
         tox_dec(num, (int32_t)i + 1, 0);
         td_text(num, x + 13, y + 16, 16, on || used ? C_W : C_MID, 1);
     }
@@ -497,7 +501,7 @@ static void top_patt(void)
     an = TOX_ALGOS[cur ? S.ti : q->ti].name;
     pn = r.name;
     tox_dec(num, q->loop[0], 0);
-    right = nx == sel + 1u ? "SUIVANT" : !q->used || (cur && tox_pat_dirty()) ? "PAS SAUVE" : num;
+    right = nx == sel + 1u ? "SUIVANT" : cur && tox_pat_dirty() ? "PAS SAUVE" : !q->used ? "LIBRE" : tox_pat_wait(sel) ? N_TWAIT[tox_pat_wait(sel)] : num;
     str_cpy(t, an, 16);
     str_cpy(t + str_len(t), " / ", 4);
     str_cpy(t + str_len(t), pn, 16);
@@ -568,7 +572,7 @@ static void page_tabs(void)
     }
     if (S.page == PG_STEP)                              /* les 4 pages de 16 pas */
         for (i = 0, len = (int32_t)tox_len(), b = step_bank(); i < 4u; i++)
-            td_box(118 + (int32_t)i * 11, 6, 8, 4, (int32_t)i * 16 >= len ? C_OFF : (int32_t)i * 16 == b ? C_V1 : C_V2);
+            td_box(142 + (int32_t)i * 11, 6, 8, 4, (int32_t)i * 16 >= len ? C_OFF : (int32_t)i * 16 == b ? C_V1 : C_V2);
     if (g && !(song.rec && (S.now / 250u & 1u))) {      /* REC clignote */
         uint32_t c = song.rec || song.playing ? C_V1 : C_LINE;
         td_box(190, 2, 42, 12, c);
@@ -704,7 +708,12 @@ static void pop_draw(void)
         pop_brace("PAS SAUVE", 118, 0);
         td_text(S.pkey ? "MEME TOUCHE : LANCER QUAND MEME" : "PLAY : LANCER QUAND MEME", 120, 142, 8, C_W, 1);
     } else if (S.pop == POP_CLEAR) {
-        pop_brace("CLEAR ?", 118, 0);
+        str_cpy(t, S.clr_pat ? "EFFACER " : "CLEAR ?", sizeof t);
+        if (S.clr_pat) {                                /* sur PATT : le pattern choisi, et son algo */
+            tox_two(t + 8, S.clr_pat);
+            td_text(TOX_ALGOS[tox_pats[S.clr_pat - 1u].ti].name, 120, 156, 8, C_W, 1);
+        }
+        pop_brace(t, 118, 0);
         td_box(40, 136, 160, 6, C_OFF);
         td_box(40, 136, clamp((int32_t)(S.now - S.clr_t), 0, (int32_t)S.clr_ms) * 160 / (int32_t)S.clr_ms, 6, C_V1);
     } else {

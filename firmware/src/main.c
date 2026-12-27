@@ -298,6 +298,9 @@ static void fm1_main(void)
         UI_INPUT();
         settings_poll();                              /* queued settings save: only while stopped */
         autosave_poll();                              /* (1.2) the music, stopped and idle: project.c */
+#if FELUCCA_TOXUI
+        tox_pat_poll();                               /* les patterns enregistrés, à l'arrêt : tox_patt.c */
+#endif
         felucca_dbg.stage = 2;
         UI_LEDS();
         UI_DRAW();

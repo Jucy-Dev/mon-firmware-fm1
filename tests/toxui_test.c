@@ -3,6 +3,8 @@
 /* L'interface TOXIC (firmware/src/tox_ui.c) dans la machine simulée de web/emu/felucca_web.c : le vrai firmware, les vrais boutons, le vrai écran.
  *   toxui_test ui [DOSSIER]          les pages, les boutons, REC, l'extinction ; avec un dossier, y écrit les écrans (.ppm)
  *   toxui_test algos K N [DOSSIER]   un algo sur N à partir du K-ième, avec tous ses presets (N morceaux : à lancer en parallèle)
+ *   toxui_test flash [DOSSIER]       les patterns en flash : quand ils s'ecrivent, le rallumage, la coupure de courant, une puce inconnue
+ *   toxui_test accords [DOSSIER]     REC a l'arret : plusieurs notes par pas, et la page STEP
  *   toxui_test patterns [DOSSIER]    les 16 patterns : SAVE, PLAY sur PATT, SEQ + touche, le changement au bon pas, l'accord garde
  *   toxui_test liste                 les 527 presets, à comparer à ceux de la maquette (proto/maquette/liste.py)
  * À compiler avec -fsanitize=undefined,bounds (tests/run_tests.sh ; AddressSanitizer se bloque au lancement sur macOS 26). */
@@ -700,6 +702,63 @@ static void test_patterns(void)
     hold(B_SAVE, 1200);
     OK(!tox_pats[6].used && !tox_pat_dirty() && S.pcur == 0, "SAVE hors de PATT");
     run(1200);
+    /* REC tenu 3 s sur PATT : efface le pattern choisi, jamais les notes de la boucle */
+    {
+        static step_t s0[NSTEP];
+        uint32_t rec0 = song.rec;
+        memcpy(s0, TT->step, sizeof s0);
+        tox_go(PG_PATT);
+        turn(EN_K1, 1);
+        hold(B_REC, 2700);
+        OK(tox_pats[1].used && S.pop == POP_NONE && song.rec == rec0, "REC lache avant 3 s : rien");
+        web_buttons(1u << B_REC);
+        run(2000);
+        OK(S.pop == POP_CLEAR && S.clr_pat == 2, "la barre");
+        shot("33-popup-effacer");
+        turn(EN_K1, 1);
+        run(2000);
+        web_buttons(0);
+        run(60);
+        OK(tox_pats[1].used && !tox_pats[2].used && S.pop == POP_NONE, "une autre case choisie pendant l'appui : annule");
+        web_buttons(1u << B_REC);
+        run(800);
+        OK(S.pop == POP_MSG && !strcmp(S.msg, "PATTERN 03 VIDE"), "case libre : %s", S.msg);
+        run(3000);
+        web_buttons(0);
+        run(60);
+        OK(same_steps(s0, TT->step) && song.rec == rec0, "case libre : les notes restent");
+        turn(EN_K1, -1);
+        hold(B_REC, 3200);
+        OK(!tox_pats[1].used && tox_pats[0].used && !strncmp(S.msg, "EFFACE 02", 9), "REC tenu 3 s : %s", S.msg);
+        OK(same_steps(s0, TT->step) && S.pcur == 0 && song.rec == rec0, "la boucle en cours reste");
+        shot("34-patt-efface");
+        run(1200);
+        /* il attendait son tour : il n'arrive pas */
+        tox_pat_save(1);
+        S.pcur = 0;
+        tox_go(PG_PATT);
+        tap(B_PLAY);
+        wait_step(1);
+        turn(EN_K1, 1);
+        tox_pat_arm(1);
+        tox_pat_erase(1);
+        run(5000);
+        OK(S.pcur == 0 && song.playing && !tox_nx.next && !tox_pats[1].used, "celui qui attendait est annule");
+        /* celui en cours : sa boucle joue toujours, et en lancer un autre ne demande rien */
+        tox_pat_save(1);
+        S.pcur = 0;
+        turn(EN_K1, -1);
+        hold(B_REC, 3200);
+        OK(!tox_pats[0].used && song.playing && same_steps(s0, TT->step) && !tox_pat_dirty(), "le pattern en cours : libre, il joue encore");
+        S.cur = 9;
+        tox_set(X_SNOTE, 71);
+        OK(tox_pat_dirty(), "des notes changees apres l'effacement : pas sauvees");
+        tox_set(X_SNOTE, s0[9].note[0]);
+        tap(B_PLAY);
+        memcpy(TT->step, s0, sizeof s0);
+        tox_pat_save(0);
+        run(1200);
+    }
     /* SEQ court fait toujours le tour ; ses touches ne sonnent pas */
     tap(B_SEQ);
     OK(S.page == PG_STEP, "SEQ court : page %u", S.page);
@@ -743,6 +802,317 @@ static void test_patterns(void)
     S.pcur = S.psel = 0;
 }
 
+/* ---------------------------------------------------------------- les patterns en flash (tox_patt.c, storage.c) */
+static void rallume(void)                               /* la RAM perdue, la flash reste : main.c, de persist_boot a tox_boot */
+{
+    memset(trk, 0, sizeof trk);
+    memset(tox_pats, 0x5A, sizeof tox_pats);
+    memset(proj_slot, 0, sizeof proj_slot);
+    memset(&S, 0, sizeof S);
+    song.playing = 0;
+    persist_boot();
+    felucca_init();
+    autosave_boot(1);
+    tox_boot();
+    song.g[G_CLOCK] = 0;                                /* (test_ui finit sur l'horloge USB : l'autosave la rend) */
+    run(60);
+}
+static uint32_t nor_sum(uint32_t a, uint32_t n) { return st_crc32(web_nor() + a, n); }
+static void faux_projet(uint32_t slot, uint32_t copy, uint32_t seq)    /* un projet Felucca deja la */
+{
+    st_hdr_t h = {ST_MAGIC, (uint16_t)(OBJ_PROJECT0 + slot), (uint16_t)copy, seq, 3000, 0, {~0u, ~0u}, 0};
+    uint8_t *p = web_nor() + st_sector(OBJ_PROJECT0 + slot, copy);
+    memset(p + ST_PAYLOAD_OFF, 0xA5, 3000);
+    h.crc = st_crc32(p + ST_PAYLOAD_OFF, 3000);
+    h.hcrc = st_crc32(&h, sizeof h - 4u);
+    memcpy(p, &h, sizeof h);
+}
+static void test_flash(void)
+{
+    static tox_pat_t keep[TOX_NPAT];
+    static uint8_t before[0x100000];
+    uint32_t w, base = 0x9B000, seq0, cut;
+    int cur;
+    st_hdr_t h;
+    sfx_patch_t pa;
+    if (song.playing)
+        tap(B_PLAY);
+    run(3000);
+    /* un projet Felucca est la : rien n'est touche tant qu'aucun pattern n'est enregistre, et il ne passe pas pour des patterns */
+    faux_projet(2, 0, 7);
+    faux_projet(2, 1, 8);
+    faux_projet(3, 0, 3);
+    w = nor_sum(base, 0x4000);
+    rallume();
+    run(15000);
+    OK(nor_sum(base, 0x4000) == w && !tox_pats[0].used && !tox_pats[15].used, "projets Felucca 3 et 4 : intacts, 16 cases libres");
+
+    /* enregistrer en jouant : rien en flash avant STOP, puis une seule ecriture par objet */
+    memcpy(before, web_nor(), sizeof before);
+    tox_go(PG_PATT);
+    tap(B_PLAY);
+    run(500);
+    S.cur = 3;
+    tox_set(X_SNOTE, 71);
+    tox_add_note(3, 75);
+    tox_set(X_CUT, 33);
+    tox_set(X_LDEST, 5);
+    tox_set(X_LDEPTH, 60);
+    hold(B_SAVE, 1200);
+    OK(tox_pat_wait(0) == TW_STOP && !strcmp(S.msg, "SAUVE 01 AU STOP"), "SAVE en jouant : %s", S.msg);
+    shot("30-popup-au-stop");
+    run(1500);
+    shot("31-patt-au-stop");
+    run(6000);
+    OK(nor_sum(base, 0x4000) == w && tox_ps.pend == 1, "rien en flash pendant que ca joue");
+    tap(B_PLAY);
+    for (k = 0; tox_ps.pend && k++ < 400u; run(50))
+        OK(nor_sum(base, 0x4000) == w, "pas d'ecriture avant que tout se taise");
+    OK(!tox_ps.pend && !tox_pat_wait(0) && nor_sum(base, 0x4000) != w, "a l'arret : ecrit");
+    OK(nor_sum(0x9D000, 0x2000) == st_crc32(before + 0x9D000, 0x2000), "l'autre objet n'a pas bouge");
+    OK(!strcmp(S.msg, "PATTERNS GARDES"), "message : %s", S.msg);
+    OK(!memcmp(web_nor() + 0x97000, before + 0x97000, 0x4000) && !memcmp(web_nor() + 0x9F000, before + 0x9F000, 0x46000),
+       "projets 1 et 2, echantillons, presets : intacts");
+    w = nor_sum(base, 0x4000);
+    hold(B_SAVE, 1200);
+    run(6000);
+    OK(nor_sum(base, 0x4000) == w && !tox_ps.pend, "le meme pattern enregistre deux fois : pas de deuxieme ecriture");
+
+    /* une boucle et un son differents en 12 (l'autre objet), puis l'extinction */
+    turn(EN_K1, 11);
+    turn(EN_PRESET, 2);
+    S.cur = 6;
+    tox_set(X_SNOTE, 48);
+    tox_set(X_RESO, 99);
+    tox_set(X_BPM, 151);
+    hold(B_SAVE, 1200);
+    OK(S.pcur == 11, "pattern 12 : %u", S.pcur + 1);
+    run(75000);                                         /* (l'autosave, qui rend la boucle en cours : une fois par minute au plus) */
+    OK(!tox_ps.pend, "ecrit");
+    pa = tox_pa;
+    memcpy(keep, tox_pats, sizeof keep);
+    rallume();
+    OK(!memcmp(keep, tox_pats, sizeof keep) && tox_pats[0].used && tox_pats[11].used && !tox_pats[1].used, "rallumage : les 16 cases");
+    OK(S.pcur == 11 && S.psel == 11 && !tox_pat_dirty() && !memcmp(&pa, &tox_pa, sizeof pa) && tox_get(X_RESO) == 99,
+       "rallumage : le pattern 12 en cours, avec son son retouche (%u, RESO %d)", S.pcur + 1, tox_get(X_RESO));
+    tox_go(PG_PATT);
+    S.psel = 0;
+    tap(B_PLAY);
+    run(4500);
+    OK(S.pcur == 0 && song.playing && TT->step[3].n == 2 && TT->step[3].note[1] == 75 && tox_get(X_CUT) == 33 && S.ldst == 5 && S.ldep == 60,
+       "rallumage : le pattern 01 se lance (%u)", S.pcur + 1);
+    tap(B_PLAY);
+    run(3000);
+
+    /* un pattern efface reste efface apres l'extinction, son voisin reste */
+    tox_pat_save(2);
+    run(6000);
+    S.pcur = 0;
+    rallume();
+    OK(tox_pats[0].used && tox_pats[2].used, "avant : 01 et 03");
+    tox_go(PG_PATT);
+    turn(EN_K1, (int)2 - (int)S.psel);
+    hold(B_REC, 3200);
+    OK(!tox_pats[2].used && tox_ps.pend == 4u, "efface, pas encore en flash");
+    run(6000);
+    OK(!tox_ps.pend, "ecrit");
+    rallume();
+    OK(tox_pats[0].used && !tox_pats[2].used && tox_pats[11].used, "rallumage : 03 reste libre");
+
+    /* des notes, SAVE, puis l'extinction des PATTERNS GARDES : l'autosave (60 s) rend encore la boucle d'avant. PLAY lance le pattern choisi du
+     * premier coup : ce qui revient a l'allumage n'est pas « pas sauve » */
+    S.pcur = 0;
+    S.cur = 12;
+    tox_set(X_SNOTE, 50);
+    run(75000);
+    tox_set(X_SNOTE, 52);
+    hold(B_SAVE, 1200);
+    for (k = 0; tox_ps.pend && k++ < 400u; run(50))
+        ;
+    rallume();
+    OK(S.pcur == 1 && S.edited && tox_note_at(12) && TT->step[12].note[0] == 50, "l'autosave est en retard (pattern %u)", S.pcur + 1);
+    OK(!tox_pat_dirty(), "rallumage : rien n'est « pas sauve »");
+    tox_go(PG_PATT);
+    run(100);
+    shot("32-patt-rallumage");
+    turn(EN_K1, -1);
+    tap(B_PLAY);
+    run(100);
+    OK(S.pcur == 0 && song.playing && S.pop != POP_UNSAVED && TT->step[12].note[0] == 52, "rallumage : PLAY lance du premier coup (%u, joue %u, pop %u, note %u)", S.pcur + 1, song.playing, S.pop, TT->step[12].note[0]);
+    tap(B_PLAY);
+    run(3000);
+    S.cur = 12;
+    tox_set(X_SNOTE, 50);
+    run(75000);
+    rallume();
+    tox_set(X_SNOTE, 51);
+    OK(tox_pat_dirty(), "des notes changees depuis l'allumage : pas sauvees");
+
+    /* une boucle qui n'est a aucun pattern : la premiere case libre, SAVE n'ecrase rien */
+    S.cur = 9;
+    tox_set(X_SNOTE, 90);
+    run(75000);
+    rallume();
+    OK(S.pcur == 1 && tox_note_at(9), "boucle inconnue : case libre 02 (%u)", S.pcur + 1);
+
+    /* la coupure de courant pendant l'ecriture : a chaque etape, l'ancienne version reste */
+    memcpy(keep, tox_pats, sizeof keep);
+    cur = st_current(OBJ_PATT0, &h);
+    seq0 = h.seq;
+    memcpy(before, web_nor(), sizeof before);
+    OK(cur >= 0, "copie en cours : %d", cur);
+    tox_pat_save(1);
+    run(8000);
+    OK(!tox_ps.pend && st_current(OBJ_PATT0, &h) == !cur && h.seq == seq0 + 1u, "la nouvelle version va dans l'autre copie");
+    {
+        static uint8_t full[ST_SECTOR];
+        uint32_t s = st_sector(OBJ_PATT0, (uint32_t)!cur);
+        memcpy(full, web_nor() + s, sizeof full);
+        for (cut = 0; cut <= ST_SECTOR; cut += 256) {   /* secteur efface, puis les pages 1, 2, ... ; l'en-tete manque ou est a moitie ecrit */
+            memset(web_nor() + s, 0xFF, ST_SECTOR);
+            if (cut > 256)
+                memcpy(web_nor() + s + 256, full + 256, cut - 256);
+            if (cut == ST_SECTOR)
+                memcpy(web_nor() + s, full, 16);
+            tox_pat_boot();
+            OK(!memcmp(keep, tox_pats, sizeof keep), "coupure apres %u octets : l'ancienne version", cut);
+        }
+        memcpy(web_nor() + s, full, sizeof full);
+        tox_pat_boot();
+        OK(tox_pats[1].used, "ecriture complete : la nouvelle version");
+        web_nor()[s + 700] ^= 1;                        /* un bit abime */
+        tox_pat_boot();
+        OK(!memcmp(keep, tox_pats, sizeof keep), "un bit abime : l'ancienne version");
+    }
+
+    /* un projet de Felucca ne peut plus aller la */
+    w = nor_sum(base, 0x4000);
+    OK(st_save(OBJ_PROJECT0 + 2, keep, 100) && st_save(OBJ_PROJECT0 + 3, keep, 100) && !st_save(OBJ_PROJECT0 + 2, keep, 0) &&
+       project_save(2) == 2 && nor_sum(base, 0x4000) == w, "projets 3 et 4 : refuses, les patterns restent");
+    OK(!st_save(OBJ_PROJECT0 + 1, keep, 100), "le projet 2 s'enregistre toujours");
+    memset(web_nor() + 0x99000, 0xFF, 0x2000);
+
+    /* un format ou un algo inconnu : case libre, les autres restent */
+    memcpy(keep, tox_pats, sizeof keep);
+    keep[2] = keep[3] = keep[0];
+    keep[2].used = 2;
+    keep[3].ti = TOX_N;
+    OK(!st_save(OBJ_PATT0, keep, 8 * sizeof keep[0]), "ecrit");
+    tox_pat_boot();
+    OK(tox_pats[0].used && !tox_pats[2].used && !tox_pats[3].used, "format ou algo inconnu : case libre");
+
+    /* puce de flash inconnue : rien ne s'ecrit, et l'ecran le dit */
+    flash_ok = 0;
+    w = nor_sum(0, 0x100000);
+    tox_pat_save(4);
+    tox_pat_said("SAUVE ", 4);
+    run(8000);
+    OK(nor_sum(0, 0x100000) == w && tox_pat_wait(4) == TW_RAM && tox_ps.pend, "flash inconnue : EN RAM");
+    flash_ok = 1;
+    run(4000);
+    OK(!tox_ps.pend, "flash revenue : ecrit");
+    memset(web_nor() + base, 0xFF, 0x4000);
+    tox_pat_boot();
+    tox_clear();
+    S.edited = 0;
+}
+
+/* REC a l'arret, en POLY : les touches tenues ensemble vont dans le meme pas ; la page STEP montre et deplace tout l'accord */
+static uint32_t pix(uint32_t x, uint32_t y) { return web_screen()[y * 240u + x]; }
+static void test_accords(void)
+{
+    const step_t *s = TT->step;
+    int32_t vm = tox_get(X_VMODE), y;
+    if (song.playing)
+        tap(B_PLAY);
+    tox_go(PG_STEP);
+    tox_set(X_VMODE, 1);
+    tox_clear();
+    S.cur = 0;
+    if (!song.rec)
+        tap(B_REC);
+    web_keys(1u << 7);                                  /* do, puis mi, puis sol, sans lacher */
+    run(60);
+    OK(S.cur == 0 && s[0].n == 1, "accord : le marqueur attend (%d)", S.cur);
+    web_keys(1u << 7 | 1u << 11);
+    run(60);
+    web_keys(1u << 7 | 1u << 11 | 1u << 14);
+    run(60);
+    web_keys(1u << 14);
+    run(60);
+    OK(S.cur == 0, "accord : une touche encore tenue, le marqueur attend");
+    web_keys(1u << 14 | 1u << 19);                      /* la 4e */
+    run(60);
+    web_keys(1u << 14 | 1u << 19 | 1u << 21);           /* la 5e : refusee */
+    run(60);
+    web_keys(0);
+    run(60);
+    OK(S.cur == 1 && s[0].n == 4 && s[0].note[0] == 60 && s[0].note[1] == 64 && s[0].note[2] == 67 && s[0].note[3] == 72,
+       "accord de 4 : pas %d, %u notes, %u %u %u %u", S.cur + 1, s[0].n, s[0].note[0], s[0].note[1], s[0].note[2], s[0].note[3]);
+    web_keys(1u << 9 | 1u << 12);                       /* deux touches d'un coup */
+    run(60);
+    web_keys(0);
+    run(60);
+    OK(S.cur == 2 && s[1].n == 2, "deux touches d'un coup : pas %d, %u notes", S.cur + 1, s[1].n);
+    web_keys(1u << 7);
+    run(60);
+    turn(EN_K1, 4);                                     /* un autre pas choisi pendant la prise : on y reste */
+    web_keys(0);
+    run(60);
+    OK(S.cur == 6 && s[2].n == 1, "pas choisi pendant la prise : %d", S.cur + 1);
+    S.cur = 1;
+    web_keys(1u << 7);                                  /* une nouvelle prise remplace l'accord */
+    run(60);
+    web_keys(0);
+    run(60);
+    OK(s[1].n == 1 && s[1].note[0] == 60 && S.cur == 2, "nouvelle prise : %u notes", s[1].n);
+    web_keys(1u << 7);                                  /* REC coupe pendant la prise */
+    run(60);
+    tap(B_REC);
+    OK(!song.rec && !S.chord && S.cur == 3, "REC coupe : accord fini, pas %d", S.cur + 1);
+    web_keys(0);
+    run(60);
+    /* NOTE : la plus grave, et tout l'accord bouge */
+    S.cur = 0;
+    OK(tox_get(X_SNOTE) == 60, "NOTE montre la plus grave : %d", tox_get(X_SNOTE));
+    tox_set(X_SNOTE, 57);
+    OK(s[0].n == 4 && s[0].note[0] == 57 && s[0].note[1] == 61 && s[0].note[2] == 64 && s[0].note[3] == 69, "NOTE deplace l'accord");
+    tox_set(X_SNOTE, 127);
+    OK(s[0].note[0] == 115 && s[0].note[3] == 127, "NOTE s'arrete quand l'aigue est a 127 : %u %u", s[0].note[0], s[0].note[3]);
+    tox_set(X_SNOTE, 60);
+    tox_set(X_SLONG, 2);                                /* (le pas 2 est pris : reste 1) */
+    run(100);
+    for (y = 28, k = 0; y < 90; y++)                    /* le pas 1 : quatre barres separees */
+        k += pix(14, (uint32_t)y) == swap16(C_V1) && pix(14, (uint32_t)y - 1u) != swap16(C_V1);
+    OK(k == 4, "la page STEP dessine %u barres", k);
+    shot("20-step-accord");
+    tap(B_PLAY);
+    run(40);
+    for (i = 0, k = 0; i < NVOICE; i++)
+        k += TT->v[i].active && TT->v[i].gate;
+    OK(k >= 1 && peak > 0, "l'accord joue : %u voix", k);
+    tap(B_PLAY);
+    tox_set(X_SNOTE, -1);
+    OK(!tox_note_at(0), "NOTE sur -- vide le pas");
+    /* MONO : une touche, un pas, comme avant */
+    tox_set(X_VMODE, 0);
+    tox_clear();
+    S.cur = 0;
+    tap(B_REC);
+    web_keys(1u << 7);
+    run(60);
+    web_keys(1u << 7 | 1u << 11);
+    run(60);
+    web_keys(0);
+    run(60);
+    OK(s[0].n == 1 && s[1].n == 1 && S.cur == 2, "MONO : %u et %u notes, pas %d", s[0].n, s[1].n, S.cur + 1);
+    tap(B_REC);
+    tox_clear();
+    S.edited = 0;
+    S.cur = 0;
+    tox_set(X_VMODE, vm);
+}
+
 /* la suite part d'une machine neuve */
 static void boot2(void)
 {
@@ -768,11 +1138,18 @@ int main(int argc, char **argv)
     boot();
     if (algos)
         test_algos((uint32_t)atoi(argv[2]), (uint32_t)atoi(argv[3]));
+    else if (argc > 1 && !strcmp(argv[1], "accords"))
+        test_accords();
+    else if (argc > 1 && !strcmp(argv[1], "flash"))
+        test_flash();
     else {
+        test_accords();
+        boot2();
         test_patterns();
         if (argc < 2 || strcmp(argv[1], "patterns")) {
             boot2();
             test_ui();
+            test_flash();
         }
     }
     printf("%s : %d verifications, %d ratees\n", bad ? "RATE" : "OK", checks, bad);

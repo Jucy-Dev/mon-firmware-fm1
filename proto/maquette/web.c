@@ -18,6 +18,7 @@ int32_t w_hi(int32_t id) { return M_DESC[id].hi; }
 void w_key(int32_t n, int32_t on) { m_key(n, on); }
 void w_clear(void) { m_clear(); M.edited = 1; }
 void w_pat_save(int32_t n) { m_pat_save(n); }
+void w_pat_erase(int32_t n) { m_pat_erase(n); }
 void w_pat_go(int32_t n) { m_pat_go(n); }
 step_t *w_steps(void) { return M.st; }
 int32_t *w_look(void) { return m_look(); }

@@ -89,7 +89,7 @@ static const struct { int16_t lo, hi, def; } M_DESC[M_NPARAM] = {
     {0, 127, 90}, {0, 1, 0}, {0, 1, 0}, {-3, 3, 0}, {-12, 12, 0}, {0, 1, 0},
     {0, 15, 0}, {0, 1, 1}, {0, 1, 0}, {0, 1, 0},             /* TEMPO sur GARDE : la boîte à rythmes ne change pas de tempo */
 };
-typedef struct { int16_t note; uint8_t len, flag; } step_t;      /* note -1 = vide ; flag : 1 accent, 2 slide */
+typedef struct { int16_t note[4]; uint8_t len, flag; } step_t;   /* jusqu'à 4 notes, -1 = vide, les pleines d'abord ; flag : 1 accent, 2 slide */
 enum { NKEY = 10 };
 static struct {
     int16_t v[M_NPARAM];
@@ -108,7 +108,7 @@ static struct {
     /* clavier */
     int16_t key[NKEY]; int32_t nkey, order;
     int32_t ai, aseed;                                  /* arpège : position, hasard */
-    int32_t rnote, rstep, rlen;                         /* enregistrement en cours */
+    int32_t rk[NKEY], rkn, rstep, rlen;                 /* enregistrement en cours : les touches tenues de l'accord, son pas */
     int32_t gain;
     /* LFO, effets */
     uint32_t lph; int32_t lsh, lseed, lfy;
@@ -233,14 +233,28 @@ static const ev_t L_PERCU[] = {{0, 48, 1, 1}, {3, 60, 1, 0}, {6, 55, 1, 0}, {9, 
 static const struct { const ev_t *e; uint32_t n; uint8_t len; } LOOPS[13] = {
     {EV(L_RIFF), 2}, {EV(L_COUPS), 2}, {EV(L_TENU), 2}, {EV(L_DRONE), 2}, {EV(L_MELO), 2}, {EV(L_RIFF), 2}, {EV(L_RIFF), 2}, {EV(L_RIFF), 2},
     {EV(L_RIFF), 2}, {EV(L_RIFF), 2}, {EV(L_NAPPE), 3}, {EV(L_BASSE), 2}, {EV(L_PERCU), 2}};
+/* la note la plus grave d'un pas (hi : la plus aiguë), -1 = vide */
+static int32_t m_note_end(const step_t *s, int32_t hi)
+{
+    int32_t k, r = s->note[0];
+    for (k = 1; k < 4 && s->note[k] >= 0; k++)
+        r = (hi ? s->note[k] > r : s->note[k] < r) ? s->note[k] : r;
+    return r;
+}
+static void m_one_note(step_t *s, int32_t n)
+{
+    s->note[0] = (int16_t)n;
+    s->note[1] = s->note[2] = s->note[3] = -1;
+}
 static void m_clear(void)
 {
     uint32_t i;
     for (i = 0; i < 64; i++) {
-        M.st[i].note = -1;
+        m_one_note(&M.st[i], -1);
         M.st[i].len = 1;
         M.st[i].flag = 0;
     }
+    M.rkn = 0;
 }
 static void m_loop(uint32_t l)
 {
@@ -251,7 +265,7 @@ static void m_loop(uint32_t l)
     m_clear();
     for (i = 0; i < LOOPS[l].n; i++) {
         const ev_t *e = &LOOPS[l].e[i];
-        M.st[e->s].note = e->n;
+        m_one_note(&M.st[e->s], e->n);
         M.st[e->s].len = e->l;
         M.st[e->s].flag = e->f;
     }
@@ -272,6 +286,8 @@ typedef struct {
 static struct {
     pat_t p[NPAT];
     int32_t cur, next;                                  /* celui en cours ; celui qui attend, ou -1 */
+    step_t base[64];                                    /* la boucle d'un pattern effacé : tant qu'on n'y touche pas, rien à perdre */
+    int32_t base_len;                                   /* son LEN ; -1 = aucune */
 } MP;
 
 /* ================================================================ réglages <-> moteur --- */
@@ -313,12 +329,19 @@ static int32_t m_get(int32_t id)
     }
     if (id >= M_SNOTE && id <= M_SFLAG) {
         const step_t *s = &M.st[M.v[M_STEP] & 63];
-        return id == M_SNOTE ? s->note : id == M_SLONG ? s->len : s->flag;
+        return id == M_SNOTE ? m_note_end(s, 0) : id == M_SLONG ? s->len : s->flag;
     }
     w = m_where(id);
     if (w >= 0x100)
         return trk[0].p[P_E0 + (w & 7)];
     return w >= 0 ? ((const uint8_t *)&m_pa)[w] : M.v[id];
+}
+/* l'accord qu'on enregistre est fini ; boucle arrêtée, le marqueur avance (sauf si on a choisi un autre pas entre-temps) */
+static void m_rec_end(void)
+{
+    if (M.rkn && !M.v[M_PLAY] && M.v[M_STEP] == M.rstep)
+        M.v[M_STEP] = (int16_t)((M.rstep + 1) % m_seqlen());
+    M.rkn = 0;
 }
 static void m_set(int32_t id, int32_t v)
 {
@@ -346,7 +369,13 @@ static void m_set(int32_t id, int32_t v)
     }
     if (id >= M_SNOTE && id <= M_SFLAG) {
         step_t *s = &M.st[M.v[M_STEP] & 63];
-        if (id == M_SNOTE) s->note = (int16_t)v;
+        if (id == M_SNOTE) {                            /* un accord bouge d'un bloc ; l'aiguë s'arrête à 127 */
+            int32_t k, d = v < 0 || s->note[0] < 0 ? 0 : clamp(v - m_note_end(s, 0), -127, 127 - m_note_end(s, 1));
+            if (v < 0 || s->note[0] < 0)
+                m_one_note(s, v);
+            for (k = 0; k < 4; k++)
+                s->note[k] = (int16_t)(s->note[k] < 0 ? -1 : s->note[k] + d);
+        }
         if (id == M_SLONG) s->len = (uint8_t)v;
         if (id == M_SFLAG) s->flag = (uint8_t)v;
         M.edited = 1;
@@ -354,6 +383,7 @@ static void m_set(int32_t id, int32_t v)
     }
     w = m_where(id);
     if (id == M_PLAY || id == M_REC) {
+        m_rec_end();
         M.v[id] = (int16_t)v;
         if (id == M_PLAY) {
             MP.next = -1;
@@ -443,7 +473,7 @@ static void m_pat_apply(int32_t n)
     m_release(TAG_SEQ);
     memcpy(M.st, p->st, sizeof p->st);
     M.edited = 1;
-    M.rnote = -1;                                       /* une note en cours d'enregistrement était pour l'ancienne boucle */
+    M.rkn = 0;                                          /* une note en cours d'enregistrement était pour l'ancienne boucle */
     for (k = 0; k < 4; k++)
         M.v[loop[k]] = p->v[loop[k]];
     if (M.v[M_PBPM])
@@ -476,29 +506,51 @@ static void m_pat_go(int32_t n)
     m_pat_apply(n);
     m_set(M_PLAY, 1);
 }
+static int32_t m_loop_same(const step_t *a, int32_t len)
+{
+    int32_t i, k;
+    for (i = 0; i < 64; i++) {
+        for (k = 0; k < 4; k++)
+            if (a[i].note[k] != M.st[i].note[k])
+                return 0;
+        if (a[i].len != M.st[i].len || a[i].flag != M.st[i].flag)
+            return 0;
+    }
+    return len == M.v[M_LEN];
+}
 /* des notes seraient perdues ? Un son retouché ne compte pas : en jouant, on tourne les potards sans arrêt */
 static int32_t m_pat_dirty(void)
 {
     const pat_t *p = &MP.p[MP.cur];
     int32_t i, any = 0;
-    for (i = 0; i < 64; i++) {
-        any |= M.st[i].note >= 0;
-        if (p->pr && (p->st[i].note != M.st[i].note || p->st[i].len != M.st[i].len || p->st[i].flag != M.st[i].flag))
-            return 1;
+    if (p->pr)
+        return !m_loop_same(p->st, p->v[M_LEN]);
+    for (i = 0; i < 64; i++)
+        any |= M.st[i].note[0] >= 0;
+    return M.edited && any && !m_loop_same(MP.base, MP.base_len);
+}
+/* la case redevient libre ; si c'est le pattern en cours, sa boucle continue de jouer */
+static void m_pat_erase(int32_t n)
+{
+    n &= NPAT - 1;
+    if (MP.next == n)
+        MP.next = -1;
+    if (n == MP.cur && !m_pat_dirty()) {
+        memcpy(MP.base, M.st, sizeof MP.base);
+        MP.base_len = M.v[M_LEN];
     }
-    return p->pr ? p->v[M_LEN] != M.v[M_LEN] : M.edited && any;
+    memset(&MP.p[n], 0, sizeof MP.p[n]);
 }
 static void m_init(void)
 {
     uint32_t i;
     memset(&MP, 0, sizeof MP);
-    MP.next = -1;
+    MP.next = MP.base_len = -1;
     memset(&M, 0, sizeof M);
     for (i = 0; i < M_NPARAM; i++)
         M.v[i] = M_DESC[i].def;
     M.lseed = 77;
     M.aseed = 99;
-    M.rnote = -1;
     M.sg = 32768;
     m_clear();
     m_load(0);
@@ -507,20 +559,35 @@ static void m_init(void)
 /* ================================================================ clavier et arpège --- */
 static void m_rec_on(int32_t n)                         /* REC : boucle lancée = calé sur le pas le plus proche ; arrêtée = pas à pas */
 {
-    int32_t s, len = m_seqlen();
+    int32_t s, len = m_seqlen(), k, t = clamp(n - M.v[M_TRANS], 0, 127);    /* la boucle est rejouée avec TRANSPOSE : pas deux fois */
+    step_t *st;
     M.edited = 1;
     if (M.v[M_PLAY])
         s = (M.step + (M.pos > M.slen / 2u)) % len;
-    else {
-        s = M.v[M_STEP] % len;
-        M.v[M_STEP] = (int16_t)((s + 1) % len);
+    else
+        s = M.rkn ? M.rstep : M.v[M_STEP] % len;
+    st = &M.st[s];
+    if (M.v[M_VMODE] && st->note[0] >= 0 && (M.v[M_PLAY] || M.rkn)) {   /* un accord : une note de plus, 4 au plus */
+        for (k = 0; k < 4 && st->note[k] >= 0 && st->note[k] != t; k++)
+            ;
+        if (k < 4)
+            st->note[k] = (int16_t)t;
+        else if (M.v[M_PLAY])                           /* plein : en jouant, la dernière est remplacée (comme seq.c rec_note) */
+            st->note[3] = (int16_t)t;
+    } else {
+        m_one_note(st, t);
+        st->len = 1;
+        st->flag = 0;
     }
-    M.st[s].note = (int16_t)n;
-    M.st[s].len = 1;
-    M.st[s].flag = 0;
-    M.rnote = M.v[M_PLAY] ? n : -1;
+    if (!M.rkn || M.rstep != s) {
+        M.rkn = 0;
+        M.rlen = M.run;
+    }
     M.rstep = s;
-    M.rlen = M.run;
+    if (M.rkn < NKEY)
+        M.rk[M.rkn++] = n;
+    if (!M.v[M_PLAY] && !M.v[M_VMODE])                  /* MONO : une touche, un pas */
+        m_rec_end();
 }
 static void m_key(int32_t n, int32_t on)
 {
@@ -546,10 +613,17 @@ static void m_key(int32_t n, int32_t on)
             break;
         }
     m_release(k);
-    if (M.rnote == k) {                                 /* la durée jouée devient LONG */
-        M.st[M.rstep].len = (uint8_t)clamp(M.run - M.rlen + (M.pos > M.slen / 2u), 1, 32);
-        M.rnote = -1;
+    for (i = 0; i < M.rkn && M.rk[i] != k; i++)
+        ;
+    if (i == M.rkn)
+        return;
+    if (M.rkn > 1) {                                    /* d'autres touches de l'accord sont encore tenues */
+        M.rk[i] = M.rk[--M.rkn];
+        return;
     }
+    if (M.v[M_PLAY])                                    /* la durée jouée devient LONG */
+        M.st[M.rstep].len = (uint8_t)clamp(M.run - M.rlen + (M.pos > M.slen / 2u), 1, 32);
+    m_rec_end();
 }
 /* les notes de l'arpège, dans l'ordre de Felucca (N_AMODE : OFF UP DN UPDN RND ORD REPEAT DNUP UP+8 CONV DIVG PINKY THUMB WALK CHORD) */
 static void m_arp(int32_t dur)
@@ -628,11 +702,15 @@ static void m_clock(void)
             m_kick(127);
         M.step = i;
         s = &M.st[i];
-        if (s->note >= 0) {
+        if (s->note[0] >= 0) {
+            int32_t k, from = M.lastp;
             d = s->len > 1 ? (s->len - 1) * b + b * M.v[M_GATE] / 100 : b * M.v[M_GATE] / 100;
             if (s->flag & 2)
                 d = s->len * b + b / 4;             /* slide : lié à la note suivante */
-            m_note(s->note + M.v[M_TRANS], s->flag & 1 ? 127 : 92, TAG_SEQ, d + 1, -1, pv->note >= 0 && pv->flag & 2);
+            for (k = 0; k < 4 && s->note[k] >= 0; k++) {
+                M.lastp = from;                         /* slide : tout l'accord part de la note d'avant */
+                m_note(s->note[k] + M.v[M_TRANS], s->flag & 1 ? 127 : 92, TAG_SEQ, d + 1, -1, pv->note[0] >= 0 && pv->flag & 2);
+            }
         }
     }
     M.pos += CTL;
