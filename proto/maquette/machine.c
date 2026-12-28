@@ -104,7 +104,7 @@ static struct {
     uint32_t age;
     int32_t last[NVOICE], tag[NVOICE], off[NVOICE], pan[NVOICE], tgt[NVOICE];
     int32_t lastp;                                      /* la dernière hauteur jouée (slide) */
-    int32_t vpeak;
+    int32_t vpeak, peak;
     /* clavier */
     int16_t key[NKEY]; int32_t nkey, order;
     int32_t ai, aseed;                                  /* arpège : position, hasard */
@@ -925,6 +925,10 @@ static void m_block(int16_t *out)
     }
     m_crush(l, r);
     m_slice(l, r);
+    for (i = 0; i < CTL; i++) {                         /* la crête de la piste, avant les effets, comme fx.c mix_part */
+        M.peak = l[i] > M.peak ? l[i] : -l[i] > M.peak ? -l[i] : M.peak;
+        M.peak = r[i] > M.peak ? r[i] : -r[i] > M.peak ? -r[i] : M.peak;
+    }
     m_delay(l, r);
     m_reverb(l, r);
     m_lfo_end();

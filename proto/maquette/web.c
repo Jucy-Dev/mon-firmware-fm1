@@ -36,6 +36,8 @@ uint16_t *w_anim(int32_t view, int32_t dt)
     AN.wave = m_scope;
     AN.wpos = (uint32_t)m_scope_w;
     AN.inc = m_scope_inc;
+    AN.out = M.peak;
+    M.peak = 0;
     AN.st = m_pa.wave == SFX_ALGO ? sfx_alg_state((sfx_part_t *)ENG_MEM(0), vi) : 0;
     AN.a = clamp(m_get(M_A), 0, 127);
     AN.b = clamp(m_get(M_B), 0, 127);

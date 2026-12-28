@@ -69,7 +69,7 @@ avant d'éteindre. Un son retouché, lui, revient à son preset.
 De haut en bas :
 - le **nom** de l'algo et le **tempo**, en grand ;
 - sa **famille** (LEAD, NAPPE, METAL ou FX) ; à droite, l'horloge USB ou TRS quand elle est choisie ;
-- une **animation propre à l'algo**, sur toute la largeur. Elle montre l'image que le son évoque et bouge avec les notes : le feu de CROISEE, la
+- une **animation propre à l'algo**, sur toute la largeur. Elle montre l'image que le son évoque et bouge avec les notes : la bouche de CROISEE, la
   harpe de KARPLUS, les pendules d'ADDITIF, l'oiseau de SYRINX qui écrit son chant, le papillon de LORENZ, la spirale sans fin de SPIRALE... ;
 - une **explication** en une ou deux phrases ;
 - tout en bas, le preset choisi entre accolades, son numéro en violet.

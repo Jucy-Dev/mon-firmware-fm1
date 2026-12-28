@@ -1017,8 +1017,57 @@ static void test_flash(void)
     S.edited = 0;
 }
 
-/* REC a l'arret, en POLY : les touches tenues ensemble vont dans le meme pas ; la page STEP montre et deplace tout l'accord */
 static uint32_t pix(uint32_t x, uint32_t y) { return web_screen()[y * 240u + x]; }
+/* une note plus longue que la page : la barre va au bord de l'ecran, et continue sur les pages suivantes */
+static uint32_t barre(uint32_t x, uint32_t c) { uint32_t y, r = 0; for (y = 28; y < 90; y++) r += pix(x, y) == swap16(c); return r; }
+static void test_longues(void)
+{
+    step_t *s = TT->step;
+    int32_t len = TT->p[P_SLEN];
+    if (song.playing)
+        tap(B_PLAY);
+    tox_go(PG_STEP);
+    tox_clear();
+    TT->p[P_SLEN] = 64;
+    tox_set_note(12, 60);
+    tox_set_long(12, 26);                               /* pas 13 a 38 : trois pages */
+    S.cur = 12;
+    run(100);
+    OK(barre(180, C_V1) == 4 && barre(238, C_V2) == 4, "page 1 : depart %u, bord %u", barre(180, C_V1), barre(238, C_V2));
+    shot("21-step-longue-1");
+    S.cur = 20;
+    run(100);
+    OK(barre(2, C_V2) == 4 && barre(120, C_V2) == 4 && barre(238, C_V2) == 4 && !barre(12, C_V1), "page 2 : traversee");
+    S.cur = 40;
+    run(100);
+    OK(barre(2, C_V2) == 4 && barre(88, C_V2) == 4 && !barre(96, C_V2) && !barre(12, C_V1), "page 3 : la fin");
+    shot("22-step-longue-3");
+    tox_set_note(16, 64);                               /* une autre note au 1er pas de la page 2 : rien ne vient d'avant */
+    S.cur = 20;
+    run(100);
+    OK(barre(12, C_V1) == 4 && !barre(2, C_V2), "page 2 : coupee par une autre note");
+    tox_clear();
+    TT->p[P_SLEN] = 32;
+    tox_set_note(30, 60);                               /* REC peut tenir une note par-dessus la fin de la boucle */
+    s[31].time = s[0].time = s[1].time = ST_TIE;
+    S.cur = 30;
+    run(100);
+    OK(barre(238, C_V2) == 4, "fin de boucle : bord");
+    S.cur = 0;
+    run(100);
+    OK(barre(2, C_V2) == 4 && barre(32, C_V2) == 4 && !barre(40, C_V2), "debut de boucle : la suite");
+    tox_clear();                                        /* des TIE sans note : rien a dessiner */
+    for (k = 0; k < NSTEP; k++)
+        s[k].time = ST_TIE;
+    run(100);
+    OK(!barre(2, C_V2) && !barre(12, C_V2), "TIE seuls : rien");
+    tox_clear();
+    TT->p[P_SLEN] = (int16_t)len;
+    S.edited = 0;
+    S.cur = 0;
+}
+
+/* REC a l'arret, en POLY : les touches tenues ensemble vont dans le meme pas ; la page STEP montre et deplace tout l'accord */
 static void test_accords(void)
 {
     const step_t *s = TT->step;
@@ -1142,7 +1191,11 @@ int main(int argc, char **argv)
         test_accords();
     else if (argc > 1 && !strcmp(argv[1], "flash"))
         test_flash();
+    else if (argc > 1 && !strcmp(argv[1], "longues"))
+        test_longues();
     else {
+        test_longues();
+        boot2();
         test_accords();
         boot2();
         test_patterns();

@@ -421,6 +421,20 @@ static void top_arp(void)
 /* le pas qui joue, -1 à l'arrêt */
 static int32_t tox_playhead(void) { return song.playing && TT->seq_pos < 0x7FFFFFFFu ? TT->seq_idx % (int32_t)tox_len() : -1; }
 static int32_t step_bank(void) { int32_t p = tox_playhead(); return (p >= 0 ? p : S.cur) & ~15; }
+/* le pas où commence la note qu'on entend au pas i, -1 si aucune : on remonte les TIE, du pas 1 au dernier pas de la boucle s'il le faut */
+static int32_t step_head(int32_t i)
+{
+    int32_t n;
+    for (n = 0; n < (int32_t)NSTEP && i >= 0; n++) {
+        if (tox_note_at((uint32_t)i))
+            return i;
+        if (TT->step[i].time != ST_TIE)
+            break;
+        i = (i ? i : (int32_t)tox_len()) - 1;
+    }
+    return -1;
+}
+static int step_tied(int32_t i) { i = i == (int32_t)tox_len() ? 0 : i; return i < (int32_t)NSTEP && TT->step[i].time == ST_TIE; }
 static void top_step(void)
 {
     int32_t i, now = tox_playhead(), b = step_bank(), len = (int32_t)tox_len(), lo = 60, hi, k;
@@ -439,19 +453,24 @@ static void top_step(void)
             td_box(11 + i * 14, 58, 7, 1, C_OFF);
     }
     for (i = 0; i < 16; i++) {
-        const step_t *s = &TT->step[b + i];
-        int32_t x = 8 + i * 14, l, h, y, on, j;
-        if (!tox_note_at((uint32_t)(b + i)))
-            continue;
-        l = (int32_t)tox_long((uint32_t)(b + i));
+        const step_t *s;
+        int32_t x = 8 + i * 14, x0, x1, l, h, y, on, j, more, at = b + i;
+        if (!tox_note_at((uint32_t)at) && (i || (at = step_head(b)) < 0))
+            continue;                                   /* au 1er pas de la page : la note commencée avant elle, si elle dure encore */
+        s = &TT->step[at];
+        for (l = 1; i + l < 16 && TT->step[b + i + l].time == ST_TIE; l++)
+            ;
+        more = step_tied(b + i + l);                    /* elle continue sur une autre page : la barre va jusqu'au bord de l'écran */
+        x0 = at == b + i ? x + 1 : 0;
+        x1 = more && i + l == 16 ? 240 : x + l * 14 - 2;
         h = s->flags & SF_ACCENT ? 7 : 4;
-        on = now >= b + i && now < b + i + l;
+        on = now >= 0 && step_head(now) == at;
         for (j = 0; j < s->n && j < 4; j++) {           /* un accord : une barre par note */
             y = 86 - (s->note[j] - lo) * 54 / (hi - lo);
-            td_box(x + 1, y - h / 2, (l < 16 - i ? l : 16 - i) * 14 - 3, h, on ? C_W : C_V2);
-            if (!on)                                    /* le départ de la note en principal, sa tenue en secondaire */
+            td_box(x0, y - h / 2, x1 - x0, h, on ? C_W : C_V2);
+            if (!on && at == b + i)                     /* le départ de la note en principal, sa tenue en secondaire */
                 td_box(x + 1, y - h / 2, 11, h, C_V1);
-            for (k = 0; (s->flags & SF_SLIDE) && k < 4; k++)
+            for (k = 0; (s->flags & SF_SLIDE) && !more && k < 4; k++)
                 td_box(x + l * 14 + k * 3 - 2, y, 1, 2, C_DIM);
         }
     }
@@ -824,6 +843,8 @@ static void tox_draw(void)
             AN.wave = tox_snap;
             AN.wpos = tox.sw;
             AN.inc = tox.inc;
+            AN.out = TT->peak;                          /* mesurée par fx.c mix_part ; remise à zéro : la crête d'une image à l'autre */
+            TT->peak = 0;
             AN.st = tox_pa.wave == SFX_ALGO && TT->engine == ENGI_TOXIC && tox_pa.alg == TOX_ALGOS[S.ti].alg ?
                     sfx_alg_state((sfx_part_t *)ENG_MEM(0), tox.tapv ? (uint32_t)(tox.tapv - TT->v) % NVOICE : 0u) : 0;
             AN.a = clamp(tox_get(X_A), 0, 127);

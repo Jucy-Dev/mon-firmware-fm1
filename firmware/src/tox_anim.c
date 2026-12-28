@@ -6,6 +6,8 @@
  * Une scène montre l'image que le son évoque (un ressort, un feu, un oiseau), pas un graphique. Elle suit ce qu'on entend :
  *   AN.e    le volume de la note, 0 .. 256 (l'enveloppe, 256 = la plus forte des dernières secondes)
  *      AN.hit  256 à chaque nouvelle note, puis retombe en ~0,3 s
+ *   AN.out  ce qu'on entend vraiment : la crête de la piste depuis l'image d'avant, après filtre et volume (AN.e, lui, reste au plus haut tant
+ *           que la note est tenue, même si le filtre la ferme)
  *   AN.note la note jouée                                     AN.a/b/c  les 3 potards de l'algo, 0 .. 127
  *   AN.st   l'état du vrai calcul (0 si l'algo ne joue pas encore)
  *
@@ -22,7 +24,7 @@ enum { AN_W = 240, AN_H = 100, GL_W = AN_W / 2, GL_H = AN_H / 2, AN_CX = 120, AN
 typedef struct { int16_t x, y, vx, vy; } an_dot_t;
 static struct {
     uint32_t t, dt, age;                                /* ms depuis le début de la scène, ms depuis l'image d'avant, l'âge de la voix */
-    int32_t e, pk, hit, note, a, b, c, fe;                  /* fe : l'enveloppe du filtre des 4 ondes d'origine, 0 .. 4096 */
+    int32_t e, pk, out, hit, note, a, b, c, fe;                  /* fe : l'enveloppe du filtre des 4 ondes d'origine, 0 .. 4096 */
     int32_t l;                                          /* la lumière d'ensemble, 110 .. 256 : une scène ne s'éteint jamais tout à fait */
     int32_t rng;
     uint8_t view, hue, born;                            /* born : la première image de la scène */
@@ -33,6 +35,7 @@ static struct {
     union {
         struct { uint32_t p[16]; int32_t v[16]; } o;
         struct { an_dot_t d[48]; uint8_t f[48]; } d;
+        struct { an_dot_t d[48]; uint8_t f[48]; int32_t open, w, h, max; } m;
         struct { int32_t off, wait, n; uint8_t reg[32]; } reg;
         struct { uint8_t y[120], w[120]; uint32_t p; int32_t at; } trail;
         struct { int32_t x[3], y[3], z[3]; int16_t px[3][40], py[3][40]; uint32_t n; } lz;
@@ -652,30 +655,107 @@ static void an_vosim(void)
         an_disc((119 - k * 8 - 4) * 256, 52 * 256, (n * 4 + 6) * 256, 34, 1, 1);
     }
 }
-/* CROISEE : un feu que la voix sculpte. Chaque foyer est un des 8 vrais filtres : on voit la bouche dans les flammes */
+/* CROISEE : une bouche. Elle s'ouvre autant que le son est fort (AN.out) et se ferme avec lui ; VOYELLE lui donne sa forme (ou, o, a, é, i, balayage compris).
+ * Le souffle qui en sort est la MATIERE : des filets de vent, des éclats de métal, des braises qui montent. Il part en 8 rayons de chaque côté,
+ * un par vrai filtre (le grave en bas, l'aigu en haut), aussi forts que lui ; NET les sépare ou les brouille */
 static void an_cross(void)
 {
-    int32_t x, y, n;
-    for (n = AN.dt > 24u ? 2 : 1; n; n--) {
-        uint8_t *b = an_g + (GL_H - 1) * GL_W;
-        for (x = 0; x < GL_W; x++) {                    /* le foyer : entre deux bandes, on mélange */
-            int32_t p = clamp(x * 8 * 256 / GL_W - 128, 0, 7 * 256 - 1), k = p >> 8, f = p & 255, q;
-            q = (AN.st ? alg_cross_view[k] * (256 - f) + alg_cross_view[k + 1] * f : 0) / 9000;
-            q = 70 + clamp(q, 0, 256) * 3 / 4 + (int32_t)(an_rnd() & 127u) - 64;
-            b[x] = (uint8_t)clamp((b[x] + q * 2) / 3, 0, 255);
+    static const uint8_t W[5] = {17, 26, 40, 52, 60}, H[5] = {15, 24, 30, 18, 9};      /* demi-largeur et demi-hauteur ouverte, px */
+    int32_t i, k, x, top = 1, op, w, h, th, dt = (int32_t)AN.dt, mt = AN.c * 2, py[4] = {0};
+    i = clamp(AN.a * 4 / 127, 0, 3);
+    k = AN.a * 4 * 256 / 127 - i * 256;
+    AN.m.m.w = an_ease(AN.m.m.w, W[i] * 256 + (W[i + 1] - W[i]) * k, 60);
+    AN.m.m.h = an_ease(AN.m.m.h, H[i] * 256 + (H[i + 1] - H[i]) * k, 60);
+    /* la force du son, là, maintenant : filtre, balayage et craquements compris. À moitié en racine : un son faible se voit encore */
+    AN.m.m.max = AN.out > AN.m.m.max ? AN.out : an_ease(AN.m.m.max, 1500, 6000);
+    op = clamp(AN.out * 16 / (AN.m.m.max / 16 + 1), 0, 256);
+    op = (op + an_sqrt((uint32_t)op * 256u)) / 2;
+    op = AN.m.m.open = an_ease(AN.m.m.open, op, op > AN.m.m.open ? 40 : 90);
+    for (k = 0; AN.st && k < ALG_NBAND; k++)
+        top = alg_cross_view[k] > top ? alg_cross_view[k] : top;
+    an_fade(205);
+    an_blur();
+    w = AN.m.m.w >> 8;
+    h = (AN.m.m.h >> 4) * op >> 12;
+    an_disc(AN_CX * 256, AN_CY * 256, (w / 2 + 26) * 256, op / 10, 1, 1);
+    an_up();
+    for (i = 0; i < 48; i++) {                          /* le souffle : positions Q4 autour du centre */
+        an_dot_t *d = &AN.m.m.d[i];
+        int32_t v, x0, y0, x1, y1, kind = (i * 37 & 63) + 32;              /* 32 .. 95 : à partir de quelle MATIERE ce point change */
+        k = i & 7;
+        if (!AN.m.m.f[i]) {
+            uint32_t th16;
+            int32_t e = AN.st ? an_sqrt((uint32_t)(clamp(alg_cross_view[k], 0, top) * 64 / (top / 1024 + 1))) : 128, sp;
+            if ((int32_t)(an_rnd() & 1023u) >= op * 2)  /* pas de son, pas de souffle */
+                continue;
+            th16 = (uint32_t)((k * 2 - 7) * 1500 + ((int32_t)(an_rnd() & 4095u) - 2048) * (150 - AN.b) / 64);
+            sp = 50 + (int32_t)(an_rnd() & 31u) + op / 4;                                      /* Q4 px par 33 ms */
+            d->vx = (int16_t)((an_c(th16) >> 7) * sp >> 7);
+            d->vy = (int16_t)(-(an_s(th16) >> 7) * sp >> 8);
+            if (i & 8)
+                d->vx = (int16_t)-d->vx;
+            d->x = (int16_t)((i & 8 ? -w : w) * 10);
+            d->y = (int16_t)(d->vy * h / 8);
+            AN.m.m.f[i] = (uint8_t)clamp(60 + e, 60, 250);
         }
-        for (y = 0; y < GL_H - 1; y++) {
-            uint8_t *p = an_g + y * GL_W;
-            const uint8_t *q = p + GL_W, *r = y < GL_H - 2 ? q + GL_W : q;
-            int32_t sway = an_s((uint32_t)y * 1500u + AN.t * 40u) > 12000 ? 1 : an_s((uint32_t)y * 1100u - AN.t * 31u) < -14000 ? -1 : 0;
-            for (x = 0; x < GL_W; x++) {
-                int32_t i = clamp(x + sway, 1, GL_W - 2), v = q[i - 1] + q[i] * 2 + q[i + 1] + r[i] * 2;
-                v = v * 41 / 249 - 2 - (int32_t)(an_rnd() & 3u);
-                p[x] = (uint8_t)(v < 0 ? 0 : v);
-            }
+        v = AN.m.m.f[i];
+        x0 = AN_CX * 256 + d->x * 16;
+        y0 = AN_CY * 256 + d->y * 16;
+        if (mt / 2 > 64 && mt / 2 - 32 >= kind)         /* le feu monte */
+            d->vy = (int16_t)(d->vy - 5 * dt / 33);
+        d->x = (int16_t)clamp(d->x + d->vx * dt / 33, -2400, 2400);
+        d->y = (int16_t)clamp(d->y + d->vy * dt / 33, -1000, 1000);
+        AN.m.m.f[i] = (uint8_t)(an_abs(d->x) > 124 * 16 || an_abs(d->y) > 56 * 16 ? 0 : clamp(v - 6 * dt / 33, 0, 255));
+        x1 = AN_CX * 256 + d->x * 16;
+        y1 = AN_CY * 256 + d->y * 16;
+        if (mt / 2 + 32 < kind) {                       /* le vent : un filet qui ondule */
+            y1 += an_s((uint32_t)d->x * 40u + AN.t * 30u) >> 5;
+            y0 += an_s((uint32_t)d->x * 40u - 4000u + AN.t * 30u) >> 5;
+            an_line(x0 - (x1 - x0) * 2, y0 - (y1 - y0) / 2, x1, y1, v * 3 / 4, 1);
+            an_line(x0, y0, x1, y1, v / 2, 0);
+        } else if (mt / 2 - 32 < kind) {                /* le métal : un éclat droit, qui scintille */
+            an_line(x0 - (x1 - x0), y0 - (y1 - y0), x1, y1, v, 1);
+            if ((an_rnd() & 7u) == 0)
+                an_star(x1 >> 8, y1 >> 8, 4, 256);
+        } else {                                        /* le feu : une braise */
+            an_disc(x1, y1, 260 + v, v - (int32_t)(an_rnd() & 63u) * v / 128, 0, 0);
+            an_disc(x1, y1, 5 * 256, v / 2, 1, 1);
         }
     }
-    an_up();
+    th = 11 * 256 + AN.hit * 2;                          /* l'épaisseur des lèvres, Q8 */
+    for (x = -(w + 7); x <= w + 7; x++) {
+        int32_t o = 256 - x * x * 256 / ((w + 7) * (w + 7)), in = an_abs(x) < w ? 256 - x * x * 256 / (w * w) : 0, y[4], j, s;
+        o = (an_sqrt((uint32_t)o * 256u) + o) / 2;      /* entre le cercle et la parabole */
+        in = (an_sqrt((uint32_t)in * 256u) + in) / 2 * h;
+        s = 7 - an_abs(x);                              /* le creux de la lèvre du haut */
+        y[1] = AN_CY * 256 - in;
+        y[2] = AN_CY * 256 + in;
+        y[0] = y[1] - (th * o >> 8) + (s > 0 ? s * 110 : 0);
+        y[3] = y[2] + (th * o * 5 >> 10);
+        for (j = y[1] >> 8; j <= y[2] >> 8; j++) {      /* dedans : le noir, les dents du haut, la langue */
+            int32_t up = j - (AN_CY - h), tw = w / 5 + 2, tl = (x + w) * 4 / tw & 3, tg = AN_CY + h - j - h * 2 / 3 + x * x * h / (w * w), v = 6;
+            if (up < 3 + h / 3 && in > 4 * 256 && tl)
+                v = an_l(245 - up * 4);
+            else if (tg < 0 && h > 6)
+                v = an_l(clamp(40 - tg * 8, 40, 110));
+            an_px[clamp(j, 0, AN_H - 1) * AN_W + AN_CX + x] = (uint16_t)v;
+        }
+        for (j = 0; j < 4; j += 2) {
+            int32_t a = y[j] >> 8, b = y[j + 1] >> 8, r;
+            for (r = a < 0 ? 0 : a; r <= b && r < AN_H; r++)
+                an_px[r * AN_W + AN_CX + x] = (uint16_t)an_l(95 + 75 * (j ? b - r : r - a) / (b - a + 1));
+        }
+        if (x > -(w + 7))
+            for (j = 0; j < 4; j++)
+                if (j == 0 || j == 3 || an_abs(x) <= w) {
+                    int32_t in2 = j == 1 || j == 2;
+                    an_line((AN_CX + x - 1) * 256, py[j], (AN_CX + x) * 256, y[j], in2 ? an_l(200) : an_l(230), 1);
+                    if (in2)
+                        an_line((AN_CX + x - 1) * 256, py[j], (AN_CX + x) * 256, y[j], 20 + op / 8, 0);
+                }
+        for (j = 0; j < 4; j++)
+            py[j] = y[j];
+    }
 }
 /* GENDYN : un arc électrique. Ses sommets sont les vrais points de l'onde, qui bougent au hasard ; PAS le rend nerveux */
 static void an_gendyn(void)
@@ -1247,6 +1327,7 @@ static void an_tick(uint32_t view, uint32_t dt, const voice_t *v)
         AN.view = (uint8_t)(view + 1u);
         AN.hue = 0xFF;
         AN.born = 1;
+        AN.out = 0;                                     /* (c'était encore l'algo d'avant) */
         AN.t = 0;
         AN.rng = 0x2F6E2B1;
         memset(&AN.m, 0, sizeof AN.m);
